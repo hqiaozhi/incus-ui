@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
 
-import { acknowledgeWarning, fetchWarnings } from './api';
+import { deleteWarning, fetchWarnings, updateWarningStatus } from './api';
 
 export function useWarnings(project: string) {
   return useQuery({
@@ -15,7 +15,15 @@ export function useWarnings(project: string) {
 export function useAcknowledgeWarning(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (uuid: string) => acknowledgeWarning(project, uuid),
+    mutationFn: (uuid: string) => updateWarningStatus(project, uuid, 'acknowledged'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'warnings'] }),
+  });
+}
+
+export function useDeleteWarning(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (uuid: string) => deleteWarning(project, uuid),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'warnings'] }),
   });
 }

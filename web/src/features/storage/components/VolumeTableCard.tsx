@@ -22,6 +22,7 @@ import { formatDate } from '@/lib/format';
 import type { LxdStorageVolume } from '@/shared/types/storage';
 
 import { useCreateVolume, useDeleteVolume, useVolumes } from '../queries';
+import { VolumeSnapshotsModal } from './VolumeSnapshotsModal';
 
 interface VolumeFormValues {
   name: string;
@@ -37,6 +38,10 @@ export function VolumeTableCard({ pool }: { pool: string }) {
   const deleteMutation = useDeleteVolume(project, pool);
   const [form] = Form.useForm<VolumeFormValues>();
   const [open, setOpen] = useState(false);
+  const [snapshotsVolume, setSnapshotsVolume] = useState<{
+    pool: string;
+    name: string;
+  } | null>(null);
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -87,20 +92,29 @@ export function VolumeTableCard({ pool }: { pool: string }) {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 90,
+      width: 150,
       render: (_, record) => (
-        <Popconfirm
-          title={t('storage.volumeDeleteConfirmTitle')}
-          description={t('storage.volumeDeleteConfirmDesc', { name: record.name })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record)}
-        >
-          <Button size="small" danger type="link">
-            {t('storage.volumeDelete')}
+        <div className="inline-actions">
+          <Button
+            size="small"
+            type="link"
+            onClick={() => setSnapshotsVolume({ pool, name: record.name })}
+          >
+            {t('storage.volumeSnapshots')}
           </Button>
-        </Popconfirm>
+          <Popconfirm
+            title={t('storage.volumeDeleteConfirmTitle')}
+            description={t('storage.volumeDeleteConfirmDesc', { name: record.name })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record)}
+          >
+            <Button size="small" danger type="link">
+              {t('storage.volumeDelete')}
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];
@@ -175,6 +189,7 @@ export function VolumeTableCard({ pool }: { pool: string }) {
           </Form.Item>
         </Form>
       </Modal>
+      <VolumeSnapshotsModal volume={snapshotsVolume} onClose={() => setSnapshotsVolume(null)} />
     </>
   );
 }

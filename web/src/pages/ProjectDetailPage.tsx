@@ -7,8 +7,10 @@ import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
 import { KeyValueGrid } from '@/components/ui/KeyValueGrid';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
-import { useDeleteProject, useProject } from '@/features/projects/queries';
+import { useDeleteProject, useProject, useProjectState } from '@/features/projects/queries';
 import { describeError } from '@/lib/errors';
+import { formatBytes } from '@/lib/format';
+import type { ProjectStateResource } from '@/shared/types/project';
 
 export function ProjectDetailPage() {
   const { t } = useTranslation();
@@ -16,8 +18,49 @@ export function ProjectDetailPage() {
   const navigate = useNavigate();
   const { name = '' } = useParams();
   const projectQuery = useProject(name);
+  const stateQuery = useProjectState(name);
   const deleteMutation = useDeleteProject();
   const project = projectQuery.data;
+  const resources = stateQuery.data?.resources;
+
+  const formatLimit = (limit?: number) =>
+    limit === undefined || limit < 0 ? t('projects.unlimited') : String(limit);
+  const formatCount = (item?: ProjectStateResource) =>
+    item ? `${item.Usage} / ${formatLimit(item.Limit)}` : '—';
+  const formatSize = (item?: ProjectStateResource) =>
+    item
+      ? `${formatBytes(item.Usage)} / ${item.Limit < 0 ? t('projects.unlimited') : formatBytes(item.Limit)}`
+      : '—';
+  const usageItems = [
+    {
+      key: 'instances',
+      label: t('projects.resourceInstances'),
+      value: formatCount(resources?.instances),
+    },
+    {
+      key: 'containers',
+      label: t('projects.resourceContainers'),
+      value: formatCount(resources?.containers),
+    },
+    {
+      key: 'vms',
+      label: t('projects.resourceVirtualMachines'),
+      value: formatCount(resources?.['virtual-machines']),
+    },
+    { key: 'cpu', label: t('projects.resourceCpu'), value: formatCount(resources?.cpu) },
+    { key: 'memory', label: t('projects.resourceMemory'), value: formatSize(resources?.memory) },
+    { key: 'disk', label: t('projects.resourceDisk'), value: formatSize(resources?.disk) },
+    {
+      key: 'networks',
+      label: t('projects.resourceNetworks'),
+      value: formatCount(resources?.networks),
+    },
+    {
+      key: 'processes',
+      label: t('projects.resourceProcesses'),
+      value: formatCount(resources?.processes),
+    },
+  ];
 
   const handleDelete = () => {
     deleteMutation.mutate(name, {
@@ -96,6 +139,16 @@ export function ProjectDetailPage() {
             </Card>
             <Card className="apple-card" title={t('projects.config')}>
               <ConfigKeyValues config={project.config} emptyText={t('projects.noConfig')} />
+            </Card>
+            <Card className="apple-card" title={t('projects.resourceUsage')}>
+              <QueryBoundary
+                isLoading={stateQuery.isLoading}
+                isError={stateQuery.isError}
+                error={stateQuery.error}
+                onRetry={() => void stateQuery.refetch()}
+              >
+                <KeyValueGrid items={usageItems} />
+              </QueryBoundary>
             </Card>
             <Card className="apple-card" title={t('projects.usedByTitle')}>
               {project.used_by?.length ? (

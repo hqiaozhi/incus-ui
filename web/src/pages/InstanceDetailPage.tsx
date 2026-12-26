@@ -7,8 +7,10 @@ import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
 import { DevicesTable } from '@/components/ui/DevicesTable';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { BackupsPanel } from '@/features/instances/components/BackupsPanel';
 import { InstanceActionButtons } from '@/features/instances/components/InstanceActionButtons';
 import { InstanceOverview } from '@/features/instances/components/InstanceOverview';
+import { LogsPanel } from '@/features/instances/components/LogsPanel';
 import { SnapshotsPanel } from '@/features/instances/components/SnapshotsPanel';
 import { useDeleteInstance, useInstance, useInstanceAction } from '@/features/instances/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
@@ -77,6 +79,16 @@ export function InstanceDetailPage() {
         key: 'snapshots',
         label: t('instances.tabsSnapshots'),
         children: <SnapshotsPanel project={project} instanceName={name} />,
+      },
+      {
+        key: 'backups',
+        label: t('instances.tabsBackups'),
+        children: <BackupsPanel project={project} instanceName={name} />,
+      },
+      {
+        key: 'logs',
+        label: t('instances.tabsLogs'),
+        children: <LogsPanel project={project} instanceName={name} />,
       },
     ],
     [instance, name, project, t],

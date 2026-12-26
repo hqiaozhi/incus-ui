@@ -4,14 +4,22 @@ import { queryKeys } from '@/lib/queryKeys';
 import type { LxdInstanceAction } from '@/shared/types/instance';
 
 import {
+  createBackup,
   createInstance,
   createSnapshot,
+  deleteBackup,
   deleteInstance,
   deleteSnapshot,
+  fetchBackups,
   fetchInstance,
+  fetchInstanceLog,
+  fetchInstanceLogs,
   fetchInstances,
   fetchSnapshots,
   instanceAction,
+  renameSnapshot,
+  restoreSnapshot,
+  type CreateBackupInput,
   type CreateInstanceInput,
 } from './api';
 
@@ -88,5 +96,62 @@ export function useDeleteSnapshot(project: string, instanceName: string) {
   return useMutation({
     mutationFn: (snapshotName: string) => deleteSnapshot(project, instanceName, snapshotName),
     onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useRestoreSnapshot(project: string, instanceName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (snapshotName: string) => restoreSnapshot(project, instanceName, snapshotName),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useRenameSnapshot(project: string, instanceName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { snapshotName: string; newName: string }) =>
+      renameSnapshot(project, instanceName, params.snapshotName, params.newName),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useBackups(project: string, instanceName?: string) {
+  return useQuery({
+    queryKey: queryKeys.instances.backups(project, instanceName ?? ''),
+    queryFn: () => fetchBackups(project, instanceName ?? ''),
+    enabled: Boolean(instanceName),
+  });
+}
+
+export function useCreateBackup(project: string, instanceName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateBackupInput) => createBackup(project, instanceName, input),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useDeleteBackup(project: string, instanceName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (backupName: string) => deleteBackup(project, instanceName, backupName),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useInstanceLogs(project: string, instanceName?: string) {
+  return useQuery({
+    queryKey: queryKeys.instances.logs(project, instanceName ?? ''),
+    queryFn: () => fetchInstanceLogs(project, instanceName ?? ''),
+    enabled: Boolean(instanceName),
+  });
+}
+
+export function useInstanceLog(project: string, instanceName: string, filename?: string) {
+  return useQuery({
+    queryKey: queryKeys.instances.log(project, instanceName, filename ?? ''),
+    queryFn: () => fetchInstanceLog(project, instanceName, filename ?? ''),
+    enabled: Boolean(instanceName && filename),
   });
 }

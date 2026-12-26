@@ -2,7 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
 
-import { createProject, deleteProject, fetchProject, fetchProjects } from './api';
+import {
+  createProject,
+  deleteProject,
+  fetchProject,
+  fetchProjectState,
+  fetchProjects,
+} from './api';
 
 export function useProjects(enabled = true) {
   return useQuery({
@@ -27,6 +33,14 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: createProject,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'projects'] }),
+  });
+}
+
+export function useProjectState(name?: string) {
+  return useQuery({
+    queryKey: queryKeys.projects.state(name ?? ''),
+    queryFn: () => fetchProjectState(name ?? ''),
+    enabled: Boolean(name),
   });
 }
 

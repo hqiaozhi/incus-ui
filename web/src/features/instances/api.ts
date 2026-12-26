@@ -1,12 +1,23 @@
-import { incusRequest } from '@/lib/http';
+import { ApiError, buildIncusUrl, incusRequest } from '@/lib/http';
 import { settleOperation } from '@/lib/operation';
-import type { LxdInstance, LxdInstanceAction, LxdInstanceSnapshot } from '@/shared/types/instance';
+import type {
+  LxdInstance,
+  LxdInstanceAction,
+  LxdInstanceBackup,
+  LxdInstanceSnapshot,
+} from '@/shared/types/instance';
 
 export interface CreateInstanceInput {
   name: string;
   type: 'container' | 'virtual-machine';
   fingerprint: string;
   profile: string;
+}
+
+export interface CreateBackupInput {
+  name: string;
+  instanceOnly: boolean;
+  optimizedStorage: boolean;
 }
 
 export async function fetchInstances(project: string): Promise<LxdInstance[]> {
@@ -95,4 +106,99 @@ export async function deleteSnapshot(
     { method: 'DELETE', project },
   );
   await settleOperation(response, 60_000);
+}
+
+export async function restoreSnapshot(
+  project: string,
+  instanceName: string,
+  snapshotName: string,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/instances/${encodeURIComponent(instanceName)}`, {
+    method: 'PUT',
+    project,
+    body: { restore: snapshotName, stateful: false },
+  });
+  await settleOperation(response, 180_000);
+}
+
+export async function renameSnapshot(
+  project: string,
+  instanceName: string,
+  snapshotName: string,
+  newName: string,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/snapshots/${encodeURIComponent(snapshotName)}`,
+    { method: 'POST', project, body: { name: newName } },
+  );
+  await settleOperation(response, 60_000);
+}
+
+export async function fetchBackups(
+  project: string,
+  instanceName: string,
+): Promise<LxdInstanceBackup[]> {
+  const response = await incusRequest<LxdInstanceBackup[]>(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/backups`,
+    { project, params: { recursion: 1 } },
+  );
+  return response.metadata ?? [];
+}
+
+export async function createBackup(
+  project: string,
+  instanceName: string,
+  input: CreateBackupInput,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/backups`,
+    {
+      method: 'POST',
+      project,
+      body: {
+        name: input.name,
+        instance_only: input.instanceOnly,
+        optimized_storage: input.optimizedStorage,
+      },
+    },
+  );
+  await settleOperation(response, 600_000);
+}
+
+export async function deleteBackup(
+  project: string,
+  instanceName: string,
+  backupName: string,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/backups/${encodeURIComponent(backupName)}`,
+    { method: 'DELETE', project },
+  );
+  await settleOperation(response, 120_000);
+}
+
+export async function fetchInstanceLogs(project: string, instanceName: string): Promise<string[]> {
+  const response = await incusRequest<string[]>(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/logs`,
+    { project },
+  );
+  return response.metadata ?? [];
+}
+
+/** 日志文件接口返回纯文本，不是 JSON 信封。 */
+export async function fetchInstanceLog(
+  project: string,
+  instanceName: string,
+  filename: string,
+): Promise<string> {
+  const url = buildIncusUrl(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/logs/${encodeURIComponent(filename)}`,
+    { project },
+  );
+  const response = await fetch(url, { credentials: 'include' });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new ApiError(text || response.statusText || `HTTP ${response.status}`, response.status);
+  }
+  return response.text();
 }

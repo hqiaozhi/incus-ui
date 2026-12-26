@@ -1,24 +1,15 @@
 import { PlusOutlined } from '@ant-design/icons';
-import {
-  App,
-  Button,
-  Empty,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Switch,
-  Table,
-  type TableProps,
-} from 'antd';
+import { App, Button, Form, Input, Modal, Popconfirm, Switch, Table, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { describeError } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import type { LxdInstanceSnapshot } from '@/shared/types/instance';
 
-import { useCreateSnapshot, useDeleteSnapshot, useSnapshots } from '../queries';
+import { useCreateSnapshot, useDeleteSnapshot, useRestoreSnapshot, useSnapshots } from '../queries';
+import { SnapshotRenameModal } from './SnapshotRenameModal';
 
 interface SnapshotsPanelProps {
   project: string;
@@ -35,9 +26,11 @@ export function SnapshotsPanel({ project, instanceName }: SnapshotsPanelProps) {
   const { message } = App.useApp();
   const [form] = Form.useForm<SnapshotFormValues>();
   const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const snapshotsQuery = useSnapshots(project, instanceName);
   const createMutation = useCreateSnapshot(project, instanceName);
   const deleteMutation = useDeleteSnapshot(project, instanceName);
+  const restoreMutation = useRestoreSnapshot(project, instanceName);
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -58,6 +51,13 @@ export function SnapshotsPanel({ project, instanceName }: SnapshotsPanelProps) {
     });
   };
 
+  const handleRestore = (name: string) => {
+    restoreMutation.mutate(name, {
+      onSuccess: () => message.success(t('instances.snapshotRestoreSuccess')),
+      onError: (error) => message.error(describeError(error, t, 'instances.actionFailed')),
+    });
+  };
+
   const columns: TableProps<LxdInstanceSnapshot>['columns'] = [
     { title: t('instances.snapshotName'), dataIndex: 'name' },
     {
@@ -69,32 +69,48 @@ export function SnapshotsPanel({ project, instanceName }: SnapshotsPanelProps) {
     {
       title: t('instances.snapshotStateful'),
       dataIndex: 'stateful',
-      width: 120,
+      width: 110,
       render: (value: boolean) => (value ? t('common.yes') : t('common.no')),
     },
     {
       title: t('instances.snapshotExpires'),
       dataIndex: 'expires_at',
       width: 160,
-      render: (value: string) => formatDate(value),
+      render: (value: string) => (value?.startsWith('0001') ? '—' : formatDate(value)),
     },
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 90,
+      width: 210,
       render: (_, record) => (
-        <Popconfirm
-          title={t('instances.snapshotDeleteConfirmTitle')}
-          description={t('instances.snapshotDeleteConfirmDesc', { name: record.name })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record.name)}
-        >
-          <Button size="small" danger type="link">
-            {t('instances.snapshotDelete')}
+        <div className="inline-actions">
+          <Popconfirm
+            title={t('instances.snapshotRestoreConfirmTitle')}
+            description={t('instances.snapshotRestoreConfirmDesc', { name: record.name })}
+            okText={t('instances.snapshotRestore')}
+            cancelText={t('common.cancel')}
+            onConfirm={() => handleRestore(record.name)}
+          >
+            <Button size="small" type="link">
+              {t('instances.snapshotRestore')}
+            </Button>
+          </Popconfirm>
+          <Button size="small" type="link" onClick={() => setRenaming(record.name)}>
+            {t('instances.snapshotRename')}
           </Button>
-        </Popconfirm>
+          <Popconfirm
+            title={t('instances.snapshotDeleteConfirmTitle')}
+            description={t('instances.snapshotDeleteConfirmDesc', { name: record.name })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.name)}
+          >
+            <Button size="small" danger type="link">
+              {t('instances.snapshotDelete')}
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];
@@ -107,19 +123,21 @@ export function SnapshotsPanel({ project, instanceName }: SnapshotsPanelProps) {
           {t('instances.snapshotCreate')}
         </Button>
       </div>
-      {snapshotsQuery.isLoading ? (
-        <Empty description={t('common.loading')} />
-      ) : (
+      <QueryBoundary
+        isLoading={snapshotsQuery.isLoading}
+        isError={snapshotsQuery.isError}
+        error={snapshotsQuery.error}
+        onRetry={() => void snapshotsQuery.refetch()}
+      >
         <Table<LxdInstanceSnapshot>
           rowKey="name"
           size="middle"
           pagination={false}
-          loading={snapshotsQuery.isLoading}
           dataSource={snapshotsQuery.data ?? []}
           columns={columns}
           locale={{ emptyText: t('instances.snapshotEmpty') }}
         />
-      )}
+      </QueryBoundary>
       <Modal
         open={open}
         title={t('instances.snapshotCreateTitle')}
@@ -159,6 +177,12 @@ export function SnapshotsPanel({ project, instanceName }: SnapshotsPanelProps) {
           </Form.Item>
         </Form>
       </Modal>
+      <SnapshotRenameModal
+        project={project}
+        instanceName={instanceName}
+        snapshotName={renaming}
+        onClose={() => setRenaming(null)}
+      />
     </>
   );
 }

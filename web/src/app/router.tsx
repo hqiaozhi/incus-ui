@@ -38,6 +38,17 @@ const NetworkAclsPage = lazy(() =>
 const NetworkIpamPage = lazy(() =>
   import('@/pages/NetworkIpamPage').then((m) => ({ default: m.NetworkIpamPage })),
 );
+const NetworkDetailPage = lazy(() =>
+  import('@/pages/NetworkDetailPage').then((m) => ({ default: m.NetworkDetailPage })),
+);
+const NetworkZonesPage = lazy(() =>
+  import('@/pages/NetworkZonesPage').then((m) => ({ default: m.NetworkZonesPage })),
+);
+const NetworkIntegrationsPage = lazy(() =>
+  import('@/pages/NetworkIntegrationsPage').then((m) => ({
+    default: m.NetworkIntegrationsPage,
+  })),
+);
 const StoragePoolsPage = lazy(() =>
   import('@/pages/StoragePoolsPage').then((m) => ({ default: m.StoragePoolsPage })),
 );
@@ -75,6 +86,9 @@ const SystemInfoPage = lazy(() =>
   import('@/pages/SystemInfoPage').then((m) => ({ default: m.SystemInfoPage })),
 );
 const UsersPage = lazy(() => import('@/pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const CertificatesPage = lazy(() =>
+  import('@/pages/CertificatesPage').then((m) => ({ default: m.CertificatesPage })),
+);
 const NotFoundPage = lazy(() =>
   import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
@@ -111,6 +125,9 @@ export const router = createBrowserRouter([
           { path: '/networks', element: renderLazy(NetworksPage) },
           { path: '/networks/acls', element: renderLazy(NetworkAclsPage) },
           { path: '/networks/ipam', element: renderLazy(NetworkIpamPage) },
+          { path: '/networks/zones', element: renderLazy(NetworkZonesPage) },
+          { path: '/networks/integrations', element: renderLazy(NetworkIntegrationsPage) },
+          { path: '/networks/:name', element: renderLazy(NetworkDetailPage) },
           { path: '/storage', element: <Navigate to="/storage/pools" replace /> },
           { path: '/storage/pools', element: renderLazy(StoragePoolsPage) },
           { path: '/storage/volumes', element: renderLazy(StorageVolumesPage) },
@@ -128,6 +145,10 @@ export const router = createBrowserRouter([
             element: <RequireAdmin>{renderLazy(BackendSettingsPage)}</RequireAdmin>,
           },
           { path: '/settings/system', element: renderLazy(SystemInfoPage) },
+          {
+            path: '/settings/certs',
+            element: <RequireAdmin>{renderLazy(CertificatesPage)}</RequireAdmin>,
+          },
           {
             path: '/settings/users',
             element: <RequireAdmin>{renderLazy(UsersPage)}</RequireAdmin>,

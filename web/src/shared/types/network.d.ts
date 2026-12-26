@@ -67,6 +67,7 @@ export interface LxdNetwork {
   locations?: string[];
   managed?: boolean;
   name: string;
+  project?: string;
   status?: string;
   type: LxdNetworkType;
   used_by?: string[];
@@ -129,9 +130,7 @@ export interface LxdNetworkForwardPort {
 
 export interface LxdNetworkForward {
   listen_address: string;
-  config: {
-    target_address?: string;
-  };
+  config: Record<string, string>;
   description?: string;
   location?: string;
   ports: LxdNetworkForwardPort[];
@@ -184,21 +183,50 @@ export interface LxdNetworkAcl {
 }
 
 export interface LxdNetworkLease {
-  address: 'string';
-  hostname: 'string';
-  hwaddr: 'string';
-  location: 'string';
-  project: 'string';
-  type: 'string';
+  address: string;
+  hostname: string;
+  hwaddr: string;
+  location?: string;
+  project?: string;
+  type: string;
 }
 
 export interface LxdNetworkPeer {
-  name: 'string';
-  target_network: 'string';
-  description: 'string';
-  target_project: 'string';
-  status: 'string';
+  name: string;
+  target_network: string;
+  description: string;
+  target_project: string;
+  status: string;
   etag?: string;
+}
+
+export interface LxdNetworkZoneRecordEntry {
+  type: string;
+  value: string;
+  ttl?: number;
+}
+
+export interface LxdNetworkZoneRecord {
+  name: string;
+  description?: string;
+  entries: LxdNetworkZoneRecordEntry[];
+  config?: Record<string, string>;
+}
+
+export interface LxdNetworkZone {
+  name: string;
+  description?: string;
+  project?: string;
+  config?: Record<string, string>;
+  used_by?: string[];
+}
+
+export interface LxdNetworkIntegration {
+  name: string;
+  description?: string;
+  type: string;
+  config?: Record<string, string>;
+  used_by?: string[];
 }
 
 export interface LxdNetworkAllocation {

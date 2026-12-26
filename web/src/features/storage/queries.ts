@@ -7,14 +7,17 @@ import {
   createBucketKey,
   createStoragePool,
   createVolume,
+  createVolumeSnapshot,
   deleteBucket,
   deleteBucketKey,
   deleteStoragePool,
   deleteVolume,
+  deleteVolumeSnapshot,
   fetchAllBuckets,
   fetchBucketKeys,
   fetchStoragePool,
   fetchStoragePools,
+  fetchVolumeSnapshots,
   fetchVolumes,
   type CreateBucketInput,
   type CreateBucketKeyInput,
@@ -127,5 +130,31 @@ export function useDeleteBucketKey(project: string) {
       deleteBucketKey(project, params.pool, params.bucket, params.key),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['incus', 'storage', 'bucketKeys'] }),
+  });
+}
+
+export function useVolumeSnapshots(project: string, pool: string, volume: string) {
+  return useQuery({
+    queryKey: queryKeys.storage.volumeSnapshots(project, pool, volume),
+    queryFn: () => fetchVolumeSnapshots(project, pool, volume),
+    enabled: Boolean(pool && volume),
+  });
+}
+
+export function useCreateVolumeSnapshot(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { pool: string; volume: string; name: string }) =>
+      createVolumeSnapshot(project, params.pool, params.volume, params.name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
+  });
+}
+
+export function useDeleteVolumeSnapshot(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { pool: string; volume: string; snapshotName: string }) =>
+      deleteVolumeSnapshot(project, params.pool, params.volume, params.snapshotName),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
   });
 }

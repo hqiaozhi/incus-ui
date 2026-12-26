@@ -70,6 +70,8 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
       '/networks',
       '/networks/acls',
       '/networks/ipam',
+      '/networks/zones',
+      '/networks/integrations',
       '/storage/pools',
       '/storage/volumes',
       '/storage/buckets',
@@ -80,13 +82,14 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
       '/warnings',
       '/settings/system',
     ];
-    return isAdmin ? [...base, '/settings/backend', '/settings/users'] : base;
+    return isAdmin ? [...base, '/settings/backend', '/settings/certs', '/settings/users'] : base;
   }, [isAdmin]);
 
   const items = useMemo<MenuProps['items']>(() => {
     const settingsChildren: NonNullable<MenuProps['items']> = [];
     if (isAdmin) {
       settingsChildren.push({ key: '/settings/backend', label: t('nav.settingsBackend') });
+      settingsChildren.push({ key: '/settings/certs', label: t('nav.certificates') });
     }
     settingsChildren.push({ key: '/settings/system', label: t('nav.settingsSystem') });
     if (isAdmin) {
@@ -105,6 +108,8 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
           { key: '/networks', label: t('nav.networksList') },
           { key: '/networks/acls', label: t('nav.networkAcls') },
           { key: '/networks/ipam', label: t('nav.networkIpam') },
+          { key: '/networks/zones', label: t('nav.networkZones') },
+          { key: '/networks/integrations', label: t('nav.networkIntegrations') },
         ],
       },
       {

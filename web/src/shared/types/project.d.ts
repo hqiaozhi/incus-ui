@@ -3,8 +3,8 @@ import type { LxdConfigPair } from './config';
 export type ProjectReplicaMode = 'leader' | 'standby' | '';
 
 export interface ProjectStateResource {
-  limit: number;
-  usage: number;
+  Limit: number;
+  Usage: number;
 }
 
 export interface ProjectState {

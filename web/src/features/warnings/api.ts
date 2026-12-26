@@ -10,7 +10,22 @@ export async function fetchWarnings(project: string): Promise<LxdWarning[]> {
   return response.metadata ?? [];
 }
 
-export async function acknowledgeWarning(project: string, uuid: string): Promise<void> {
+/** 更新告警状态（acknowledged / resolved）。 */
+export async function updateWarningStatus(
+  project: string,
+  uuid: string,
+  status: 'acknowledged' | 'resolved',
+): Promise<void> {
+  const response = await incusRequest(`/1.0/warnings/${encodeURIComponent(uuid)}`, {
+    method: 'PUT',
+    project,
+    body: { status },
+  });
+  await settleOperation(response);
+}
+
+/** 删除告警记录。 */
+export async function deleteWarning(project: string, uuid: string): Promise<void> {
   const response = await incusRequest(`/1.0/warnings/${encodeURIComponent(uuid)}`, {
     method: 'DELETE',
     project,

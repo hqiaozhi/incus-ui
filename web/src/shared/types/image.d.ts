@@ -8,6 +8,13 @@ interface LxdImageAlias {
   description: string;
 }
 
+export interface LxdImageAliasEntry {
+  name: string;
+  description?: string;
+  target: string;
+  type?: LxdImageType;
+}
+
 export interface LxdImage {
   fingerprint: string;
   public: boolean;

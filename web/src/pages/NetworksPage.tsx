@@ -2,6 +2,7 @@ import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Table, Tag, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
 import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -28,7 +29,11 @@ export function NetworksPage() {
   };
 
   const columns: TableProps<LxdNetwork>['columns'] = [
-    { title: t('networks.name'), dataIndex: 'name' },
+    {
+      title: t('networks.name'),
+      dataIndex: 'name',
+      render: (name: string) => <Link to={`/networks/${encodeURIComponent(name)}`}>{name}</Link>,
+    },
     {
       title: t('networks.type'),
       dataIndex: 'type',

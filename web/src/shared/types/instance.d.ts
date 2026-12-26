@@ -71,7 +71,7 @@ interface LxdInstanceState {
   etag?: string;
 }
 
-interface LxdInstanceSnapshot {
+export interface LxdInstanceSnapshot {
   name: string;
   created_at: string;
   expires_at: string;
@@ -80,6 +80,14 @@ interface LxdInstanceSnapshot {
   config: {
     'volatile.base_image'?: string;
   };
+}
+
+export interface LxdInstanceBackup {
+  name: string;
+  created_at: string;
+  expires_at?: string;
+  instance_only: boolean;
+  optimized_storage: boolean;
 }
 
 export type LxdInstanceAction = 'freeze' | 'restart' | 'start' | 'stop' | 'unfreeze';

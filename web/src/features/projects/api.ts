@@ -1,6 +1,6 @@
 import { incusRequest } from '@/lib/http';
 import { settleOperation } from '@/lib/operation';
-import type { LxdProject } from '@/shared/types/project';
+import type { LxdProject, ProjectState } from '@/shared/types/project';
 
 export interface ProjectFeatures {
   images: boolean;
@@ -47,4 +47,11 @@ export async function deleteProject(name: string): Promise<void> {
     method: 'DELETE',
   });
   await settleOperation(response);
+}
+
+export async function fetchProjectState(name: string): Promise<ProjectState> {
+  const response = await incusRequest<ProjectState>(
+    `/1.0/projects/${encodeURIComponent(name)}/state`,
+  );
+  return response.metadata;
 }

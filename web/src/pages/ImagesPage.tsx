@@ -1,10 +1,11 @@
-import { CloudDownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined, ReloadOutlined, TagsOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { ImageAliasesModal } from '@/features/images/components/ImageAliasesModal';
 import { PullImageModal } from '@/features/images/components/PullImageModal';
 import { useDeleteImage, useImages } from '@/features/images/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
@@ -19,6 +20,7 @@ export function ImagesPage() {
   const imagesQuery = useImages(project);
   const deleteMutation = useDeleteImage(project);
   const [open, setOpen] = useState(false);
+  const [aliasesOpen, setAliasesOpen] = useState(false);
 
   const handleDelete = (fingerprint: string) => {
     deleteMutation.mutate(fingerprint, {
@@ -116,6 +118,9 @@ export function ImagesPage() {
             <Button icon={<ReloadOutlined />} onClick={() => void imagesQuery.refetch()}>
               {t('common.refresh')}
             </Button>
+            <Button icon={<TagsOutlined />} onClick={() => setAliasesOpen(true)}>
+              {t('images.aliasesManage')}
+            </Button>
             <Button type="primary" icon={<CloudDownloadOutlined />} onClick={() => setOpen(true)}>
               {t('images.pull')}
             </Button>
@@ -139,6 +144,7 @@ export function ImagesPage() {
         </QueryBoundary>
       </Card>
       <PullImageModal open={open} onClose={() => setOpen(false)} />
+      <ImageAliasesModal open={aliasesOpen} onClose={() => setAliasesOpen(false)} />
     </>
   );
 }

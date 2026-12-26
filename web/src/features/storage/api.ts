@@ -5,6 +5,7 @@ import type {
   LxdStorageBucketKey,
   LxdStoragePool,
   LxdStorageVolume,
+  LxdVolumeSnapshot,
 } from '@/shared/types/storage';
 
 export interface CreatePoolInput {
@@ -194,4 +195,51 @@ export async function deleteBucketKey(
     { method: 'DELETE', project },
   );
   await settleOperation(response);
+}
+
+/** 卷快照列表返回的名称形如 "volume/snap"，展示与删除时只保留快照部分。 */
+export function snapshotShortName(fullName: string): string {
+  const index = fullName.indexOf('/');
+  return index === -1 ? fullName : fullName.slice(index + 1);
+}
+
+export async function fetchVolumeSnapshots(
+  project: string,
+  pool: string,
+  volume: string,
+): Promise<LxdVolumeSnapshot[]> {
+  const response = await incusRequest<LxdVolumeSnapshot[]>(
+    `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(volume)}/snapshots`,
+    { project, params: { recursion: 2 } },
+  );
+  return (response.metadata ?? []).map((snapshot) => ({
+    ...snapshot,
+    name: snapshotShortName(snapshot.name),
+  }));
+}
+
+export async function createVolumeSnapshot(
+  project: string,
+  pool: string,
+  volume: string,
+  name: string,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(volume)}/snapshots`,
+    { method: 'POST', project, body: { name } },
+  );
+  await settleOperation(response, 120_000);
+}
+
+export async function deleteVolumeSnapshot(
+  project: string,
+  pool: string,
+  volume: string,
+  snapshotName: string,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(volume)}/snapshots/${encodeURIComponent(snapshotName)}`,
+    { method: 'DELETE', project },
+  );
+  await settleOperation(response, 120_000);
 }

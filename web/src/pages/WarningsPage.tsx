@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
-import { useAcknowledgeWarning, useWarnings } from '@/features/warnings/queries';
+import { useAcknowledgeWarning, useDeleteWarning, useWarnings } from '@/features/warnings/queries';
 import { describeError } from '@/lib/errors';
 import { formatDate, shortId } from '@/lib/format';
 import type { LxdWarning, LxdWarningSeverity, LxdWarningStatus } from '@/shared/types/warning';
@@ -28,10 +28,18 @@ export function WarningsPage() {
   const { project } = useProjectContext();
   const warningsQuery = useWarnings(project);
   const acknowledgeMutation = useAcknowledgeWarning(project);
+  const deleteMutation = useDeleteWarning(project);
 
   const handleAcknowledge = (uuid: string) => {
     acknowledgeMutation.mutate(uuid, {
       onSuccess: () => message.success(t('warnings.acknowledged')),
+      onError: (error) => message.error(describeError(error, t, 'common.operationFailed')),
+    });
+  };
+
+  const handleDelete = (uuid: string) => {
+    deleteMutation.mutate(uuid, {
+      onSuccess: () => message.success(t('warnings.deleted')),
       onError: (error) => message.error(describeError(error, t, 'common.operationFailed')),
     });
   };
@@ -84,23 +92,36 @@ export function WarningsPage() {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 100,
-      render: (_, record) =>
-        record.status === 'new' ? (
+      width: 150,
+      render: (_, record) => (
+        <div className="inline-actions">
+          {record.status === 'new' ? (
+            <Popconfirm
+              title={t('warnings.acknowledgeConfirmTitle')}
+              description={t('warnings.acknowledgeConfirmDesc')}
+              okText={t('warnings.acknowledge')}
+              cancelText={t('common.cancel')}
+              onConfirm={() => handleAcknowledge(record.uuid)}
+            >
+              <Button size="small" type="link">
+                {t('warnings.acknowledge')}
+              </Button>
+            </Popconfirm>
+          ) : null}
           <Popconfirm
-            title={t('warnings.acknowledgeConfirmTitle')}
-            description={t('warnings.acknowledgeConfirmDesc')}
-            okText={t('warnings.acknowledge')}
+            title={t('warnings.deleteConfirmTitle')}
+            description={t('warnings.deleteConfirmDesc')}
+            okText={t('warnings.delete')}
             cancelText={t('common.cancel')}
-            onConfirm={() => handleAcknowledge(record.uuid)}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.uuid)}
           >
-            <Button size="small" type="link">
-              {t('warnings.acknowledge')}
+            <Button size="small" danger type="link">
+              {t('warnings.delete')}
             </Button>
           </Popconfirm>
-        ) : (
-          '—'
-        ),
+        </div>
+      ),
     },
   ];
 
