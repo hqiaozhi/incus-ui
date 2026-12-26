@@ -76,6 +76,12 @@ export const queryKeys = {
   images: {
     list: (project: string) => ['incus', 'images', 'list', project] as const,
     aliases: (project: string) => ['incus', 'images', 'aliases', project] as const,
+    isos: (project: string) => ['incus', 'images', 'isos', project] as const,
+  },
+  imageRegistries: {
+    list: ['imageRegistries', 'list'] as const,
+    images: (name: string, filters: { query?: string; arch?: string; type?: string }) =>
+      ['imageRegistries', 'images', name, filters] as const,
   },
   warnings: {
     list: (project: string) => ['incus', 'warnings', 'list', project] as const,

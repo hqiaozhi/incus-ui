@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -6,11 +6,26 @@ import {
   createImageAlias,
   deleteImage,
   deleteImageAlias,
+  deleteIsoVolume,
   fetchImageAliases,
   fetchImages,
+  fetchIsoVolumes,
+  importImage,
   pullImage,
+  uploadIso,
   type CreateImageAliasInput,
+  type ImportImageInput,
+  type UploadIsoInput,
+  type UploadProgressHandler,
 } from './api';
+import {
+  createRegistry,
+  deleteRegistry,
+  fetchRegistries,
+  fetchRegistryImages,
+  type CreateRegistryInput,
+  type RemoteImagesFilters,
+} from './registries';
 
 export function useImages(project: string) {
   return useQuery({
@@ -30,7 +45,17 @@ export function useDeleteImage(project: string) {
 export function usePullImage(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { server: string; alias: string }) => pullImage(project, input),
+    mutationFn: (input: { server: string; alias: string; imageType?: 'container' | 'virtual-machine' }) =>
+      pullImage(project, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'images'] }),
+  });
+}
+
+export function useImportImage(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: { input: ImportImageInput; onProgress?: UploadProgressHandler }) =>
+      importImage(project, variables.input, variables.onProgress),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'images'] }),
   });
 }
@@ -56,5 +81,70 @@ export function useDeleteImageAlias(project: string) {
   return useMutation({
     mutationFn: (name: string) => deleteImageAlias(project, name),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'images'] }),
+  });
+}
+
+export function useIsoVolumes(project: string) {
+  return useQuery({
+    queryKey: queryKeys.images.isos(project),
+    queryFn: () => fetchIsoVolumes(project),
+  });
+}
+
+export function useUploadIso(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: { input: UploadIsoInput; onProgress?: UploadProgressHandler }) =>
+      uploadIso(project, variables.input, variables.onProgress),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['incus', 'images'] });
+      void queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] });
+    },
+  });
+}
+
+export function useDeleteIso(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: { pool: string; name: string }) =>
+      deleteIsoVolume(project, variables.pool, variables.name),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['incus', 'images'] });
+      void queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] });
+    },
+  });
+}
+
+export function useRegistries() {
+  return useQuery({
+    queryKey: queryKeys.imageRegistries.list,
+    queryFn: fetchRegistries,
+  });
+}
+
+export function useCreateRegistry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateRegistryInput) => createRegistry(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.imageRegistries.list }),
+  });
+}
+
+export function useDeleteRegistry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => deleteRegistry(name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['imageRegistries'] }),
+  });
+}
+
+export function useRegistryImages(name: string | null, filters: RemoteImagesFilters) {
+  return useQuery({
+    queryKey: queryKeys.imageRegistries.images(name ?? '', filters),
+    queryFn: () => fetchRegistryImages(name ?? '', filters),
+    enabled: Boolean(name),
+    retry: false,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
   });
 }

@@ -10,17 +10,20 @@ function sleep(milliseconds: number): Promise<void> {
   });
 }
 
-/** 轮询 Incus 异步操作，直到成功或失败。 */
-export async function waitForOperation(operationUrl: string, timeoutMs = 120_000): Promise<void> {
+/** 轮询 Incus 异步操作，直到成功或失败，成功时返回最终操作对象。 */
+export async function waitForOperation(
+  operationUrl: string,
+  timeoutMs = 120_000,
+): Promise<LxdOperation | null> {
   if (!operationUrl) {
-    return;
+    return null;
   }
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const response = await incusRequest<LxdOperation>(operationUrl);
     const operation = response.metadata;
     if (operation.status === 'Success') {
-      return;
+      return operation;
     }
     if (operation.status === 'Failure' || operation.status === 'Cancelled') {
       throw new ApiError(operation.err || `operation ${operation.status.toLowerCase()}`, 500);
