@@ -27,6 +27,10 @@ pub struct User {
 pub struct LoginRequest {
     pub username: String,
     pub password: String,
+    #[serde(default)]
+    pub captcha_id: String,
+    #[serde(default)]
+    pub captcha_code: String,
 }
 
 #[derive(Debug, Deserialize)]

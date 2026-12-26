@@ -11,7 +11,16 @@ use crate::shared::http::{SESSION_COOKIE, clear_session_cookie, extract_cookie, 
 
 use super::extractor::AuthUser;
 use super::model::{ChangePasswordRequest, LoginRequest};
-use super::{password, repo, session};
+use super::{captcha, password, repo, session};
+
+pub async fn captcha() -> Json<Value> {
+    let challenge = captcha::create();
+    Json(json!({
+        "captcha_id": challenge.id,
+        "image": challenge.svg,
+        "expires_in": challenge.expires_in,
+    }))
+}
 
 pub async fn login(
     State(state): State<AppState>,
@@ -22,6 +31,9 @@ pub async fn login(
         return Err(AppError::BadRequest(
             "username and password are required".into(),
         ));
+    }
+    if !captcha::verify(&payload.captcha_id, &payload.captcha_code) {
+        return Err(AppError::BadRequest("invalid captcha".into()));
     }
 
     let mut user = match repo::find_by_username(&state.db, username).await? {

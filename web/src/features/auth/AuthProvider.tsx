@@ -36,8 +36,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [queryClient]);
 
   const login = useCallback(
-    async (username: string, password: string) => {
-      const user = await loginRequest(username, password);
+    async (username: string, password: string, captchaId: string, captchaCode: string) => {
+      const user = await loginRequest(username, password, captchaId, captchaCode);
       queryClient.setQueryData(queryKeys.auth.me, user);
       void queryClient.invalidateQueries({ queryKey: ['incus'] });
     },

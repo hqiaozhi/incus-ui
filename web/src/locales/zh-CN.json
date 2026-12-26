@@ -89,7 +89,14 @@
     "changePasswordFailed": "修改密码失败",
     "currentPasswordIncorrect": "当前密码不正确",
     "defaultHint": "首次使用默认账号 admin，密码 admin123456",
-    "sessionExpired": "登录已过期，请重新登录"
+    "sessionExpired": "登录已过期，请重新登录",
+    "captcha": "验证码",
+    "captchaPlaceholder": "请输入右侧验证码",
+    "captchaRequired": "请输入验证码",
+    "captchaInvalid": "验证码错误或已过期",
+    "captchaRefresh": "点击刷新验证码",
+    "captchaAlt": "图形验证码",
+    "captchaLoadFailed": "验证码加载失败，请点击刷新"
   },
   "theme": {
     "light": "浅色模式",

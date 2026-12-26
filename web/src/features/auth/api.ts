@@ -1,10 +1,30 @@
 import { apiRequest } from '@/lib/http';
 import type { AppUser, UserResponse } from '@/shared/types/app';
 
-export async function loginRequest(username: string, password: string): Promise<AppUser> {
+export interface CaptchaChallenge {
+  captcha_id: string;
+  image: string;
+  expires_in: number;
+}
+
+export async function fetchCaptcha(): Promise<CaptchaChallenge> {
+  return apiRequest<CaptchaChallenge>('/auth/captcha');
+}
+
+export async function loginRequest(
+  username: string,
+  password: string,
+  captchaId: string,
+  captchaCode: string,
+): Promise<AppUser> {
   const response = await apiRequest<UserResponse>('/auth/login', {
     method: 'POST',
-    body: { username, password },
+    body: {
+      username,
+      password,
+      captcha_id: captchaId,
+      captcha_code: captchaCode,
+    },
   });
   return response.user;
 }

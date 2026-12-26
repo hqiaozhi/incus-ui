@@ -89,7 +89,14 @@
     "changePasswordFailed": "Failed to change password",
     "currentPasswordIncorrect": "Current password is incorrect",
     "defaultHint": "First-time default account: admin / admin123456",
-    "sessionExpired": "Session expired, please sign in again"
+    "sessionExpired": "Session expired, please sign in again",
+    "captcha": "Captcha",
+    "captchaPlaceholder": "Enter the code on the right",
+    "captchaRequired": "Please enter the captcha code",
+    "captchaInvalid": "Invalid or expired captcha",
+    "captchaRefresh": "Click to refresh captcha",
+    "captchaAlt": "Captcha image",
+    "captchaLoadFailed": "Failed to load captcha, click to retry"
   },
   "theme": {
     "light": "Light mode",
