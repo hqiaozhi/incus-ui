@@ -1,4 +1,9 @@
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import {
+  ImportOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+} from '@ant-design/icons';
 import { App, Button, Card, Input, Select, Table } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { ImportBackupModal } from '@/features/instances/components/ImportBackupModal';
 import { useInstanceColumns } from '@/features/instances/components/instanceColumns';
 import { useDeleteInstance, useInstanceAction, useInstances } from '@/features/instances/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
@@ -32,6 +38,7 @@ export function InstancesPage() {
   const deleteMutation = useDeleteInstance(project);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
+  const [importOpen, setImportOpen] = useState(false);
 
   const instances = useMemo(() => instancesQuery.data ?? [], [instancesQuery.data]);
   const filtered = useMemo(() => {
@@ -79,6 +86,9 @@ export function InstancesPage() {
           <>
             <Button icon={<ReloadOutlined />} onClick={() => void instancesQuery.refetch()}>
               {t('common.refresh')}
+            </Button>
+            <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>
+              {t('instances.importBackup')}
             </Button>
             <Button
               type="primary"
@@ -139,6 +149,7 @@ export function InstancesPage() {
           />
         </QueryBoundary>
       </Card>
+      <ImportBackupModal open={importOpen} project={project} onClose={() => setImportOpen(false)} />
     </>
   );
 }

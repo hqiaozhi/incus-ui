@@ -4,6 +4,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import type { LxdInstanceAction } from '@/shared/types/instance';
 
 import {
+  copyInstance,
   createBackup,
   createInstance,
   createSnapshot,
@@ -17,12 +18,18 @@ import {
   fetchInstances,
   fetchSnapshots,
   instanceAction,
+  moveInstance,
+  publishInstanceImage,
+  rebuildInstance,
   renameBackup,
   renameSnapshot,
   restoreSnapshot,
   updateInstance,
+  type CopyInstanceInput,
   type CreateBackupInput,
   type CreateInstanceInput,
+  type MoveInstanceInput,
+  type PublishInstanceImageInput,
   type UpdateInstanceInput,
 } from './api';
 
@@ -88,6 +95,42 @@ export function useUpdateInstance(project: string) {
   return useMutation({
     mutationFn: (params: { name: string; payload: UpdateInstanceInput; etag?: string }) =>
       updateInstance(project, params.name, params.payload, params.etag),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useCopyInstance(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: CopyInstanceInput }) =>
+      copyInstance(project, params.name, params.input),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useMoveInstance(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: MoveInstanceInput }) =>
+      moveInstance(project, params.name, params.input),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function usePublishInstanceImage(project: string, instanceName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PublishInstanceImageInput) =>
+      publishInstanceImage(project, instanceName, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'images'] }),
+  });
+}
+
+export function useRebuildInstance(project: string, instanceName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (source: { fingerprint: string }) =>
+      rebuildInstance(project, instanceName, source),
     onSuccess: () => refreshInstances(queryClient),
   });
 }

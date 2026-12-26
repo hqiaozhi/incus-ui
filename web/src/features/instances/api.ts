@@ -1,4 +1,10 @@
-import { ApiError, buildIncusUrl, incusRequest } from '@/lib/http';
+import {
+  ApiError,
+  buildIncusUrl,
+  incusRequest,
+  UNAUTHORIZED_EVENT,
+  type LxdEnvelope,
+} from '@/lib/http';
 import { settleOperation } from '@/lib/operation';
 import type {
   LxdInstance,
@@ -238,6 +244,321 @@ export function buildBackupExportUrl(
     `/1.0/instances/${encodeURIComponent(instanceName)}/backups/${encodeURIComponent(backupName)}/export`,
     { project },
   );
+}
+
+export interface CopyInstanceInput {
+  name: string;
+  targetProject?: string;
+}
+
+export interface MoveInstanceInput {
+  name?: string;
+  targetProject?: string;
+  targetPool?: string;
+}
+
+export interface PublishInstanceImageInput {
+  alias?: string;
+  description?: string;
+  public?: boolean;
+}
+
+/** 复制实例到指定名称（可跨项目）。 */
+export async function copyInstance(
+  project: string,
+  sourceName: string,
+  input: CopyInstanceInput,
+): Promise<void> {
+  const targetProject = input.targetProject?.trim() || project;
+  const response = await incusRequest('/1.0/instances', {
+    method: 'POST',
+    project: targetProject,
+    body: {
+      name: input.name.trim(),
+      source: {
+        type: 'copy',
+        source: sourceName,
+        project,
+      },
+    },
+  });
+  await settleOperation(response, 600_000);
+}
+
+/** 重命名/移动实例到新名称、目标项目或目标存储池。 */
+export async function moveInstance(
+  project: string,
+  name: string,
+  input: MoveInstanceInput,
+): Promise<void> {
+  const body: Record<string, unknown> = {
+    name: input.name?.trim() || name,
+  };
+  if (input.targetProject && input.targetProject !== project) {
+    body.project = input.targetProject;
+  }
+  if (input.targetPool?.trim()) {
+    body.pool = input.targetPool.trim();
+  }
+  const response = await incusRequest(`/1.0/instances/${encodeURIComponent(name)}`, {
+    method: 'POST',
+    project,
+    body,
+  });
+  await settleOperation(response, 600_000);
+}
+
+/** 将实例发布为本地镜像。 */
+export async function publishInstanceImage(
+  project: string,
+  instanceName: string,
+  input: PublishInstanceImageInput,
+): Promise<void> {
+  const description = input.description?.trim();
+  const properties: Record<string, string> = {};
+  if (description) {
+    properties.description = description;
+  }
+  const aliases = input.alias?.trim()
+    ? [{ name: input.alias.trim(), description: description ?? '' }]
+    : undefined;
+  const response = await incusRequest('/1.0/images', {
+    method: 'POST',
+    project,
+    body: {
+      public: input.public ?? false,
+      properties,
+      aliases,
+      source: {
+        type: 'instance',
+        name: instanceName,
+        project,
+      },
+    },
+  });
+  await settleOperation(response, 600_000);
+}
+
+/** 使用本地镜像重建实例（会清空实例现有数据）。 */
+export async function rebuildInstance(
+  project: string,
+  instanceName: string,
+  source: { fingerprint: string },
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/rebuild`,
+    {
+      method: 'POST',
+      project,
+      body: {
+        source: {
+          type: 'image',
+          fingerprint: source.fingerprint,
+          project,
+        },
+      },
+    },
+  );
+  await settleOperation(response, 600_000);
+}
+
+export interface ImportInstanceBackupInput {
+  file: File;
+  name?: string;
+  pool?: string;
+}
+
+/** 上传备份压缩包并导入为新实例。 */
+export function importInstanceBackup(
+  project: string,
+  input: ImportInstanceBackupInput,
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', buildIncusUrl('/1.0/instances', { project }));
+    xhr.withCredentials = true;
+    if (input.name?.trim()) {
+      xhr.setRequestHeader('X-Incus-name', input.name.trim());
+    }
+    if (input.pool?.trim()) {
+      xhr.setRequestHeader('X-Incus-pool', input.pool.trim());
+    }
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress?.(event.loaded, event.total);
+      }
+    };
+    xhr.onerror = () => reject(new ApiError('Network error while uploading', 0));
+    xhr.onload = () => {
+      let envelope: LxdEnvelope<unknown> | null = null;
+      try {
+        envelope = JSON.parse(xhr.responseText) as LxdEnvelope<unknown>;
+      } catch {
+        // 非 JSON 响应按 HTTP 状态处理
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        if (xhr.status === 401) {
+          window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+        }
+        reject(
+          new ApiError(
+            envelope?.error || xhr.statusText || `HTTP ${xhr.status}`,
+            xhr.status,
+          ),
+        );
+        return;
+      }
+      if (envelope?.type === 'error') {
+        reject(new ApiError(envelope.error || 'Operation failed', xhr.status));
+        return;
+      }
+      const settled = envelope ?? {
+        type: 'sync' as const,
+        status: 'Success',
+        status_code: xhr.status,
+        operation: '',
+        error_code: 0,
+        error: '',
+        metadata: null,
+      };
+      settleOperation(settled, 600_000).then(() => resolve(), reject);
+    };
+    xhr.send(input.file);
+  });
+}
+
+/** 生成实例文件下载地址（GET /1.0/instances/{name}/files?path=...）。 */
+export function buildInstanceFileUrl(
+  project: string,
+  instanceName: string,
+  filePath: string,
+): string {
+  return buildIncusUrl(`/1.0/instances/${encodeURIComponent(instanceName)}/files`, {
+    project,
+    params: { path: filePath },
+  });
+}
+
+async function instanceFileFetch(
+  project: string,
+  instanceName: string,
+  filePath: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const url = buildInstanceFileUrl(project, instanceName, filePath);
+  const response = await fetch(url, { credentials: 'include', ...init });
+  if (!response.ok) {
+    let message = response.statusText || `HTTP ${response.status}`;
+    try {
+      const payload = (await response.json()) as { error?: unknown };
+      if (typeof payload.error === 'string' && payload.error) {
+        message = payload.error;
+      }
+    } catch {
+      // 非 JSON 错误体时忽略
+    }
+    throw new ApiError(message, response.status);
+  }
+  return response;
+}
+
+/** 列出实例目录下的文件名列表。 */
+export async function listInstanceDirectory(
+  project: string,
+  instanceName: string,
+  dirPath: string,
+): Promise<string[]> {
+  const response = await instanceFileFetch(project, instanceName, dirPath);
+  const text = await response.text();
+  try {
+    const payload = JSON.parse(text) as { metadata?: unknown };
+    if (Array.isArray(payload.metadata)) {
+      return payload.metadata.filter((entry): entry is string => typeof entry === 'string');
+    }
+  } catch {
+    // 非目录响应
+  }
+  throw new ApiError('所选路径不是目录', 400);
+}
+
+/** 判断实例路径是目录还是文件。 */
+export async function getInstancePathType(
+  project: string,
+  instanceName: string,
+  filePath: string,
+): Promise<'directory' | 'file'> {
+  const response = await instanceFileFetch(project, instanceName, filePath);
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    await response.text();
+    return 'directory';
+  }
+  await response.body?.cancel().catch(() => undefined);
+  return 'file';
+}
+
+/** 读取实例文件内容（文本文件返回可读文本，二进制返回 null）。 */
+export interface InstanceFileContent {
+  size: number;
+  text: string | null;
+  blob: Blob;
+}
+
+export async function readInstanceFile(
+  project: string,
+  instanceName: string,
+  filePath: string,
+): Promise<InstanceFileContent> {
+  const response = await instanceFileFetch(project, instanceName, filePath);
+  const blob = await response.blob();
+  if (blob.size > 256 * 1024) {
+    return { size: blob.size, text: null, blob };
+  }
+  const text = await blob.text();
+  const isText = !text.includes('\u0000');
+  return { size: blob.size, text: isText ? text : null, blob };
+}
+
+/** 在实例内创建目录。 */
+export async function createInstanceDirectory(
+  project: string,
+  instanceName: string,
+  dirPath: string,
+): Promise<void> {
+  await instanceFileFetch(project, instanceName, dirPath, {
+    method: 'POST',
+    headers: { 'X-Incus-type': 'directory' },
+  });
+}
+
+/** 上传文件到实例指定路径。 */
+export async function uploadInstanceFile(
+  project: string,
+  instanceName: string,
+  filePath: string,
+  file: File | Blob,
+): Promise<void> {
+  await instanceFileFetch(project, instanceName, filePath, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-Incus-type': 'file',
+      'X-Incus-mode': '0644',
+      'X-Incus-uid': '0',
+      'X-Incus-gid': '0',
+    },
+    body: file,
+  });
+}
+
+/** 删除实例内的文件或目录。 */
+export async function deleteInstanceFile(
+  project: string,
+  instanceName: string,
+  filePath: string,
+): Promise<void> {
+  await instanceFileFetch(project, instanceName, filePath, { method: 'DELETE' });
 }
 
 export interface OperationSocketInfo {
