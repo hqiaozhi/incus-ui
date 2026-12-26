@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { StatusTag } from '@/components/ui/StatusTag';
-import { formatDate, getInstancePrimaryIp } from '@/lib/format';
+import {
+  formatBytes,
+  formatDate,
+  formatPercent,
+  getInstancePrimaryIp,
+  percentOf,
+} from '@/lib/format';
 import type { LxdInstance } from '@/shared/types/instance';
 
 export function RecentInstancesCard({ instances }: { instances: LxdInstance[] }) {
@@ -37,6 +43,19 @@ export function RecentInstancesCard({ instances }: { instances: LxdInstance[] })
       key: 'ipv4',
       width: 140,
       render: (_, record) => <span className="mono">{getInstancePrimaryIp(record)}</span>,
+    },
+    {
+      title: t('instances.memory'),
+      key: 'memory',
+      width: 170,
+      render: (_, record) => {
+        const memory = record.state?.memory;
+        if (!memory || !memory.total) {
+          return '—';
+        }
+        const percent = percentOf(memory.usage, memory.total);
+        return `${formatPercent(percent)} (${formatBytes(memory.usage)})`;
+      },
     },
     {
       title: t('common.created'),
