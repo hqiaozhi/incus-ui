@@ -12,18 +12,18 @@ import {
   OTHER_DEVICE_TYPES,
 } from './devices';
 import { nextFormId } from './ids';
-import type { DeviceKind, ProfileDeviceFormItem } from './types';
+import type { DeviceKind, ConfigDeviceFormItem } from './types';
 
 interface DeviceFormModalProps {
   open: boolean;
   kind: DeviceKind;
-  item: ProfileDeviceFormItem | null;
-  devices: ProfileDeviceFormItem[];
+  item: ConfigDeviceFormItem | null;
+  devices: ConfigDeviceFormItem[];
   pools: LxdStoragePool[];
   networks: LxdNetwork[];
   acls: LxdNetworkAcl[];
   onCancel: () => void;
-  onSubmit: (item: ProfileDeviceFormItem) => void;
+  onSubmit: (item: ConfigDeviceFormItem) => void;
 }
 
 function text(value: unknown): string {
@@ -32,8 +32,8 @@ function text(value: unknown): string {
 
 function getInitialValues(
   kind: DeviceKind,
-  item: ProfileDeviceFormItem | null,
-  devices: ProfileDeviceFormItem[],
+  item: ConfigDeviceFormItem | null,
+  devices: ConfigDeviceFormItem[],
 ): Record<string, unknown> {
   const names = devices.filter((device) => device.id !== item?.id).map((device) => device.name);
   if (item) {
@@ -142,8 +142,8 @@ function getInitialValues(
 function buildItem(
   kind: DeviceKind,
   raw: Record<string, unknown>,
-  item: ProfileDeviceFormItem | null,
-): ProfileDeviceFormItem {
+  item: ConfigDeviceFormItem | null,
+): ConfigDeviceFormItem {
   const name = text(raw.name);
   const base = {
     id: item?.id ?? nextFormId('dev'),
@@ -231,7 +231,7 @@ function buildItem(
 
   const deviceType = text(raw.deviceType) || 'usb';
   if (!(OTHER_DEVICE_TYPES as readonly string[]).includes(deviceType)) {
-    return { ...(item as ProfileDeviceFormItem), name };
+    return { ...(item as ConfigDeviceFormItem), name };
   }
   const fields: Record<string, string> = {};
   for (const key of OTHER_DEVICE_FIELDS[deviceType] ?? []) fields[key] = text(raw[`field_${key}`]);

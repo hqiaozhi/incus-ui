@@ -2,7 +2,7 @@ import { incusRequest } from '@/lib/http';
 import { settleOperation } from '@/lib/operation';
 import type { LxdProfile } from '@/shared/types/profile';
 
-import type { ProfilePayload } from './form/types';
+import type { ConfigPayload as ProfilePayload } from '@/features/configForm/types';
 
 export async function fetchProfiles(project: string): Promise<LxdProfile[]> {
   const response = await incusRequest<LxdProfile[]>('/1.0/profiles', {

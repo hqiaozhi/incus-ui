@@ -7,7 +7,7 @@ import { DevicesTable } from '@/components/ui/DevicesTable';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
-import { ProfileConfigSections } from '@/features/profiles/ProfileConfigSections';
+import { ConfigSections } from '@/features/configForm/ConfigSections';
 import { useDeleteProfile, useProfile } from '@/features/profiles/queries';
 import { describeError } from '@/lib/errors';
 
@@ -75,7 +75,7 @@ export function ProfileDetailPage() {
         {profile ? (
           <div className="detail-stack">
             <Card className="apple-card" title={t('profiles.config')}>
-              <ProfileConfigSections config={profile.config} emptyText={t('profiles.noConfig')} />
+              <ConfigSections config={profile.config} emptyText={t('profiles.noConfig')} />
             </Card>
             <Card className="apple-card" title={t('profiles.devices')}>
               <DevicesTable devices={profile.devices} emptyText={t('profiles.noDevices')} />

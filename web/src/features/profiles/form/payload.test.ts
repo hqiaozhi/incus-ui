@@ -1,22 +1,18 @@
 import type { LxdProfile } from '@/shared/types/profile';
 
 import {
-  buildProfileConfig,
-  buildProfilePayload,
-  createProfileFormState,
-  payloadToYaml,
-  validateUserKey,
-} from './configMapping';
-import {
   buildDevicePayload,
   buildDevicesRecord,
   composeProxyAddress,
   dedupeDeviceName,
   parseDevices,
   parseProxyAddress,
-} from './devices';
-import type { ProfileDeviceFormItem } from './types';
-import { yamlToObject } from './yaml';
+} from '@/features/configForm/devices';
+import { buildConfig, payloadToYaml, validateUserKey } from '@/features/configForm/mapping';
+import type { ConfigDeviceFormItem } from '@/features/configForm/types';
+import { yamlToObject } from '@/features/configForm/yaml';
+
+import { buildProfilePayload, createProfileFormState } from './profileMapping';
 
 const sampleProfile: LxdProfile = {
   name: 'web',
@@ -128,7 +124,7 @@ describe('profile form config mapping', () => {
       { id: 'u2', key: 'empty', value: '  ' },
       { id: 'u3', key: 'extra', value: 'value' },
     ];
-    const config = buildProfileConfig(state.values, state.extraConfig);
+    const config = buildConfig(state.values, state.extraConfig);
     expect(config['security.nesting']).toBeUndefined();
     expect(config['cloud-init.ssh-keys.empty']).toBeUndefined();
     expect(config['cloud-init.ssh-keys.nouser']).toBe('nouser:FF');
@@ -167,7 +163,7 @@ describe('profile form devices', () => {
   });
 
   it('drops proxy nat for instance-bound proxy and composes unix sockets', () => {
-    const item: ProfileDeviceFormItem = {
+    const item: ConfigDeviceFormItem = {
       id: 'p1',
       name: 'web',
       kind: 'proxy',

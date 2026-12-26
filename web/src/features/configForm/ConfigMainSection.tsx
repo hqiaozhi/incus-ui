@@ -1,14 +1,21 @@
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Card, Divider, Form, Input } from 'antd';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { validateUserKey, type UserKeyError } from './configMapping';
 import { nextFormId } from './ids';
-import type { ProfileFormValues } from './types';
+import { validateUserKey, type UserKeyError } from './mapping';
+import type { ConfigFormValues } from './types';
 
-interface ProfileMainSectionProps {
+interface ConfigMainSectionProps {
   mode: 'create' | 'edit';
   hasCloudInitSshKeys: boolean;
+  nameLabel?: string;
+  namePlaceholder?: string;
+  nameRequired?: string;
+  nameInvalid?: string;
+  nameReadonlyHint?: string;
+  children?: ReactNode;
 }
 
 const USER_KEY_ERROR_KEYS: Record<UserKeyError, string> = {
@@ -18,11 +25,20 @@ const USER_KEY_ERROR_KEYS: Record<UserKeyError, string> = {
   duplicate: 'profileForm.userKeyDuplicate',
 };
 
-export function ProfileMainSection({ mode, hasCloudInitSshKeys }: ProfileMainSectionProps) {
+export function ConfigMainSection({
+  mode,
+  hasCloudInitSshKeys,
+  nameLabel,
+  namePlaceholder,
+  nameRequired,
+  nameInvalid,
+  nameReadonlyHint,
+  children,
+}: ConfigMainSectionProps) {
   const { t } = useTranslation();
-  const form = Form.useFormInstance<ProfileFormValues>();
-  const profileName = Form.useWatch('name', form) ?? '';
-  const customDisabled = mode === 'create' && !profileName.trim();
+  const form = Form.useFormInstance<ConfigFormValues>();
+  const itemName = Form.useWatch('name', form) ?? '';
+  const customDisabled = mode === 'create' && !itemName.trim();
 
   const validateKey = (value: string | undefined, index: number) => {
     const items = (form.getFieldValue('userKeys') as { key?: string }[] | undefined) ?? [];
@@ -37,19 +53,29 @@ export function ProfileMainSection({ mode, hasCloudInitSshKeys }: ProfileMainSec
       <div className="profile-field-grid">
         <Form.Item
           name="name"
-          label={t('profiles.name')}
-          extra={mode === 'edit' ? t('profileForm.nameReadonlyHint') : undefined}
+          label={nameLabel ?? t('profiles.name')}
+          extra={
+            mode === 'edit' ? (nameReadonlyHint ?? t('profileForm.nameReadonlyHint')) : undefined
+          }
           rules={[
-            { required: true, message: t('profiles.nameRequired') },
-            { pattern: /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/, message: t('instances.nameInvalid') },
+            { required: true, message: nameRequired ?? t('profiles.nameRequired') },
+            {
+              pattern: /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/,
+              message: nameInvalid ?? t('instances.nameInvalid'),
+            },
           ]}
         >
-          <Input disabled={mode === 'edit'} placeholder={t('profiles.namePlaceholder')} />
+          <Input
+            disabled={mode === 'edit'}
+            placeholder={namePlaceholder ?? t('profiles.namePlaceholder')}
+          />
         </Form.Item>
       </div>
       <Form.Item name="description" label={t('profiles.description')}>
         <Input.TextArea rows={3} placeholder={t('profiles.descriptionPlaceholder')} />
       </Form.Item>
+
+      {children}
 
       {hasCloudInitSshKeys ? (
         <>

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 
 import { createProfile, deleteProfile, fetchProfile, fetchProfiles, updateProfile } from './api';
-import type { ProfilePayload } from './form/types';
+import type { ConfigPayload as ProfilePayload } from '@/features/configForm/types';
 
 export function useProfiles(project: string) {
   return useQuery({

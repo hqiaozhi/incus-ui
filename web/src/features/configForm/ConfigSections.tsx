@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 
 import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
 
-import { CONFIG_FIELD_BY_KEY, CONFIG_SECTIONS } from './form/options';
+import { CONFIG_FIELD_BY_KEY, CONFIG_SECTIONS } from './options';
 
-interface ProfileConfigSectionsProps {
+interface ConfigSectionsProps {
   config?: Record<string, string | undefined> | null;
   emptyText: string;
 }
@@ -15,7 +15,7 @@ interface ConfigGroup {
   config: Record<string, string>;
 }
 
-export function ProfileConfigSections({ config, emptyText }: ProfileConfigSectionsProps) {
+export function ConfigSections({ config, emptyText }: ConfigSectionsProps) {
   const { t } = useTranslation();
   const entries = Object.entries(config ?? {}).filter((entry): entry is [string, string] => {
     return entry[1] !== undefined;

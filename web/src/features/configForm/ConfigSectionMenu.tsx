@@ -2,15 +2,15 @@ import { Menu, type MenuProps } from 'antd';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DeviceKind, ProfileDeviceFormItem, ProfileSectionId } from './types';
+import type { ConfigDeviceFormItem, ConfigSectionId, DeviceKind } from './types';
 
-interface ProfileSectionMenuProps {
-  active: ProfileSectionId;
-  devices: ProfileDeviceFormItem[];
-  onChange: (section: ProfileSectionId) => void;
+interface ConfigSectionMenuProps {
+  active: ConfigSectionId;
+  devices: ConfigDeviceFormItem[];
+  onChange: (section: ConfigSectionId) => void;
 }
 
-const DEVICE_ITEMS: { id: ProfileSectionId; labelKey: string; kind: DeviceKind }[] = [
+const DEVICE_ITEMS: { id: ConfigSectionId; labelKey: string; kind: DeviceKind }[] = [
   { id: 'disk', labelKey: 'profileForm.menu.disk', kind: 'disk' },
   { id: 'network', labelKey: 'profileForm.menu.network', kind: 'nic' },
   { id: 'gpu', labelKey: 'profileForm.menu.gpu', kind: 'gpu' },
@@ -18,7 +18,7 @@ const DEVICE_ITEMS: { id: ProfileSectionId; labelKey: string; kind: DeviceKind }
   { id: 'other', labelKey: 'profileForm.menu.other', kind: 'other' },
 ];
 
-const TOP_LEVEL_ITEMS: { id: ProfileSectionId; labelKey: string }[] = [
+const TOP_LEVEL_ITEMS: { id: ConfigSectionId; labelKey: string }[] = [
   { id: 'limits', labelKey: 'profileForm.menu.limits' },
   { id: 'security', labelKey: 'profileForm.menu.security' },
   { id: 'snapshots', labelKey: 'profileForm.menu.snapshots' },
@@ -31,7 +31,7 @@ function boldWhenConfigured(label: string, configured: boolean) {
   return <span style={{ fontWeight: configured ? 600 : undefined }}>{label}</span>;
 }
 
-export function ProfileSectionMenu({ active, devices, onChange }: ProfileSectionMenuProps) {
+export function ConfigSectionMenu({ active, devices, onChange }: ConfigSectionMenuProps) {
   const { t } = useTranslation();
 
   const items: MenuProps['items'] = useMemo(
@@ -63,7 +63,7 @@ export function ProfileSectionMenu({ active, devices, onChange }: ProfileSection
       defaultOpenKeys={['devices']}
       items={items}
       onClick={({ key }) => {
-        if (key !== 'devices') onChange(key as ProfileSectionId);
+        if (key !== 'devices') onChange(key as ConfigSectionId);
       }}
     />
   );

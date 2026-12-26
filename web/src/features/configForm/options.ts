@@ -1,4 +1,4 @@
-import type { ProfileSectionId } from './types';
+import type { ConfigSectionId } from './types';
 
 export interface SelectOption {
   value: string;
@@ -15,14 +15,14 @@ export type FieldControl =
 export interface ConfigFieldDef {
   name: string;
   key: string;
-  section: ProfileSectionId;
+  section: ConfigSectionId;
   control: FieldControl;
   hasPlaceholder?: boolean;
   hasHint?: boolean;
 }
 
 export interface ConfigSectionDef {
-  id: ProfileSectionId;
+  id: ConfigSectionId;
   labelKey: string;
   fields: ConfigFieldDef[];
 }

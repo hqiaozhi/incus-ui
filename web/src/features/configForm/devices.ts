@@ -1,7 +1,7 @@
 import type { LxdDevices } from '@/shared/types/device';
 
 import { nextFormId } from './ids';
-import type { DeviceKind, ProfileDeviceFormItem } from './types';
+import type { DeviceKind, ConfigDeviceFormItem } from './types';
 
 export const OTHER_DEVICE_TYPES = [
   'usb',
@@ -134,7 +134,7 @@ function createItem(
   deviceType: string,
   fields: Record<string, string>,
   bare: Record<string, string>,
-): ProfileDeviceFormItem {
+): ConfigDeviceFormItem {
   return { id: nextFormId('dev'), name, originalName: name, kind, deviceType, fields, bare };
 }
 
@@ -153,7 +153,7 @@ function parseProxyFields(record: Record<string, string>): Record<string, string
   };
 }
 
-function parseDevice(name: string, raw: Record<string, unknown>): ProfileDeviceFormItem {
+function parseDevice(name: string, raw: Record<string, unknown>): ConfigDeviceFormItem {
   const record = toStringRecord(raw);
   const deviceType = record.type ?? 'unknown';
   const kind = deviceKindOf(deviceType);
@@ -177,13 +177,13 @@ function parseDevice(name: string, raw: Record<string, unknown>): ProfileDeviceF
   return createItem(name, kind, deviceType, fields, omitKeys(record, allowed));
 }
 
-export function parseDevices(devices?: LxdDevices | null): ProfileDeviceFormItem[] {
+export function parseDevices(devices?: LxdDevices | null): ConfigDeviceFormItem[] {
   return Object.entries(devices ?? {}).map(([name, raw]) =>
     parseDevice(name, (raw ?? {}) as unknown as Record<string, unknown>),
   );
 }
 
-export function buildDevicePayload(item: ProfileDeviceFormItem): Record<string, string> {
+export function buildDevicePayload(item: ConfigDeviceFormItem): Record<string, string> {
   const payload: Record<string, string> = { ...item.bare };
   if (item.kind === 'proxy') {
     assignNonEmpty(payload, { bind: item.fields.bind, nat: item.fields.nat });
@@ -212,7 +212,7 @@ export function buildDevicePayload(item: ProfileDeviceFormItem): Record<string, 
 }
 
 export function buildDevicesRecord(
-  items: ProfileDeviceFormItem[],
+  items: ConfigDeviceFormItem[],
 ): Record<string, Record<string, string>> {
   const result: Record<string, Record<string, string>> = {};
   for (const item of items) {
@@ -223,7 +223,7 @@ export function buildDevicesRecord(
   return result;
 }
 
-export function describeDevice(item: ProfileDeviceFormItem): string {
+export function describeDevice(item: ConfigDeviceFormItem): string {
   const fields = item.fields;
   if (item.kind === 'disk') {
     return (

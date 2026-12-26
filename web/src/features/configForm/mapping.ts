@@ -1,9 +1,7 @@
-import type { LxdProfile } from '@/shared/types/profile';
-
 import { buildDevicesRecord, parseDevices } from './devices';
 import { nextFormId } from './ids';
 import { ALL_CONFIG_FIELDS } from './options';
-import type { ProfileDeviceFormItem, ProfileFormValues, ProfilePayload } from './types';
+import type { ConfigDeviceFormItem, ConfigFormValues, ConfigPayload, ConfigSource } from './types';
 import { objectToYaml } from './yaml';
 
 export const FIELD_NAME_BY_CONFIG_KEY: Record<string, string> = Object.fromEntries(
@@ -14,41 +12,31 @@ const CONFIG_KEY_BY_FIELD_NAME: Record<string, string> = Object.fromEntries(
   ALL_CONFIG_FIELDS.map((field) => [field.name, field.key]),
 );
 
-const PROFILE_OWN_KEYS = new Set([
-  'name',
-  'description',
-  'config',
-  'devices',
-  'used_by',
-  'access_entitlements',
-  'project',
-]);
-
 const SSH_KEY_PREFIX = 'cloud-init.ssh-keys.';
 const USER_KEY_PREFIX = 'user.';
 const READONLY_PAYLOAD_KEYS = ['etag', 'used_by', 'access_entitlements'];
 
-export interface ProfileInitialState {
-  values: ProfileFormValues;
+export interface ConfigFormState {
+  values: ConfigFormValues;
   extraConfig: Record<string, string>;
-  devices: ProfileDeviceFormItem[];
+  devices: ConfigDeviceFormItem[];
 }
 
-export function createEmptyFormValues(): ProfileFormValues {
+export function createEmptyFormValues(): ConfigFormValues {
   const fields: Record<string, string> = {};
   for (const field of ALL_CONFIG_FIELDS) fields[field.name] = '';
   return { name: '', description: '', fields, sshKeys: [], userKeys: [] };
 }
 
-export function createProfileFormState(profile?: LxdProfile): ProfileInitialState {
+export function createConfigFormState(source?: ConfigSource): ConfigFormState {
   const values = createEmptyFormValues();
   const extraConfig: Record<string, string> = {};
-  if (!profile) return { values, extraConfig, devices: [] };
+  if (!source) return { values, extraConfig, devices: [] };
 
-  values.name = profile.name;
-  values.description = profile.description ?? '';
+  values.name = source.name;
+  values.description = source.description ?? '';
 
-  for (const [key, rawValue] of Object.entries(profile.config ?? {})) {
+  for (const [key, rawValue] of Object.entries(source.config ?? {})) {
     const value = rawValue ?? '';
     const fieldName = FIELD_NAME_BY_CONFIG_KEY[key];
     if (fieldName) {
@@ -77,11 +65,11 @@ export function createProfileFormState(profile?: LxdProfile): ProfileInitialStat
     extraConfig[key] = value;
   }
 
-  return { values, extraConfig, devices: parseDevices(profile.devices) };
+  return { values, extraConfig, devices: parseDevices(source.devices) };
 }
 
-export function buildProfileConfig(
-  values: ProfileFormValues,
+export function buildConfig(
+  values: ConfigFormValues,
   extraConfig: Record<string, string>,
 ): Record<string, string> {
   const config: Record<string, string> = { ...extraConfig };
@@ -108,31 +96,22 @@ export function buildProfileConfig(
   return config;
 }
 
-export function getProfileTopLevelExtra(profile?: LxdProfile): Record<string, unknown> {
-  if (!profile) return {};
-  return Object.fromEntries(
-    Object.entries(profile as unknown as Record<string, unknown>).filter(
-      ([key]) => !PROFILE_OWN_KEYS.has(key),
-    ),
-  );
-}
-
-export function buildProfilePayload(
-  values: ProfileFormValues,
-  devices: ProfileDeviceFormItem[],
+export function buildEntityPayload(
+  values: ConfigFormValues,
+  devices: ConfigDeviceFormItem[],
   extraConfig: Record<string, string>,
-  profile?: LxdProfile,
-): ProfilePayload {
+  extraTopLevel: Record<string, unknown> = {},
+): ConfigPayload {
   return {
-    ...getProfileTopLevelExtra(profile),
+    ...extraTopLevel,
     name: values.name.trim(),
     description: values.description.trim(),
-    config: buildProfileConfig(values, extraConfig),
+    config: buildConfig(values, extraConfig),
     devices: buildDevicesRecord(devices),
   };
 }
 
-export function payloadToYaml(payload: ProfilePayload): string {
+export function payloadToYaml(payload: ConfigPayload | Record<string, unknown>): string {
   const clean: Record<string, unknown> = { ...payload };
   for (const key of READONLY_PAYLOAD_KEYS) delete clean[key];
   return objectToYaml(clean);

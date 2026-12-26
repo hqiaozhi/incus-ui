@@ -1,4 +1,6 @@
-export type ProfileSectionId =
+import type { LxdDevices } from '@/shared/types/device';
+
+export type ConfigSectionId =
   | 'main'
   | 'disk'
   | 'network'
@@ -28,7 +30,7 @@ export interface UserKeyItem {
   value: string;
 }
 
-export interface ProfileFormValues {
+export interface ConfigFormValues {
   name: string;
   description: string;
   fields: Record<string, string>;
@@ -36,7 +38,7 @@ export interface ProfileFormValues {
   userKeys: UserKeyItem[];
 }
 
-export interface ProfileDeviceFormItem {
+export interface ConfigDeviceFormItem {
   id: string;
   name: string;
   originalName?: string;
@@ -46,11 +48,17 @@ export interface ProfileDeviceFormItem {
   fields: Record<string, string>;
 }
 
-export interface ProfilePayload {
+export interface ConfigSource {
+  name: string;
+  description?: string;
+  config?: Record<string, string | null | undefined>;
+  devices?: LxdDevices | null;
+}
+
+export interface ConfigPayload {
   name: string;
   description: string;
   config: Record<string, string>;
   devices: Record<string, Record<string, string>>;
-  etag?: string;
   [key: string]: unknown;
 }

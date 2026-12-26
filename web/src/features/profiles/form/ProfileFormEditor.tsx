@@ -8,21 +8,23 @@ import { useServerInfo } from '@/features/server/queries';
 import { describeError } from '@/lib/errors';
 import type { LxdProfile } from '@/shared/types/profile';
 
-import { ConfigFieldSection } from './ConfigFieldSection';
-import { DevicesSection } from './DevicesSection';
-import { ProfileMainSection } from './ProfileMainSection';
-import { ProfileSectionMenu } from './ProfileSectionMenu';
-import { YamlEditor } from './YamlEditor';
-import { buildProfilePayload, createProfileFormState, payloadToYaml } from './configMapping';
-import { CONFIG_SECTIONS } from './options';
+import { ConfigFieldSection } from '@/features/configForm/ConfigFieldSection';
+import { ConfigMainSection } from '@/features/configForm/ConfigMainSection';
+import { ConfigSectionMenu } from '@/features/configForm/ConfigSectionMenu';
+import { DevicesSection } from '@/features/configForm/DevicesSection';
+import { YamlEditor } from '@/features/configForm/YamlEditor';
+import { payloadToYaml } from '@/features/configForm/mapping';
+import { CONFIG_SECTIONS } from '@/features/configForm/options';
 import type {
+  ConfigDeviceFormItem,
+  ConfigFormValues,
+  ConfigPayload,
+  ConfigSectionId,
   DeviceKind,
-  ProfileDeviceFormItem,
-  ProfileFormValues,
-  ProfilePayload,
-  ProfileSectionId,
-} from './types';
-import { yamlToObject } from './yaml';
+} from '@/features/configForm/types';
+import { yamlToObject } from '@/features/configForm/yaml';
+
+import { buildProfilePayload, createProfileFormState } from './profileMapping';
 
 interface ProfileFormEditorProps {
   mode: 'create' | 'edit';
@@ -30,7 +32,7 @@ interface ProfileFormEditorProps {
   profile?: LxdProfile;
 }
 
-const DEVICE_SECTIONS: { id: ProfileSectionId; kind: DeviceKind }[] = [
+const DEVICE_SECTIONS: { id: ConfigSectionId; kind: DeviceKind }[] = [
   { id: 'disk', kind: 'disk' },
   { id: 'network', kind: 'nic' },
   { id: 'gpu', kind: 'gpu' },
@@ -43,9 +45,9 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
   const { message } = App.useApp();
   const navigate = useNavigate();
   const initial = useMemo(() => createProfileFormState(profile), [profile]);
-  const [form] = Form.useForm<ProfileFormValues>();
-  const [devices, setDevices] = useState<ProfileDeviceFormItem[]>(initial.devices);
-  const [section, setSection] = useState<ProfileSectionId>('main');
+  const [form] = Form.useForm<ConfigFormValues>();
+  const [devices, setDevices] = useState<ConfigDeviceFormItem[]>(initial.devices);
+  const [section, setSection] = useState<ConfigSectionId>('main');
   const [yamlMode, setYamlMode] = useState(false);
   const [yaml, setYaml] = useState('');
   const createMutation = useCreateProfile(project);
@@ -73,7 +75,7 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
       setYaml('');
       return;
     }
-    const values = form.getFieldsValue(true) as ProfileFormValues;
+    const values = form.getFieldsValue(true) as ConfigFormValues;
     if (!values.name?.trim()) {
       message.warning(t('profiles.nameRequired'));
       return;
@@ -84,7 +86,7 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
   };
 
   const handleSubmit = async () => {
-    let payload: ProfilePayload;
+    let payload: ConfigPayload;
     if (yamlMode) {
       let parsed: Record<string, unknown>;
       try {
@@ -97,7 +99,7 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
         );
         return;
       }
-      payload = parsed as ProfilePayload;
+      payload = parsed as ConfigPayload;
       if (!payload.name && profile) payload.name = profile.name;
       if (typeof payload.name === 'string') {
         payload.name = payload.name.trim();
@@ -113,7 +115,7 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
       }
       if (isEdit && profile?.etag && !payload.etag) payload.etag = profile.etag;
     } else {
-      let values: ProfileFormValues;
+      let values: ConfigFormValues;
       try {
         values = await form.validateFields();
       } catch {
@@ -137,10 +139,10 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
     }
   };
 
-  const sectionStyle = (id: ProfileSectionId) => (section === id ? undefined : { display: 'none' });
+  const sectionStyle = (id: ConfigSectionId) => (section === id ? undefined : { display: 'none' });
 
   return (
-    <Form<ProfileFormValues>
+    <Form<ConfigFormValues>
       form={form}
       layout="vertical"
       requiredMark={false}
@@ -148,11 +150,11 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
     >
       <div className="profile-form-layout" style={yamlMode ? { display: 'none' } : undefined}>
         <div className="profile-form-menu">
-          <ProfileSectionMenu active={section} devices={devices} onChange={setSection} />
+          <ConfigSectionMenu active={section} devices={devices} onChange={setSection} />
         </div>
         <div className="profile-form-content">
           <div style={sectionStyle('main')}>
-            <ProfileMainSection mode={mode} hasCloudInitSshKeys={hasCloudInitSshKeys} />
+            <ConfigMainSection mode={mode} hasCloudInitSshKeys={hasCloudInitSshKeys} />
           </div>
           {DEVICE_SECTIONS.map((item) => (
             <div key={item.id} style={sectionStyle(item.id)}>

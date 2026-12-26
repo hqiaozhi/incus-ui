@@ -8,13 +8,13 @@ import { useStoragePools } from '@/features/storage/queries';
 
 import { DeviceFormModal } from './DeviceFormModal';
 import { describeDevice } from './devices';
-import type { DeviceKind, ProfileDeviceFormItem } from './types';
+import type { DeviceKind, ConfigDeviceFormItem } from './types';
 
 interface DevicesSectionProps {
   kind: DeviceKind;
-  devices: ProfileDeviceFormItem[];
+  devices: ConfigDeviceFormItem[];
   project: string;
-  onChange: (devices: ProfileDeviceFormItem[]) => void;
+  onChange: (devices: ConfigDeviceFormItem[]) => void;
 }
 
 const LABEL_KEYS: Record<DeviceKind, string> = {
@@ -31,11 +31,11 @@ export function DevicesSection({ kind, devices, project, onChange }: DevicesSect
   const networksQuery = useNetworks(project);
   const aclsQuery = useNetworkAcls(project);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<ProfileDeviceFormItem | null>(null);
+  const [editing, setEditing] = useState<ConfigDeviceFormItem | null>(null);
 
   const rows = devices.filter((device) => device.kind === kind);
 
-  const handleSubmit = (item: ProfileDeviceFormItem) => {
+  const handleSubmit = (item: ConfigDeviceFormItem) => {
     const exists = devices.some((device) => device.id === item.id);
     onChange(
       exists
@@ -46,7 +46,7 @@ export function DevicesSection({ kind, devices, project, onChange }: DevicesSect
     setEditing(null);
   };
 
-  const columns: TableProps<ProfileDeviceFormItem>['columns'] = [
+  const columns: TableProps<ConfigDeviceFormItem>['columns'] = [
     { title: t('profileForm.device.name'), dataIndex: 'name', width: 170 },
     { title: t('profileForm.device.type'), dataIndex: 'deviceType', width: 120 },
     {
@@ -107,7 +107,7 @@ export function DevicesSection({ kind, devices, project, onChange }: DevicesSect
       {rows.length === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('profileForm.noDevices')} />
       ) : (
-        <Table<ProfileDeviceFormItem>
+        <Table<ConfigDeviceFormItem>
           rowKey="id"
           size="small"
           pagination={false}
