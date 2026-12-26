@@ -42,6 +42,7 @@ export function BackendSettingsPage() {
   const testMutation = useTestBackendConnection();
   const [testResult, setTestResult] = useState<BackendTestResult | null>(null);
   const settings = settingsQuery.data;
+  const missingCerts = settings?.cert_source === 'none';
 
   useEffect(() => {
     if (settings) {
@@ -91,6 +92,9 @@ export function BackendSettingsPage() {
         }
       />
       <div className="detail-stack">
+        {missingCerts ? (
+          <Alert type="warning" showIcon message={t('settings.certsMissingHint')} />
+        ) : null}
         {testResult ? (
           <Alert
             type={testResult.ok ? 'success' : 'error'}
@@ -118,7 +122,11 @@ export function BackendSettingsPage() {
                       {
                         key: 'url',
                         label: t('settings.backendUrl'),
-                        value: <span className="mono">{settings.backend_url}</span>,
+                        value: (
+                          <span className="mono">
+                            {settings.backend_url || t('settings.backendNotConfigured')}
+                          </span>
+                        ),
                       },
                       {
                         key: 'source',
@@ -126,11 +134,19 @@ export function BackendSettingsPage() {
                         value: (
                           <Tag
                             variant="filled"
-                            color={settings.cert_source === 'stored' ? 'blue' : 'default'}
+                            color={
+                              settings.cert_source === 'stored'
+                                ? 'blue'
+                                : settings.cert_source === 'none'
+                                  ? 'orange'
+                                  : 'default'
+                            }
                           >
                             {settings.cert_source === 'stored'
                               ? t('settings.certSourceStored')
-                              : t('settings.certSourceFile')}
+                              : settings.cert_source === 'none'
+                                ? t('settings.certSourceNone')
+                                : t('settings.certSourceFile')}
                           </Tag>
                         ),
                       },
@@ -179,14 +195,47 @@ export function BackendSettingsPage() {
             >
               <Input placeholder={t('settings.backendUrlPlaceholder')} />
             </Form.Item>
-            <Form.Item name="client_cert_pem" label={t('settings.clientCertPem')}>
-              <Input.TextArea rows={4} placeholder={t('settings.pemPlaceholder')} />
+            <Form.Item
+              name="client_cert_pem"
+              label={t('settings.clientCertPem')}
+              rules={
+                missingCerts ? [{ required: true, message: t('settings.certRequired') }] : undefined
+              }
+            >
+              <Input.TextArea
+                rows={4}
+                placeholder={t(
+                  missingCerts ? 'settings.pemUploadPlaceholder' : 'settings.pemPlaceholder',
+                )}
+              />
             </Form.Item>
-            <Form.Item name="client_key_pem" label={t('settings.clientKeyPem')}>
-              <Input.TextArea rows={4} placeholder={t('settings.pemPlaceholder')} />
+            <Form.Item
+              name="client_key_pem"
+              label={t('settings.clientKeyPem')}
+              rules={
+                missingCerts ? [{ required: true, message: t('settings.certRequired') }] : undefined
+              }
+            >
+              <Input.TextArea
+                rows={4}
+                placeholder={t(
+                  missingCerts ? 'settings.pemUploadPlaceholder' : 'settings.pemPlaceholder',
+                )}
+              />
             </Form.Item>
-            <Form.Item name="server_cert_pem" label={t('settings.serverCertPem')}>
-              <Input.TextArea rows={4} placeholder={t('settings.pemPlaceholder')} />
+            <Form.Item
+              name="server_cert_pem"
+              label={t('settings.serverCertPem')}
+              rules={
+                missingCerts ? [{ required: true, message: t('settings.certRequired') }] : undefined
+              }
+            >
+              <Input.TextArea
+                rows={4}
+                placeholder={t(
+                  missingCerts ? 'settings.pemUploadPlaceholder' : 'settings.pemPlaceholder',
+                )}
+              />
             </Form.Item>
             <Button
               type="primary"

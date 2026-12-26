@@ -88,32 +88,19 @@ docs/screenshots/        README 界面预览截图
 
 - Rust 1.85+（edition 2024）
 - Node.js 20+ 与 pnpm
-- 访问 Incus 后端的证书材料
+- 首次启动后通过 Web 页面配置 Incus 后端 API 地址与 mTLS 证书
 
-## 证书准备
+## 后端连接配置（通过 Web）
 
-默认读取 `~/.local/share/incus-ui/certs/` 下的文件，私钥不会进入仓库：
+后端连接相关的配置全部在 Web 界面完成，包括 Incus API 地址、客户端证书、客户端私钥与服务端证书，不通过环境变量或本地证书文件初始化。首次启动时服务无需任何后端证书即可正常启动，仅记录警告并处于「未配置」状态。
 
-```bash
-CERT_DIR=~/.local/share/incus-ui/certs
-mkdir -p "$CERT_DIR"
+管理员首次登录后进入「系统设置 → 后端配置」：
 
-# 从客户端 PKCS#12 导出证书与私钥
-openssl pkcs12 -in ~/Downloads/incus-ui.pfx -clcerts -nokeys -out "$CERT_DIR/incus-client.crt"
-openssl pkcs12 -in ~/Downloads/incus-ui.pfx -nocerts -nodes -out "$CERT_DIR/incus-client.key"
+1. 填写 Incus API 地址（例如 `https://10.168.10.230:8443`）。
+2. 粘贴客户端证书、客户端私钥、服务端证书三段 PEM 内容（尚未配置时三项均为必填）。
+3. 点击保存，后端会校验 URL 与证书有效性并立即热切换代理连接；可点击「测试连接」检查与后端的连通性。
 
-# 拉取后端服务端证书用于固定校验
-openssl s_client -connect 10.168.10.230:8443 -showcerts </dev/null 2>/dev/null \
-  | openssl x509 -outform PEM > "$CERT_DIR/incus-server.crt"
-
-chmod 600 "$CERT_DIR/incus-client.key"
-```
-
-后端证书轮换后需重新导出 `incus-server.crt`，或在管理员登录后的「系统设置 → 后端配置」页面直接粘贴新证书并保存。
-
-## 运行时后端配置
-
-管理员可在「系统设置 → 后端配置」中修改 Incus 后端地址，并按需粘贴新的客户端证书、客户端私钥、服务端证书 PEM（留空表示保持当前证书）。保存时会校验 URL 与证书有效性、立即热切换代理连接，并将配置持久化到 SQLite `app_settings` 表，证书写入 `~/.local/share/incus-ui/certs/runtime/`（目录 0700、文件 0600）。重启后优先使用数据库中的运行时配置；也可点击「测试连接」检查与后端的连通性。非管理员无法访问该页面及接口。
+配置会持久化到 SQLite `app_settings` 表，证书写入数据库同级的 `certs/runtime/` 目录（目录 0700、文件 0600，默认位于 `~/.local/share/incus-ui/certs/runtime/`）；服务重启后自动从数据库与运行时目录恢复连接。后续仅修改 API 地址时可留空证书字段沿用现有证书，证书轮换时在页面粘贴新证书保存即可。未配置状态下，前端页面会有提示，代理请求返回 503 并说明需先完成 Web 配置。非管理员无法访问该页面及接口。
 
 ## 配置
 
@@ -124,13 +111,26 @@ chmod 600 "$CERT_DIR/incus-client.key"
 | `INCUS_UI_BIND` | `0.0.0.0:8080` | 服务监听地址 |
 | `INCUS_UI_DATABASE` | `~/.local/share/incus-ui/incus-ui.db` | SQLite 数据库路径 |
 | `INCUS_UI_WEB_DIR` | 未设置（使用内嵌前端） | 可选：覆盖为外部前端静态目录（调试时无需重新编译二进制） |
-| `INCUS_BACKEND_URL` | `https://10.168.10.230:8443` | Incus 后端地址 |
-| `INCUS_CLIENT_CERT` | `~/.local/share/incus-ui/certs/incus-client.crt` | 客户端证书 |
-| `INCUS_CLIENT_KEY` | `~/.local/share/incus-ui/certs/incus-client.key` | 客户端私钥 |
-| `INCUS_SERVER_CERT` | `~/.local/share/incus-ui/certs/incus-server.crt` | 用于固定的后端证书 |
 | `INCUS_UI_SESSION_TTL_SECS` | `86400` | 登录会话有效期（秒） |
 | `INCUS_UI_COOKIE_SECURE` | `false` | HTTPS 部署时设为 `true` |
 | `RUST_LOG` | `incus_ui=info,tower_http=warn` | 日志级别 |
+
+### 命令行参数
+
+以上配置均支持通过命令行参数指定，优先级为：命令行参数 > 环境变量 / `.env` > 默认值。查看简短英文帮助：
+
+```bash
+incus-ui --help
+```
+
+| 参数 | 对应变量 | 说明 |
+| --- | --- | --- |
+| `-b, --bind <ADDR>` | `INCUS_UI_BIND` | 服务监听地址 |
+| `-d, --database <PATH>` | `INCUS_UI_DATABASE` | SQLite 数据库路径 |
+| `-w, --web-dir <DIR>` | `INCUS_UI_WEB_DIR` | 覆盖为外部前端静态目录 |
+| `-t, --session-ttl-secs <SECS>` | `INCUS_UI_SESSION_TTL_SECS` | 登录会话有效期（秒） |
+| `--cookie-secure [<BOOL>]` | `INCUS_UI_COOKIE_SECURE` | 使用 Secure Cookie，单独写 `--cookie-secure` 等价于 `true` |
+| `-l, --log-level <FILTER>` | `RUST_LOG` | 日志过滤级别 |
 
 ## 使用方式
 
@@ -159,3 +159,32 @@ release 构建要求先存在 `web/dist/index.html`，`make build` 与 `make dis
 默认管理员账号：`admin`，默认密码：`admin123456`。首次登录后请在右上角用户菜单中修改密码。
 
 浏览器访问 `http://127.0.0.1:8080`，页面默认显示简体中文，可在顶栏切换语言与主题。
+
+## 安装包与内嵌前端
+
+- 前端 `web/dist` 资源在编译时通过 `rust-embed` 嵌入可执行文件，运行时不依赖工作目录、`/usr/share/incus-ui/web` 或可执行文件同级的 `web/dist`。
+- `make` 生成的 `dist/` 目录中，各平台二进制以及 deb/rpm/msi/dmg 安装包均已包含前端资源，只包含单一可执行文件；安装或解压后直接启动即可访问 Web 界面，无需单独部署前端文件或配置静态站点。
+- 构建顺序：`make build` 与 `make dist` 会自动先执行 `make web-build` 再编译 Rust；单独执行 `cargo build --release` 前需确保 `web/dist/index.html` 已存在，否则 `build.rs` 会直接报错提示。开发/检查构建在前端尚未构建时会写入占位页，不影响 `cargo check` 与 `cargo test`。
+- 后端直接响应内嵌资源：`index.html` 使用 `no-cache`，`/assets/*` 哈希资源使用长期不可变缓存，前端路由未命中时回退到 `index.html`，缺失静态资源返回 404。
+- 如需在调试时改用外部前端目录，可设置 `INCUS_UI_WEB_DIR=/path/to/web/dist` 覆盖内嵌资源；留空或不设置则使用内嵌前端。
+- 升级时只需替换可执行文件（或升级安装包）并重启服务，前后端会同步更新。
+
+### Linux 系统服务（systemd）
+
+Linux 的 deb/rpm 安装包内置 `incus-ui.service`（安装路径 `/usr/lib/systemd/system/incus-ui.service`）及安装/卸载生命周期脚本：
+
+- **安装前**：如果旧服务正在运行，先停止旧进程，避免替换二进制后仍运行旧实例。
+- **安装后**：执行 `systemctl daemon-reload`，启用开机自启并启动 `incus-ui.service`。
+- **卸载前**：真正卸载时停止并禁用 `incus-ui.service`；升级场景保留启用状态，避免误停服务。
+- **卸载后**：刷新 systemd 配置并清理失败状态；不会自动删除数据库、证书等用户数据。
+
+安装完成后常用管理命令：
+
+```bash
+systemctl status incus-ui
+systemctl restart incus-ui
+systemctl stop incus-ui
+journalctl -u incus-ui -f
+```
+
+服务默认以 `root` 运行 `/usr/bin/incus-ui`，数据与运行时证书默认位于 `/root/.local/share/incus-ui/`；如需修改监听地址或数据库路径，可创建 `/etc/default/incus-ui` 写入对应环境变量（例如 `INCUS_UI_BIND=0.0.0.0:8080`、`INCUS_UI_DATABASE=/var/lib/incus-ui/incus-ui.db`），然后重启服务。Incus API 地址与 mTLS 证书统一在登录后的「系统设置 → 后端配置」页面配置。如需以其他用户运行，可在 systemd 覆盖配置中设置 `User`/`Group` 及 `HOME`。

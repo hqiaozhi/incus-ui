@@ -3,7 +3,6 @@ use std::time::Duration;
 use reqwest::Client;
 use rustls::ClientConfig;
 
-use crate::config::AppConfig;
 use crate::errors::{AppError, AppResult};
 
 use super::tls;
@@ -19,16 +18,7 @@ pub struct IncusClient {
 }
 
 impl IncusClient {
-    pub fn new(config: &AppConfig) -> AppResult<Self> {
-        let material = tls::load_tls_material(
-            &config.incus_client_cert,
-            &config.incus_client_key,
-            &config.incus_server_cert,
-        )?;
-        Self::from_material(config.incus_backend_url.trim_end_matches('/'), material)
-    }
-
-    /// 直接从 PEM 文本构造客户端，用于设置保存前的校验与运行时热切换。
+    /// 直接从 PEM 文本构造客户端，用于设置保存前的校验、启动恢复与运行时热切换。
     pub fn from_pem(
         backend_url: &str,
         client_cert_pem: &str,

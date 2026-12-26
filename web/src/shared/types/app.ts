@@ -23,7 +23,7 @@ export interface BackendSettings {
   backend_url: string;
   server_cert_fingerprint: string;
   client_cert_fingerprint: string;
-  cert_source: 'file' | 'stored';
+  cert_source: 'file' | 'stored' | 'none';
   updated_at: string | null;
 }
 

@@ -11,6 +11,7 @@ argon2 = "0.5"
 axum = { version = "0.8", features = ["ws"] }
 bytes = "1"
 chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
 dotenvy = "0.15"
 futures-util = "0.3"
 hex = "0.4"

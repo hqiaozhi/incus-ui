@@ -14,7 +14,7 @@ use super::model::{
 };
 use super::repo;
 use super::{
-    backend_url_key, certs_configured_key, image_max_concurrent_downloads_key, merge_pem,
+    backend_url_key, certs_configured_key, image_max_concurrent_downloads_key,
     parse_image_max_concurrent_downloads, runtime_cert_dir, validate_backend_url,
     validate_image_max_concurrent_downloads, write_runtime_certs,
 };
@@ -27,7 +27,7 @@ pub async fn get_backend(
 ) -> AppResult<Json<BackendSettings>> {
     auth.require_admin()?;
     let client = state.incus_client().await;
-    Ok(Json(build_view(&state, &client).await?))
+    Ok(Json(build_view(&state, client.as_ref()).await?))
 }
 
 pub async fn update_backend(
@@ -38,31 +38,34 @@ pub async fn update_backend(
     auth.require_admin()?;
     let backend_url = validate_backend_url(&payload.backend_url)?;
 
-    let client_cert = merge_pem(
-        read_config_pem(&state.config.incus_client_cert)?,
+    let runtime_dir = runtime_cert_dir(&state.config);
+    let client_cert = resolve_pem(
         payload.client_cert_pem,
-    );
-    let client_key = merge_pem(
-        read_config_pem(&state.config.incus_client_key)?,
+        runtime_dir.join("incus-client.crt"),
+        "client_cert_pem",
+    )?;
+    let client_key = resolve_pem(
         payload.client_key_pem,
-    );
-    let server_cert = merge_pem(
-        read_config_pem(&state.config.incus_server_cert)?,
+        runtime_dir.join("incus-client.key"),
+        "client_key_pem",
+    )?;
+    let server_cert = resolve_pem(
         payload.server_cert_pem,
-    );
+        runtime_dir.join("incus-server.crt"),
+        "server_cert_pem",
+    )?;
 
     let client = IncusClient::from_pem(&backend_url, &client_cert, &client_key, &server_cert)
         .map_err(|err| AppError::BadRequest(format!("invalid backend configuration: {err}")))?;
 
-    let dir = runtime_cert_dir(&state.config);
-    write_runtime_certs(&dir, &client_cert, &client_key, &server_cert)?;
+    write_runtime_certs(&runtime_dir, &client_cert, &client_key, &server_cert)?;
 
     repo::upsert(&state.db, backend_url_key(), &backend_url).await?;
     repo::upsert(&state.db, certs_configured_key(), "1").await?;
 
-    *state.incus.write().await = client.clone();
+    *state.incus.write().await = Some(client.clone());
     tracing::info!(backend = %backend_url, "backend connection settings updated");
-    Ok(Json(build_view(&state, &client).await?))
+    Ok(Json(build_view(&state, Some(&client)).await?))
 }
 
 pub async fn test_backend(
@@ -70,7 +73,17 @@ pub async fn test_backend(
     auth: AuthUser,
 ) -> AppResult<Json<BackendTestResult>> {
     auth.require_admin()?;
-    let client = state.incus_client().await;
+    let Some(client) = state.incus_client().await else {
+        return Ok(Json(BackendTestResult {
+            ok: false,
+            status: None,
+            server_version: None,
+            error: Some(
+                "backend is not configured; enter the API URL and upload the PEM files first"
+                    .into(),
+            ),
+        }));
+    };
     let url = format!("{}/1.0", client.base_url().trim_end_matches('/'));
 
     let request = client.http().get(url).send();
@@ -141,26 +154,46 @@ pub async fn update_image_settings(
     }))
 }
 
-async fn build_view(state: &AppState, client: &IncusClient) -> AppResult<BackendSettings> {
-    let certs_configured = repo::get(&state.db, certs_configured_key()).await?;
+async fn build_view(state: &AppState, client: Option<&IncusClient>) -> AppResult<BackendSettings> {
+    let (backend_url, server_cert_fingerprint, client_cert_fingerprint, cert_source) = match client
+    {
+        Some(client) => (
+            client.base_url().to_string(),
+            client.server_cert_fingerprint().to_string(),
+            client.client_cert_fingerprint().to_string(),
+            "stored",
+        ),
+        None => (
+            repo::get(&state.db, backend_url_key())
+                .await?
+                .unwrap_or_default(),
+            String::new(),
+            String::new(),
+            "none",
+        ),
+    };
     Ok(BackendSettings {
-        backend_url: client.base_url().to_string(),
-        server_cert_fingerprint: client.server_cert_fingerprint().to_string(),
-        client_cert_fingerprint: client.client_cert_fingerprint().to_string(),
-        cert_source: if certs_configured.as_deref() == Some("1") {
-            "stored".into()
-        } else {
-            "file".into()
-        },
+        backend_url,
+        server_cert_fingerprint,
+        client_cert_fingerprint,
+        cert_source: cert_source.into(),
         updated_at: repo::updated_at(&state.db).await?,
     })
 }
 
-fn read_config_pem(path: &std::path::Path) -> AppResult<String> {
-    std::fs::read_to_string(path).map_err(|err| {
-        AppError::Internal(format!(
-            "failed to read certificate {}: {err}",
-            path.display()
-        ))
-    })
+/// 优先使用本次提交的 PEM，留空时回退读取已保存的运行时证书；均不存在时返回明确的 400 提示。
+fn resolve_pem(
+    incoming: Option<String>,
+    existing_path: std::path::PathBuf,
+    field: &str,
+) -> AppResult<String> {
+    if let Some(value) = incoming.filter(|value| !value.trim().is_empty()) {
+        return Ok(value);
+    }
+    match std::fs::read_to_string(&existing_path) {
+        Ok(value) if !value.trim().is_empty() => Ok(value),
+        _ => Err(AppError::BadRequest(format!(
+            "{field} is not configured; please upload the corresponding PEM content"
+        ))),
+    }
 }

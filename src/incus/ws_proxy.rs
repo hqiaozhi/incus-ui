@@ -24,7 +24,7 @@ pub async fn proxy(
     ws: WebSocketUpgrade,
     OriginalUri(uri): OriginalUri,
 ) -> AppResult<Response> {
-    let incus = state.incus_client().await;
+    let incus = state.require_incus_client().await?;
     let target = ws_upstream_url(incus.base_url(), uri.path(), uri.query())?;
     let tls_config = incus.ws_tls_config().clone();
     Ok(ws.on_upgrade(move |socket| async move {

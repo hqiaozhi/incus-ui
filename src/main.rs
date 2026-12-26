@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use incus_ui::incus::IncusClient;
+use clap::Parser;
+use incus_ui::cli::Cli;
 use incus_ui::infra::state::AppState;
 use incus_ui::{auth, config::AppConfig, infra, logger, server, settings};
 use tokio::sync::RwLock;
@@ -8,13 +9,16 @@ use tokio::sync::RwLock;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
-    let mut config = AppConfig::from_env()?;
+    let config = AppConfig::from_cli(Cli::parse())?;
     logger::init(&config.log_level);
 
     let db = infra::db::connect(&config.database_path).await?;
     auth::seed::ensure_default_admin(&db).await?;
-    settings::apply_overrides(&mut config, &db).await?;
-    let incus = IncusClient::new(&config)?;
+    let incus = settings::load_persisted_client(&db, &config).await?;
+    let backend_label = incus
+        .as_ref()
+        .map(|client| client.base_url().to_string())
+        .unwrap_or_else(|| "unconfigured".to_string());
 
     let state = AppState {
         db,
@@ -26,7 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
     tracing::info!(
         address = %config.bind_addr,
-        backend = %config.incus_backend_url,
+        backend = %backend_label,
         "incus-ui server listening"
     );
     axum::serve(listener, app)

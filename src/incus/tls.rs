@@ -1,6 +1,4 @@
-use std::fs;
 use std::io::Cursor;
-use std::path::Path;
 use std::sync::Arc;
 
 use rustls::ClientConfig;
@@ -17,19 +15,7 @@ pub struct TlsMaterial {
     pub client_fingerprint: String,
 }
 
-/// 加载 mTLS 材料，并构造“只信任固定后端证书”的 rustls 配置。
-pub fn load_tls_material(
-    client_cert_path: &Path,
-    client_key_path: &Path,
-    server_cert_path: &Path,
-) -> AppResult<TlsMaterial> {
-    let client_certs = parse_certs(&read_file(client_cert_path, "certificate")?)?;
-    let client_key = parse_private_key(&read_file(client_key_path, "private key")?)?;
-    let server_certs = parse_certs(&read_file(server_cert_path, "certificate")?)?;
-    build_material(client_certs, client_key, server_certs)
-}
-
-/// 直接从 PEM 文本构造 mTLS 配置（用于运行时设置覆盖）。
+/// 直接从 PEM 文本构造 mTLS 配置（用于 Web 设置保存与启动恢复）。
 pub fn load_tls_material_from_pem(
     client_cert_pem: &str,
     client_key_pem: &str,
@@ -70,12 +56,6 @@ fn build_material(
         config,
         server_fingerprint,
         client_fingerprint,
-    })
-}
-
-fn read_file(path: &Path, kind: &str) -> AppResult<Vec<u8>> {
-    fs::read(path).map_err(|err| {
-        AppError::Internal(format!("failed to read {kind} {}: {err}", path.display()))
     })
 }
 

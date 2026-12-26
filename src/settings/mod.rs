@@ -4,6 +4,7 @@ use sqlx::SqlitePool;
 
 use crate::config::AppConfig;
 use crate::errors::{AppError, AppResult};
+use crate::incus::IncusClient;
 
 pub mod model;
 pub mod repo;
@@ -28,23 +29,42 @@ pub fn runtime_cert_dir(config: &AppConfig) -> PathBuf {
     base.join("certs").join("runtime")
 }
 
-/// 启动时读取数据库中的运行时覆盖配置，未设置时保持环境变量值。
-pub async fn apply_overrides(config: &mut AppConfig, pool: &SqlitePool) -> AppResult<()> {
-    let values = repo::load_all(pool).await?;
-    if let Some(url) = values
-        .get(KEY_BACKEND_URL)
-        .map(|value| value.trim())
+/// 启动时从数据库与运行时证书目录恢复 Web 中保存的后端连接配置；未配置时返回 None。
+pub async fn load_persisted_client(
+    pool: &SqlitePool,
+    config: &AppConfig,
+) -> AppResult<Option<IncusClient>> {
+    let Some(backend_url) = repo::get(pool, backend_url_key())
+        .await?
+        .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
-    {
-        config.incus_backend_url = url.to_string();
+    else {
+        return Ok(None);
+    };
+
+    let dir = runtime_cert_dir(config);
+    let client_cert = std::fs::read_to_string(dir.join("incus-client.crt"));
+    let client_key = std::fs::read_to_string(dir.join("incus-client.key"));
+    let server_cert = std::fs::read_to_string(dir.join("incus-server.crt"));
+    let (Ok(client_cert), Ok(client_key), Ok(server_cert)) = (client_cert, client_key, server_cert)
+    else {
+        tracing::warn!(
+            dir = %dir.display(),
+            "saved incus backend certificates are incomplete; starting without backend connection"
+        );
+        return Ok(None);
+    };
+
+    match IncusClient::from_pem(&backend_url, &client_cert, &client_key, &server_cert) {
+        Ok(client) => Ok(Some(client)),
+        Err(err) => {
+            tracing::warn!(
+                error = %err,
+                "saved incus backend configuration is invalid; starting without backend connection"
+            );
+            Ok(None)
+        }
     }
-    if values.get(KEY_CERTS_CONFIGURED).map(String::as_str) == Some("1") {
-        let dir = runtime_cert_dir(config);
-        config.incus_client_cert = dir.join("incus-client.crt");
-        config.incus_client_key = dir.join("incus-client.key");
-        config.incus_server_cert = dir.join("incus-server.crt");
-    }
-    Ok(())
 }
 
 pub fn backend_url_key() -> &'static str {
@@ -100,12 +120,6 @@ pub fn validate_backend_url(raw: &str) -> AppResult<String> {
     Ok(trimmed.trim_end_matches('/').to_string())
 }
 
-pub fn merge_pem(current: String, incoming: Option<String>) -> String {
-    incoming
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or(current)
-}
-
 /// 写入运行时证书文件（仅属主可读写）。
 pub fn write_runtime_certs(
     dir: &Path,
@@ -148,13 +162,6 @@ mod tests {
         assert!(validate_backend_url("ftp://10.0.0.1").is_err());
         assert!(validate_backend_url("not-a-url").is_err());
         assert!(validate_backend_url("   ").is_err());
-    }
-
-    #[test]
-    fn merges_pem_keeping_current_when_blank() {
-        assert_eq!(merge_pem("old".into(), None), "old");
-        assert_eq!(merge_pem("old".into(), Some("  ".into())), "old");
-        assert_eq!(merge_pem("old".into(), Some("new".into())), "new");
     }
 
     #[test]

@@ -62,7 +62,9 @@ export function SystemInfoPage() {
         {
           key: 'backend',
           label: t('settings.backendUrl'),
-          value: <span className="mono">{system.backend_url}</span>,
+          value: (
+            <span className="mono">{system.backend_url || t('settings.backendNotConfigured')}</span>
+          ),
         },
         { key: 'version', label: t('settings.proxyVersion'), value: system.version },
         {
