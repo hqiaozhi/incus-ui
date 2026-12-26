@@ -1,13 +1,13 @@
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
 import { DevicesTable } from '@/components/ui/DevicesTable';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
+import { ProfileConfigSections } from '@/features/profiles/ProfileConfigSections';
 import { useDeleteProfile, useProfile } from '@/features/profiles/queries';
 import { describeError } from '@/lib/errors';
 
@@ -39,19 +39,30 @@ export function ProfileDetailPage() {
         title={profile?.name ?? name}
         subtitle={profile?.description || t('profiles.detailTitle')}
         extra={
-          profile && name !== 'default' ? (
-            <Popconfirm
-              title={t('profiles.deleteConfirmTitle')}
-              description={t('profiles.deleteConfirmDesc', { name })}
-              okText={t('common.delete')}
-              cancelText={t('common.cancel')}
-              okButtonProps={{ danger: true, loading: deleteMutation.isPending }}
-              onConfirm={handleDelete}
-            >
-              <Button danger icon={<DeleteOutlined />}>
-                {t('profiles.delete')}
+          profile ? (
+            <div className="inline-actions">
+              <Button
+                type="primary"
+                icon={<EditOutlined />}
+                onClick={() => navigate(`/profiles/${encodeURIComponent(name)}/edit`)}
+              >
+                {t('common.edit')}
               </Button>
-            </Popconfirm>
+              {name !== 'default' ? (
+                <Popconfirm
+                  title={t('profiles.deleteConfirmTitle')}
+                  description={t('profiles.deleteConfirmDesc', { name })}
+                  okText={t('common.delete')}
+                  cancelText={t('common.cancel')}
+                  okButtonProps={{ danger: true, loading: deleteMutation.isPending }}
+                  onConfirm={handleDelete}
+                >
+                  <Button danger icon={<DeleteOutlined />}>
+                    {t('profiles.delete')}
+                  </Button>
+                </Popconfirm>
+              ) : null}
+            </div>
           ) : null
         }
       />
@@ -64,7 +75,7 @@ export function ProfileDetailPage() {
         {profile ? (
           <div className="detail-stack">
             <Card className="apple-card" title={t('profiles.config')}>
-              <ConfigKeyValues config={profile.config} emptyText={t('profiles.noConfig')} />
+              <ProfileConfigSections config={profile.config} emptyText={t('profiles.noConfig')} />
             </Card>
             <Card className="apple-card" title={t('profiles.devices')}>
               <DevicesTable devices={profile.devices} emptyText={t('profiles.noDevices')} />

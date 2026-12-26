@@ -2,10 +2,7 @@ import { incusRequest } from '@/lib/http';
 import { settleOperation } from '@/lib/operation';
 import type { LxdProfile } from '@/shared/types/profile';
 
-export interface CreateProfileInput {
-  name: string;
-  description: string;
-}
+import type { ProfilePayload } from './form/types';
 
 export async function fetchProfiles(project: string): Promise<LxdProfile[]> {
   const response = await incusRequest<LxdProfile[]>('/1.0/profiles', {
@@ -22,11 +19,24 @@ export async function fetchProfile(project: string, name: string): Promise<LxdPr
   return response.metadata;
 }
 
-export async function createProfile(project: string, input: CreateProfileInput): Promise<void> {
+export async function createProfile(project: string, payload: ProfilePayload): Promise<void> {
   const response = await incusRequest('/1.0/profiles', {
     method: 'POST',
     project,
-    body: { name: input.name, description: input.description, config: {}, devices: {} },
+    body: payload,
+  });
+  await settleOperation(response);
+}
+
+export async function updateProfile(
+  project: string,
+  name: string,
+  payload: ProfilePayload,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/profiles/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    project,
+    body: payload,
   });
   await settleOperation(response);
 }

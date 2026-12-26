@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 资源总览、实例管理（含配置/快照/电源操作、快照恢复与重命名、实例备份、日志查看）、配置文件、项目管理（含项目资源用量）
+- 资源总览、实例管理（含配置/快照/电源操作、快照恢复与重命名、实例备份、日志查看）、配置文件（完整分节表单：主配置、磁盘/网络/GPU/代理/其他设备、资源限制、安全策略、快照、迁移、启动、Cloud init，支持 YAML 整体编辑与详情分组展示）、项目管理（含项目资源用量）
 - 网络管理：网络列表与网络详情（概览/运行状态、端口转发、地址租约）、访问控制（ACL 创建/删除/规则查看）、地址管理（IPAM 分配查看）、DNS 区域与解析记录、网络集成
 - 存储管理：存储空间（池与卷详情）、自定义卷与卷快照、对象存储（桶与访问密钥管理）
 - 镜像管理（含别名管理）、告警中心（确认与删除）、操作记录（运行中/成功/失败与取消）
@@ -15,6 +15,8 @@
 - 后端证书固定（SHA-256 指纹校验）与客户端证书双向 TLS
 
 > 对象存储桶依赖 Incus 后端环境（如 `dir` 驱动需要后端安装 MinIO 客户端 `mc`）；后端缺少工具时页面会直接提示后端返回的错误。
+>
+> 配置文件的 SSH 密钥（`cloud-init.ssh-keys.*`）仅在后端启用 `cloud_init_ssh_keys` API 扩展时显示；表单未覆盖的配置键与设备参数（如 `placement.group`、`mdev`、`mode`）在编辑时会原样保留。
 
 ## Incus API 覆盖
 
@@ -27,7 +29,7 @@
 | 网络 | `/1.0/networks`（含 `/state`、`/forwards`、`/leases`）、`/1.0/network-acls`、`/1.0/network-allocations`、`/1.0/network-zones`（含 `/records`）、`/1.0/network-integrations` | 网络详情、端口转发、租约、ACL、IPAM、DNS 区域、网络集成 |
 | 存储 | `/1.0/storage-pools`、`/volumes`（含自定义卷快照）、`/buckets`（含 `/keys`） | 存储池、卷、卷快照、对象桶与密钥 |
 | 镜像 | `/1.0/images`、`/1.0/images/aliases` | 镜像与别名管理 |
-| 其它 | `/1.0/projects`（含 `/state`）、`/1.0/profiles`、`/1.0/operations`、`/1.0/warnings`（`PUT` 状态、`DELETE` 删除）、`/1.0/certificates`、`/1.0/cluster`（含 `/groups`、`/members`） | 项目、配置文件、操作记录、告警、证书、集群 |
+| 其它 | `/1.0/projects`（含 `/state`）、`/1.0/profiles`（创建/编辑/删除，含配置与设备全量提交）、`/1.0/operations`、`/1.0/warnings`（`PUT` 状态、`DELETE` 删除）、`/1.0/certificates`、`/1.0/cluster`（含 `/groups`、`/members`） | 项目、配置文件（分节表单与 YAML 模式）、操作记录、告警、证书、集群 |
 
 未在界面实现的能力与原因：实例终端/控制台、SFTP、事件与操作 WebSocket 流、镜像导入导出二进制流、`/1.0/metrics` 指标抓取依赖长连接、文件流或独立鉴权；负载均衡器、网络对等、放置组、集群链接/复制器依赖 OVN 或集群环境（当前单机 bridge 后端会返回不支持）；证书自动签发/OpenID 等认证扩展需后端启用 `auth_openid`、`access_management` 等扩展（当前后端未启用）。
 

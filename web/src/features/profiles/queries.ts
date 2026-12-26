@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
 
-import { createProfile, deleteProfile, fetchProfile, fetchProfiles } from './api';
+import { createProfile, deleteProfile, fetchProfile, fetchProfiles, updateProfile } from './api';
+import type { ProfilePayload } from './form/types';
 
 export function useProfiles(project: string) {
   return useQuery({
@@ -22,7 +23,16 @@ export function useProfile(project: string, name?: string) {
 export function useCreateProfile(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { name: string; description: string }) => createProfile(project, input),
+    mutationFn: (payload: ProfilePayload) => createProfile(project, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'profiles'] }),
+  });
+}
+
+export function useUpdateProfile(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name: string; payload: ProfilePayload }) =>
+      updateProfile(project, input.name, input.payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'profiles'] }),
   });
 }

@@ -620,6 +620,139 @@ a {
   word-break: break-all;
 }
 
+/* ---------- 配置文件表单 ---------- */
+.profile-form-layout {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.profile-form-menu {
+  position: sticky;
+  top: 84px;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--hairline);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card);
+}
+
+.profile-form-menu .ant-menu {
+  border-inline-end: none;
+  background: transparent;
+}
+
+.profile-form-content {
+  min-width: 0;
+}
+
+.profile-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.profile-field-wide {
+  grid-column: 1 / -1;
+}
+
+.profile-form-footer {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding: 12px 18px;
+  background: var(--surface-glass-strong);
+}
+
+.profile-form-yaml-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profile-form-yaml-switch .form-hint {
+  margin-top: 0;
+}
+
+.yaml-editor {
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.key-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.key-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.key-list-header .section-title {
+  margin-bottom: 2px;
+}
+
+.key-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+
+.key-list-row-three {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.key-list-row .ant-form-item {
+  margin-bottom: 0;
+}
+
+.proxy-address-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 110px;
+  gap: 8px;
+}
+
+.config-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.config-section-block .section-title {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 900px) {
+  .profile-form-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-form-menu {
+    position: static;
+  }
+
+  .profile-field-grid,
+  .key-list-row,
+  .key-list-row-three,
+  .proxy-address-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .app-content {
     padding: 18px 14px 36px;
