@@ -10,6 +10,65 @@ export interface PullImageInput {
   imageType?: 'container' | 'virtual-machine';
 }
 
+export interface UpdateImageInput {
+  description?: string;
+  public: boolean;
+  autoUpdate: boolean;
+}
+
+export interface RenameImageAliasInput {
+  name: string;
+  description?: string;
+  target?: string;
+}
+
+export async function updateImage(
+  project: string,
+  fingerprint: string,
+  image: { properties?: Record<string, string>; expires_at?: string; profiles?: string[] },
+  input: UpdateImageInput,
+): Promise<void> {
+  const properties: Record<string, string> = { ...(image.properties ?? {}) };
+  const description = input.description?.trim();
+  if (description) {
+    properties.description = description;
+  } else {
+    delete properties.description;
+  }
+  const response = await incusRequest(`/1.0/images/${encodeURIComponent(fingerprint)}`, {
+    method: 'PUT',
+    project,
+    body: {
+      public: input.public,
+      auto_update: input.autoUpdate,
+      properties,
+      expires_at: image.expires_at ?? '',
+      profiles: image.profiles ?? [],
+    },
+  });
+  await settleOperation(response);
+}
+
+export async function renameImageAlias(
+  project: string,
+  oldName: string,
+  input: RenameImageAliasInput,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/images/aliases/${encodeURIComponent(oldName)}`, {
+    method: 'POST',
+    project,
+    body: {
+      name: input.name,
+      ...(input.description !== undefined ? { description: input.description } : {}),
+    },
+  });
+  await settleOperation(response);
+}
+
+export function buildImageExportUrl(project: string, fingerprint: string): string {
+  return buildIncusUrl(`/1.0/images/${encodeURIComponent(fingerprint)}/export`, { project });
+}
+
 export interface CreateImageAliasInput {
   name: string;
   target: string;

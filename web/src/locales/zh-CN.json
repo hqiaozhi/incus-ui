@@ -888,7 +888,14 @@
     "downloadLimitInfo": "当前 {{active}} 个下载任务，最多允许 {{max}} 个并发下载",
     "downloadLimitReached": "最多同时下载 {{max}} 个镜像，请等待现有任务完成或取消任务",
     "downloadProgress": "进度",
-    "downloadCreatedAt": "创建时间"
+    "downloadCreatedAt": "创建时间",
+    "editTitle": "编辑镜像",
+    "editSuccess": "镜像已更新",
+    "autoUpdate": "自动更新",
+    "export": "导出",
+    "aliasRename": "重命名",
+    "aliasRenameTitle": "重命名别名",
+    "aliasRenameSuccess": "别名已重命名"
   },
   "warnings": {
     "title": "告警",

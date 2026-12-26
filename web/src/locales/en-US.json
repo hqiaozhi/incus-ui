@@ -888,7 +888,14 @@
     "downloadLimitInfo": "{{active}} download tasks, up to {{max}} concurrent downloads allowed",
     "downloadLimitReached": "At most {{max}} images can be downloaded at once. Wait for a task to finish or cancel one.",
     "downloadProgress": "Progress",
-    "downloadCreatedAt": "Created"
+    "downloadCreatedAt": "Created",
+    "editTitle": "Edit image",
+    "editSuccess": "Image updated",
+    "autoUpdate": "Auto update",
+    "export": "Export",
+    "aliasRename": "Rename",
+    "aliasRenameTitle": "Rename alias",
+    "aliasRenameSuccess": "Alias renamed"
   },
   "warnings": {
     "title": "Warnings",

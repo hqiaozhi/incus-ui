@@ -12,10 +12,14 @@ import {
   fetchIsoVolumes,
   importImage,
   pullImage,
+  renameImageAlias,
   startPullImage,
+  updateImage,
   uploadIso,
   type CreateImageAliasInput,
   type ImportImageInput,
+  type RenameImageAliasInput,
+  type UpdateImageInput,
   type UploadIsoInput,
   type UploadProgressHandler,
 } from './api';
@@ -162,5 +166,26 @@ export function useRegistryImages(name: string | null, filters: RemoteImagesFilt
     retry: false,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useUpdateImage(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      fingerprint: string;
+      image: { properties?: Record<string, string>; expires_at?: string; profiles?: string[] };
+      input: UpdateImageInput;
+    }) => updateImage(project, params.fingerprint, params.image, params.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'images'] }),
+  });
+}
+
+export function useRenameImageAlias(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { oldName: string; input: RenameImageAliasInput }) =>
+      renameImageAlias(project, params.oldName, params.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'images'] }),
   });
 }

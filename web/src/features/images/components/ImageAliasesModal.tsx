@@ -1,4 +1,4 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import {
   App,
   Button,
@@ -12,6 +12,7 @@ import {
   Tooltip,
   type TableProps,
 } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
@@ -20,7 +21,13 @@ import { describeError } from '@/lib/errors';
 import { shortFingerprint } from '@/lib/format';
 import type { LxdImageAliasEntry } from '@/shared/types/image';
 
-import { useCreateImageAlias, useDeleteImageAlias, useImageAliases, useImages } from '../queries';
+import {
+  useCreateImageAlias,
+  useDeleteImageAlias,
+  useImageAliases,
+  useImages,
+  useRenameImageAlias,
+} from '../queries';
 
 interface ImageAliasesModalProps {
   open: boolean;
@@ -42,6 +49,9 @@ export function ImageAliasesModal({ open, onClose }: ImageAliasesModalProps) {
   const imagesQuery = useImages(project);
   const createMutation = useCreateImageAlias(project);
   const deleteMutation = useDeleteImageAlias(project);
+  const renameMutation = useRenameImageAlias(project);
+  const [renaming, setRenaming] = useState<LxdImageAliasEntry | null>(null);
+  const [renameForm] = Form.useForm<{ name: string; description?: string }>();
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -63,6 +73,28 @@ export function ImageAliasesModal({ open, onClose }: ImageAliasesModalProps) {
       onSuccess: () => message.success(t('images.aliasDeleteSuccess')),
       onError: (error) => message.error(describeError(error, t, 'common.operationFailed')),
     });
+  };
+
+  const openRename = (entry: LxdImageAliasEntry) => {
+    setRenaming(entry);
+    renameForm.setFieldsValue({ name: entry.name, description: entry.description ?? '' });
+  };
+
+  const handleRename = async () => {
+    if (!renaming) {
+      return;
+    }
+    const values = await renameForm.validateFields();
+    try {
+      await renameMutation.mutateAsync({
+        oldName: renaming.name,
+        input: { name: values.name.trim(), description: values.description?.trim() ?? '' },
+      });
+      message.success(t('images.aliasRenameSuccess'));
+      setRenaming(null);
+    } catch (error) {
+      message.error(describeError(error, t, 'common.operationFailed'));
+    }
   };
 
   const imageOptions = (imagesQuery.data ?? []).map((image) => ({
@@ -97,20 +129,25 @@ export function ImageAliasesModal({ open, onClose }: ImageAliasesModalProps) {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 80,
+      width: 150,
       render: (_, record) => (
-        <Popconfirm
-          title={t('images.aliasDeleteConfirmTitle')}
-          description={t('images.aliasDeleteConfirmDesc', { name: record.name })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record.name)}
-        >
-          <Button size="small" danger type="link">
-            {t('common.delete')}
+        <div className="inline-actions">
+          <Button size="small" type="link" icon={<EditOutlined />} onClick={() => openRename(record)}>
+            {t('common.edit')}
           </Button>
-        </Popconfirm>
+          <Popconfirm
+            title={t('images.aliasDeleteConfirmTitle')}
+            description={t('images.aliasDeleteConfirmDesc', { name: record.name })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.name)}
+          >
+            <Button size="small" danger type="link">
+              {t('common.delete')}
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];
@@ -175,6 +212,29 @@ export function ImageAliasesModal({ open, onClose }: ImageAliasesModalProps) {
           locale={{ emptyText: t('images.aliasEmpty') }}
         />
       </QueryBoundary>
+      <Modal
+        open={Boolean(renaming)}
+        title={t('images.aliasRenameTitle')}
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
+        confirmLoading={renameMutation.isPending}
+        onOk={() => void handleRename()}
+        onCancel={() => setRenaming(null)}
+        destroyOnHidden
+      >
+        <Form form={renameForm} layout="vertical" requiredMark={false} className="modal-form">
+          <Form.Item
+            name="name"
+            label={t('images.aliasName')}
+            rules={[{ required: true, message: t('images.aliasNameRequired') }]}
+          >
+            <Input placeholder={t('images.aliasNamePlaceholder')} />
+          </Form.Item>
+          <Form.Item name="description" label={t('common.description')} style={{ marginBottom: 0 }}>
+            <Input placeholder={t('images.aliasDescriptionPlaceholder')} />
+          </Form.Item>
+        </Form>
+      </Modal>
     </Modal>
   );
 }

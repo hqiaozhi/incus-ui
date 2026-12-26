@@ -1,10 +1,12 @@
 import {
   CloudDownloadOutlined,
+  DownloadOutlined,
+  EditOutlined,
   ImportOutlined,
   ReloadOutlined,
   TagsOutlined,
 } from '@ant-design/icons';
-import { App, Button, Card, Popconfirm, Table, Tag, Tooltip, type TableProps } from 'antd';
+import { App, Button, Card, Popconfirm, Space, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +17,9 @@ import { describeError } from '@/lib/errors';
 import { formatBytes, formatDate, shortFingerprint } from '@/lib/format';
 import type { LxdImage } from '@/shared/types/image';
 
+import { buildImageExportUrl } from '../api';
 import { useDeleteImage, useImages } from '../queries';
+import { EditImageModal } from './EditImageModal';
 import { ImageAliasesModal } from './ImageAliasesModal';
 import { ImportImageModal } from './ImportImageModal';
 import { PullImageModal } from './PullImageModal';
@@ -29,6 +33,7 @@ export function LocalImagesPanel() {
   const [pullOpen, setPullOpen] = useState(false);
   const [aliasesOpen, setAliasesOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [editingImage, setEditingImage] = useState<LxdImage | null>(null);
 
   const handleDelete = (fingerprint: string) => {
     deleteMutation.mutate(fingerprint, {
@@ -96,22 +101,41 @@ export function LocalImagesPanel() {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 90,
+      width: 200,
       render: (_, record) => (
-        <Popconfirm
-          title={t('images.deleteConfirmTitle')}
-          description={t('images.deleteConfirmDesc', {
-            name: record.aliases?.[0]?.name ?? record.fingerprint.slice(0, 12),
-          })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record.fingerprint)}
-        >
-          <Button size="small" danger type="link">
-            {t('images.delete')}
+        <Space size={4}>
+          <Button
+            size="small"
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => setEditingImage(record)}
+          >
+            {t('common.edit')}
           </Button>
-        </Popconfirm>
+          <Button
+            size="small"
+            type="link"
+            icon={<DownloadOutlined />}
+            href={buildImageExportUrl(project, record.fingerprint)}
+            download={`${record.aliases?.[0]?.name ?? record.fingerprint.slice(0, 12)}.tar.gz`}
+          >
+            {t('images.export')}
+          </Button>
+          <Popconfirm
+            title={t('images.deleteConfirmTitle')}
+            description={t('images.deleteConfirmDesc', {
+              name: record.aliases?.[0]?.name ?? record.fingerprint.slice(0, 12),
+            })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.fingerprint)}
+          >
+            <Button size="small" danger type="link">
+              {t('images.delete')}
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
@@ -157,6 +181,11 @@ export function LocalImagesPanel() {
       <PullImageModal open={pullOpen} onClose={() => setPullOpen(false)} />
       <ImageAliasesModal open={aliasesOpen} onClose={() => setAliasesOpen(false)} />
       <ImportImageModal open={importOpen} onClose={() => setImportOpen(false)} />
+      <EditImageModal
+        open={Boolean(editingImage)}
+        image={editingImage}
+        onClose={() => setEditingImage(null)}
+      />
     </>
   );
 }

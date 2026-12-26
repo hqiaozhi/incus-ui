@@ -18,6 +18,8 @@ export interface LxdImageAliasEntry {
 export interface LxdImage {
   fingerprint: string;
   public: boolean;
+  auto_update?: boolean;
+  expires_at?: string;
   properties?: {
     description?: string;
     os: string;
