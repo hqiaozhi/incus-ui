@@ -1,5 +1,7 @@
-import { Card, Space } from 'antd';
+import { SettingOutlined } from '@ant-design/icons';
+import { Button, Card, Result, Space, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
 import { KeyValueGrid, type KeyValueItem } from '@/components/ui/KeyValueGrid';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -7,6 +9,7 @@ import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useInstances } from '@/features/instances/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { useResources, useServerInfo } from '@/features/server/queries';
+import { useBackendSettings } from '@/features/settings/queries';
 import { formatBytes } from '@/lib/format';
 
 import { OverviewStatCards } from './overview/OverviewStatCards';
@@ -15,10 +18,18 @@ import { RecentInstancesCard } from './overview/RecentInstancesCard';
 
 export function OverviewPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { project } = useProjectContext();
   const instancesQuery = useInstances(project);
   const serverQuery = useServerInfo();
   const resourcesQuery = useResources();
+  const overviewFailed = instancesQuery.isError || serverQuery.isError || resourcesQuery.isError;
+  const backendSettingsQuery = useBackendSettings({ enabled: overviewFailed });
+  const backendMissing =
+    overviewFailed &&
+    backendSettingsQuery.data !== undefined &&
+    (backendSettingsQuery.data.cert_source === 'none' ||
+      backendSettingsQuery.data.backend_url.trim() === '');
   const server = serverQuery.data;
   const resources = resourcesQuery.data;
   const cpuSocket = resources?.cpu.sockets?.[0];
@@ -67,6 +78,42 @@ export function OverviewPage() {
         { key: 'arch', label: t('overview.architecture'), value: resources.cpu.architecture },
       ]
     : [];
+
+  if (overviewFailed && backendSettingsQuery.isLoading) {
+    return (
+      <>
+        <PageHeader title={t('overview.title')} subtitle={t('overview.subtitle')} />
+        <div className="query-state">
+          <Spin size="large" />
+          <span>{t('overview.checkingBackend')}</span>
+        </div>
+      </>
+    );
+  }
+
+  if (backendMissing) {
+    return (
+      <>
+        <PageHeader title={t('overview.title')} subtitle={t('overview.subtitle')} />
+        <Card className="apple-card">
+          <Result
+            status="warning"
+            title={t('overview.backendMissingTitle')}
+            subTitle={t('overview.backendMissingDesc')}
+            extra={
+              <Button
+                type="primary"
+                icon={<SettingOutlined />}
+                onClick={() => navigate('/settings/backend')}
+              >
+                {t('overview.goBackendSettings')}
+              </Button>
+            }
+          />
+        </Card>
+      </>
+    );
+  }
 
   return (
     <>

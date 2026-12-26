@@ -149,7 +149,11 @@
     "architecture": "架构",
     "activeWarnings": "活跃告警",
     "noWarnings": "一切正常，暂无告警",
-    "otherStatus": "其他状态"
+    "otherStatus": "其他状态",
+    "checkingBackend": "正在检查后端配置…",
+    "backendMissingTitle": "后端尚未配置",
+    "backendMissingDesc": "资源总览需要先连接 Incus 后端，请前往「系统设置 → 后端配置」填写 API 地址并上传证书。",
+    "goBackendSettings": "前往后端配置"
   },
   "instanceStatus": {
     "Running": "运行中",

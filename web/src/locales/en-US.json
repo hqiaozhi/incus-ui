@@ -149,7 +149,11 @@
     "architecture": "Architecture",
     "activeWarnings": "Active warnings",
     "noWarnings": "All clear, no active warnings",
-    "otherStatus": "Other status"
+    "otherStatus": "Other status",
+    "checkingBackend": "Checking backend configuration…",
+    "backendMissingTitle": "Backend not configured",
+    "backendMissingDesc": "Overview requires a connected Incus backend. Go to Settings → Backend configuration to enter the API URL and upload certificates.",
+    "goBackendSettings": "Go to backend settings"
   },
   "instanceStatus": {
     "Running": "Running",

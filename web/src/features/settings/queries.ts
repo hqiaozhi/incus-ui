@@ -11,10 +11,11 @@ import {
   updateImageSettings,
 } from './api';
 
-export function useBackendSettings() {
+export function useBackendSettings(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.settings.backend,
     queryFn: fetchBackendSettings,
+    enabled: options?.enabled ?? true,
   });
 }
 
