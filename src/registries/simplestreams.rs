@@ -110,6 +110,7 @@ async fn fetch_stream_index(
 async fn fetch_json(client: &reqwest::Client, url: &str) -> AppResult<Value> {
     let response = client
         .get(url)
+        .header(reqwest::header::ACCEPT, "application/json")
         .send()
         .await
         .map_err(|err| AppError::BadRequest(format!("request failed: {err}")))?;
@@ -119,9 +120,19 @@ async fn fetch_json(client: &reqwest::Client, url: &str) -> AppResult<Value> {
             response.status().as_u16()
         )));
     }
-    response
-        .json::<Value>()
+    let bytes = response
+        .bytes()
         .await
+        .map_err(|err| AppError::BadRequest(format!("failed to read registry response: {err}")))?;
+    if bytes
+        .iter()
+        .all(|byte| *byte == 0 || byte.is_ascii_whitespace())
+    {
+        return Err(AppError::BadRequest(
+            "registry returned empty content (mirror unavailable or blocked)".into(),
+        ));
+    }
+    serde_json::from_slice(&bytes)
         .map_err(|err| AppError::BadRequest(format!("invalid registry JSON: {err}")))
 }
 

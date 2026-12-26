@@ -23,24 +23,14 @@ fn builtin(name: &str, description: &str, url: &str) -> ImageRegistry {
 pub fn builtin_registries() -> Vec<ImageRegistry> {
     vec![
         builtin(
-            "iscas",
-            "中科院软件所开源镜像站（国内）",
-            "https://mirrors.iscas.ac.cn/lxc-images",
+            "sdu",
+            "山东大学开源镜像站（国内）",
+            "https://mirrors.sdu.edu.cn/lxc-images",
         ),
         builtin(
-            "tuna",
-            "清华大学开源软件镜像站（国内）",
-            "https://mirrors.tuna.tsinghua.edu.cn/lxc-images",
-        ),
-        builtin(
-            "bfsu",
-            "北京外国语大学开源软件镜像站（国内）",
-            "https://mirrors.bfsu.edu.cn/lxc-images",
-        ),
-        builtin(
-            "nju",
-            "南京大学开源镜像站（国内）",
-            "https://mirror.nju.edu.cn/lxc-images",
+            "nyist",
+            "南阳理工学院开源镜像站（国内）",
+            "https://mirror.nyist.edu.cn/lxc-images",
         ),
         builtin(
             "images.linuxcontainers.org",
@@ -108,15 +98,20 @@ mod tests {
     async fn stores_and_lists_configured_registries() {
         let pool = test_pool().await;
         let builtins = builtin_registries();
-        assert!(builtins.len() >= 4);
+        assert!(builtins.len() >= 3);
         assert!(builtins.iter().all(|registry| registry.builtin));
-        assert!(builtins[0].url.contains("mirrors.iscas.ac.cn"));
+        assert!(builtins[0].url.contains("mirrors.sdu.edu.cn"));
         assert!(
             builtins
                 .iter()
-                .any(|registry| registry.url.contains("tuna.tsinghua"))
+                .any(|registry| registry.url.contains("mirrors.sdu.edu.cn"))
         );
-        assert!(is_builtin_name("iscas"));
+        assert!(
+            builtins
+                .iter()
+                .any(|registry| registry.url.contains("mirror.nyist.edu.cn"))
+        );
+        assert!(is_builtin_name("sdu"));
         assert!(!is_builtin_name("mirror"));
 
         let initial = load_all(&pool).await.expect("load");
