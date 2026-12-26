@@ -1130,6 +1130,22 @@ a {
   color: var(--text-tertiary);
 }
 
+.terminal-panel:fullscreen {
+  padding: 16px 20px 14px;
+  background: linear-gradient(160deg, var(--bg-gradient-start), var(--bg-gradient-end));
+  overflow: hidden;
+}
+
+.terminal-panel:fullscreen > :not(.terminal-screen) {
+  flex-shrink: 0;
+}
+
+.terminal-panel:fullscreen .terminal-screen {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
 /* ---------- 存储容量 ---------- */
 .usage-cell {
   min-width: 190px;

@@ -1,4 +1,9 @@
-import { ClearOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+  ClearOutlined,
+  FullscreenExitOutlined,
+  FullscreenOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons';
 import { Alert, App, Button, Input, Space, Tag } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +21,7 @@ import {
 } from '@/features/instances/terminal';
 import { useInstanceAction } from '@/features/instances/queries';
 import { describeError } from '@/lib/errors';
+import { useFullscreen } from '@/lib/useFullscreen';
 import type { LxdInstance } from '@/shared/types/instance';
 
 interface InstanceTerminalProps {
@@ -38,6 +44,11 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const terminalRef = useRef<XtermTerminalHandle>(null);
+  const {
+    ref: panelRef,
+    isFullscreen,
+    toggleFullscreen,
+  } = useFullscreen<HTMLDivElement>();
   const dataSocketRef = useRef<WebSocket | null>(null);
   const controlSocketRef = useRef<WebSocket | null>(null);
   const instanceRef = useRef(instance);
@@ -294,7 +305,7 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
   }
 
   return (
-    <div className="terminal-panel">
+    <div ref={panelRef} className="terminal-panel">
       <div className="terminal-toolbar">
         <Space size={8} wrap>
           <Tag color={STATUS_COLORS[status]}>{t(`instances.terminalStatus_${status}`)}</Tag>
@@ -321,6 +332,15 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
             onClick={() => terminalRef.current?.clear()}
           >
             {t('instances.terminalClear')}
+          </Button>
+          <Button
+            size="small"
+            icon={isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+            onClick={toggleFullscreen}
+          >
+            {isFullscreen
+              ? t('instances.terminalExitFullscreen')
+              : t('instances.terminalFullscreen')}
           </Button>
         </Space>
       </div>

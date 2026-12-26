@@ -308,7 +308,9 @@
     "consoleConnectFailed": "Failed to connect console",
     "consoleMissingFd": "Backend did not return console file descriptors",
     "consoleTakeOver": "Force takeover",
-    "consoleHint": "The text console shows the instance console output. Use \"Force takeover\" to disconnect an existing session."
+    "consoleHint": "The text console shows the instance console output. Use \"Force takeover\" to disconnect an existing session.",
+    "terminalFullscreen": "Fullscreen",
+    "terminalExitFullscreen": "Exit fullscreen"
   },
   "profiles": {
     "title": "Profiles",

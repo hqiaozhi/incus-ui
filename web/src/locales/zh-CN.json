@@ -308,7 +308,9 @@
     "consoleConnectFailed": "控制台连接失败",
     "consoleMissingFd": "后端未返回控制台文件描述符",
     "consoleTakeOver": "强制接管",
-    "consoleHint": "文本控制台适用于显示实例的串口/控制台输出，可用“强制接管”断开已有连接。"
+    "consoleHint": "文本控制台适用于显示实例的串口/控制台输出，可用“强制接管”断开已有连接。",
+    "terminalFullscreen": "全屏",
+    "terminalExitFullscreen": "退出全屏"
   },
   "profiles": {
     "title": "实例模板",
