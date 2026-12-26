@@ -4,10 +4,11 @@ import {
   ReloadOutlined,
   TagsOutlined,
 } from '@ant-design/icons';
-import { App, Button, Popconfirm, Table, Tag, Tooltip, type TableProps } from 'antd';
+import { App, Button, Card, Popconfirm, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
@@ -117,40 +118,42 @@ export function LocalImagesPanel() {
 
   return (
     <>
-      <div className="filter-bar">
-        <Button size="small" icon={<ReloadOutlined />} onClick={() => void imagesQuery.refetch()}>
-          {t('common.refresh')}
-        </Button>
-        <Button size="small" icon={<TagsOutlined />} onClick={() => setAliasesOpen(true)}>
-          {t('images.aliasesManage')}
-        </Button>
-        <Button size="small" icon={<CloudDownloadOutlined />} onClick={() => setPullOpen(true)}>
-          {t('images.pullManual')}
-        </Button>
-        <span className="filter-spacer" />
-        <Button
-          size="small"
-          type="primary"
-          icon={<ImportOutlined />}
-          onClick={() => setImportOpen(true)}
+      <PageHeader
+        title={t('images.tabLocal')}
+        subtitle={t('images.localSubtitle')}
+        extra={
+          <>
+            <Button icon={<ReloadOutlined />} onClick={() => void imagesQuery.refetch()}>
+              {t('common.refresh')}
+            </Button>
+            <Button icon={<TagsOutlined />} onClick={() => setAliasesOpen(true)}>
+              {t('images.aliasesManage')}
+            </Button>
+            <Button icon={<CloudDownloadOutlined />} onClick={() => setPullOpen(true)}>
+              {t('images.pullManual')}
+            </Button>
+            <Button type="primary" icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>
+              {t('images.importImage')}
+            </Button>
+          </>
+        }
+      />
+      <Card className="apple-card table-card">
+        <QueryBoundary
+          isLoading={imagesQuery.isLoading}
+          isError={imagesQuery.isError}
+          error={imagesQuery.error}
+          onRetry={() => void imagesQuery.refetch()}
         >
-          {t('images.importImage')}
-        </Button>
-      </div>
-      <QueryBoundary
-        isLoading={imagesQuery.isLoading}
-        isError={imagesQuery.isError}
-        error={imagesQuery.error}
-        onRetry={() => void imagesQuery.refetch()}
-      >
-        <Table<LxdImage>
-          rowKey="fingerprint"
-          dataSource={imagesQuery.data ?? []}
-          columns={columns}
-          pagination={false}
-          locale={{ emptyText: t('images.empty') }}
-        />
-      </QueryBoundary>
+          <Table<LxdImage>
+            rowKey="fingerprint"
+            dataSource={imagesQuery.data ?? []}
+            columns={columns}
+            pagination={false}
+            locale={{ emptyText: t('images.empty') }}
+          />
+        </QueryBoundary>
+      </Card>
       <PullImageModal open={pullOpen} onClose={() => setPullOpen(false)} />
       <ImageAliasesModal open={aliasesOpen} onClose={() => setAliasesOpen(false)} />
       <ImportImageModal open={importOpen} onClose={() => setImportOpen(false)} />

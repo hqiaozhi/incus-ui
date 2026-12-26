@@ -1,8 +1,9 @@
 import { DownloadOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons';
-import { App, Button, Input, Select, Space, Table, Tag, Tooltip, type TableProps } from 'antd';
+import { App, Button, Card, Input, Select, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
@@ -141,6 +142,24 @@ export function RemoteImagesPanel() {
 
   return (
     <>
+      <PageHeader
+        title={t('images.tabRemote')}
+        subtitle={t('images.remoteSubtitle')}
+        extra={
+          <>
+            <Button
+              icon={<ReloadOutlined />}
+              loading={remoteQuery.isFetching}
+              onClick={() => void remoteQuery.refetch()}
+            >
+              {t('common.refresh')}
+            </Button>
+            <Button icon={<SettingOutlined />} onClick={() => setRegistriesOpen(true)}>
+              {t('images.registryManage')}
+            </Button>
+          </>
+        }
+      />
       <QueryBoundary
         isLoading={registriesQuery.isLoading}
         isError={registriesQuery.isError}
@@ -149,7 +168,6 @@ export function RemoteImagesPanel() {
       >
         <div className="filter-bar">
           <Select
-            size="small"
             className="registry-select"
             value={activeRegistry?.name}
             placeholder={t('images.registrySelect')}
@@ -162,7 +180,6 @@ export function RemoteImagesPanel() {
             }))}
           />
           <Input.Search
-            size="small"
             allowClear
             value={searchInput}
             placeholder={t('images.registrySearchPlaceholder')}
@@ -177,7 +194,6 @@ export function RemoteImagesPanel() {
             onSearch={(value) => setQuery(value.trim())}
           />
           <Select
-            size="small"
             allowClear
             className="registry-filter"
             value={arch}
@@ -186,7 +202,6 @@ export function RemoteImagesPanel() {
             onChange={(value?: string) => setArch(value)}
           />
           <Select
-            size="small"
             allowClear
             className="registry-filter"
             value={imageType}
@@ -197,41 +212,25 @@ export function RemoteImagesPanel() {
             ]}
             onChange={(value?: string) => setImageType(value)}
           />
-          <span className="filter-spacer" />
-          <Space size={8}>
-            <Button
-              size="small"
-              icon={<ReloadOutlined />}
-              loading={remoteQuery.isFetching}
-              onClick={() => void remoteQuery.refetch()}
-            >
-              {t('common.refresh')}
-            </Button>
-            <Button
-              size="small"
-              icon={<SettingOutlined />}
-              onClick={() => setRegistriesOpen(true)}
-            >
-              {t('images.registryManage')}
-            </Button>
-          </Space>
         </div>
-        {resultText ? <div className="panel-meta">{resultText}</div> : null}
-        <QueryBoundary
-          isLoading={remoteQuery.isLoading}
-          isError={remoteQuery.isError}
-          error={remoteQuery.error}
-          onRetry={() => void remoteQuery.refetch()}
-        >
-          <Table<RemoteImage>
-            rowKey="product"
-            dataSource={result?.items ?? []}
-            columns={columns}
-            pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
-            locale={{ emptyText: t('images.remoteEmpty') }}
-            scroll={{ x: 900 }}
-          />
-        </QueryBoundary>
+        <Card className="apple-card table-card">
+          {resultText ? <div className="panel-meta">{resultText}</div> : null}
+          <QueryBoundary
+            isLoading={remoteQuery.isLoading}
+            isError={remoteQuery.isError}
+            error={remoteQuery.error}
+            onRetry={() => void remoteQuery.refetch()}
+          >
+            <Table<RemoteImage>
+              rowKey="product"
+              dataSource={result?.items ?? []}
+              columns={columns}
+              pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
+              locale={{ emptyText: t('images.remoteEmpty') }}
+              scroll={{ x: 900 }}
+            />
+          </QueryBoundary>
+        </Card>
       </QueryBoundary>
       <ImageRegistriesModal open={registriesOpen} onClose={() => setRegistriesOpen(false)} />
     </>

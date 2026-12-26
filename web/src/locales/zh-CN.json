@@ -61,7 +61,10 @@
     "expand": "展开菜单",
     "networkZones": "网络区域",
     "networkIntegrations": "网络集成",
-    "certificates": "证书管理"
+    "certificates": "证书管理",
+    "imagesLocal": "本地镜像",
+    "imagesRemote": "远程镜像",
+    "imagesIso": "光盘镜像"
   },
   "auth": {
     "title": "登录 Incus 控制台",
@@ -647,6 +650,9 @@
   "images": {
     "title": "镜像",
     "subtitle": "管理本地镜像、远程仓库与 ISO 镜像",
+    "localSubtitle": "管理本地镜像，支持导入、拉取、别名与删除",
+    "remoteSubtitle": "从已配置的镜像仓库搜索并下载镜像",
+    "isoSubtitle": "上传并管理用于虚拟机安装的 ISO 镜像",
     "pull": "拉取镜像",
     "pullTitle": "拉取远程镜像",
     "pullServer": "远程服务器",

@@ -20,10 +20,17 @@ import { useAuth } from '@/features/auth/authContext';
 import { APP_VERSION } from '@/shared/constants';
 
 interface SidebarContentProps {
+  collapsed?: boolean;
   onNavigate?: () => void;
 }
 
-const GROUP_KEYS = ['group:networks', 'group:storage', 'group:cluster', 'group:settings'];
+const GROUP_KEYS = [
+  'group:networks',
+  'group:storage',
+  'group:images',
+  'group:cluster',
+  'group:settings',
+];
 
 const DETAIL_PREFIX_MAP: Array<[string, string]> = [
   ['/instances/', '/instances'],
@@ -54,7 +61,7 @@ function resolveSelectedKey(pathname: string, leafPaths: string[]): string {
   return matched ?? '/';
 }
 
-export function SidebarContent({ onNavigate }: SidebarContentProps) {
+export function SidebarContent({ collapsed = false, onNavigate }: SidebarContentProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const location = useLocation();
@@ -75,7 +82,9 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
       '/storage/pools',
       '/storage/volumes',
       '/storage/buckets',
-      '/images',
+      '/images/local',
+      '/images/remote',
+      '/images/iso',
       '/cluster/members',
       '/cluster/groups',
       '/operations',
@@ -122,7 +131,16 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
           { key: '/storage/buckets', label: t('nav.storageBuckets') },
         ],
       },
-      { key: '/images', icon: <PictureOutlined />, label: t('nav.images') },
+      {
+        key: 'group:images',
+        icon: <PictureOutlined />,
+        label: t('nav.images'),
+        children: [
+          { key: '/images/local', label: t('nav.imagesLocal') },
+          { key: '/images/remote', label: t('nav.imagesRemote') },
+          { key: '/images/iso', label: t('nav.imagesIso') },
+        ],
+      },
       {
         key: 'group:cluster',
         icon: <TeamOutlined />,
@@ -163,24 +181,37 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
     onNavigate?.();
   };
 
+  const handleOpenChange: MenuProps['onOpenChange'] = (keys) => {
+    setOpenKeys(keys as string[]);
+  };
+
   return (
-    <div className="sidebar-inner">
+    <div className={`sidebar-inner${collapsed ? ' sidebar-inner--collapsed' : ''}`}>
       <div className="brand">
         <span className="brand-mark" aria-hidden="true">
           <CloudServerOutlined />
         </span>
-        <span className="brand-name">{t('common.appName')}</span>
+        {collapsed ? null : <span className="brand-name">{t('common.appName')}</span>}
       </div>
       <Menu
-        style={{ flex: 1, borderInlineEnd: 'none', background: 'transparent' }}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          borderInlineEnd: 'none',
+          background: 'transparent',
+        }}
         mode="inline"
+        inlineCollapsed={collapsed}
         selectedKeys={[selectedKey]}
-        openKeys={displayOpenKeys}
-        onOpenChange={(keys) => setOpenKeys(keys as string[])}
         items={items}
         onClick={handleClick}
+        {...(collapsed ? {} : { openKeys: displayOpenKeys, onOpenChange: handleOpenChange })}
       />
-      <div className="sidebar-footer">Incus UI v{APP_VERSION}</div>
+      <div className="sidebar-footer">
+        {collapsed ? `v${APP_VERSION}` : `Incus UI v${APP_VERSION}`}
+      </div>
     </div>
   );
 }

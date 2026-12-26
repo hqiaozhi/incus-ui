@@ -1,8 +1,9 @@
 import { ReloadOutlined, UploadOutlined } from '@ant-design/icons';
-import { App, Button, Popconfirm, Table, type TableProps } from 'antd';
+import { App, Button, Card, Popconfirm, Table, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
@@ -66,35 +67,37 @@ export function IsoVolumesPanel() {
 
   return (
     <>
-      <div className="filter-bar">
-        <Button size="small" icon={<ReloadOutlined />} onClick={() => void isosQuery.refetch()}>
-          {t('common.refresh')}
-        </Button>
-        <span className="filter-spacer" />
-        <Button
-          size="small"
-          type="primary"
-          icon={<UploadOutlined />}
-          onClick={() => setUploadOpen(true)}
-        >
-          {t('images.uploadIso')}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('images.tabIso')}
+        subtitle={t('images.isoSubtitle')}
+        extra={
+          <>
+            <Button icon={<ReloadOutlined />} onClick={() => void isosQuery.refetch()}>
+              {t('common.refresh')}
+            </Button>
+            <Button type="primary" icon={<UploadOutlined />} onClick={() => setUploadOpen(true)}>
+              {t('images.uploadIso')}
+            </Button>
+          </>
+        }
+      />
       <div className="panel-hint">{t('images.isoListHint')}</div>
-      <QueryBoundary
-        isLoading={isosQuery.isLoading}
-        isError={isosQuery.isError}
-        error={isosQuery.error}
-        onRetry={() => void isosQuery.refetch()}
-      >
-        <Table<IsoVolume>
-          rowKey={(record) => `${record.pool}/${record.name}`}
-          dataSource={isosQuery.data ?? []}
-          columns={columns}
-          pagination={false}
-          locale={{ emptyText: t('images.isoEmpty') }}
-        />
-      </QueryBoundary>
+      <Card className="apple-card table-card">
+        <QueryBoundary
+          isLoading={isosQuery.isLoading}
+          isError={isosQuery.isError}
+          error={isosQuery.error}
+          onRetry={() => void isosQuery.refetch()}
+        >
+          <Table<IsoVolume>
+            rowKey={(record) => `${record.pool}/${record.name}`}
+            dataSource={isosQuery.data ?? []}
+            columns={columns}
+            pagination={false}
+            locale={{ emptyText: t('images.isoEmpty') }}
+          />
+        </QueryBoundary>
+      </Card>
       <UploadIsoModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
     </>
   );

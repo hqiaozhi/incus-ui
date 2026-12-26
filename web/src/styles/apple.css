@@ -822,14 +822,6 @@ a {
 }
 
 /* ---------- 镜像分页与仓库 ---------- */
-.image-tabs-card {
-  padding: 8px 20px 20px;
-}
-
-.image-tabs-card .ant-tabs-nav {
-  margin-bottom: 16px;
-}
-
 .panel-meta {
   margin-bottom: 10px;
   font-size: 12.5px;

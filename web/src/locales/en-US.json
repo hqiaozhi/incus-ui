@@ -61,7 +61,10 @@
     "expand": "Expand menu",
     "networkZones": "Zones",
     "networkIntegrations": "Integrations",
-    "certificates": "Certificates"
+    "certificates": "Certificates",
+    "imagesLocal": "Local images",
+    "imagesRemote": "Remote images",
+    "imagesIso": "ISO images"
   },
   "auth": {
     "title": "Sign in to Incus Console",
@@ -647,6 +650,9 @@
   "images": {
     "title": "Images",
     "subtitle": "Manage local images, remote registries and ISO images",
+    "localSubtitle": "Manage local images: import, pull, aliases and deletion",
+    "remoteSubtitle": "Search and download images from configured registries",
+    "isoSubtitle": "Upload and manage ISO images for virtual machines",
     "pull": "Pull image",
     "pullTitle": "Pull remote image",
     "pullServer": "Remote server",
