@@ -14,7 +14,9 @@ const WARNING_TONE = {
 export function OverviewWarningsCard() {
   const { t } = useTranslation();
   const { project } = useProjectContext();
-  const warnings = useWarnings(project).data ?? [];
+  const warnings = (useWarnings(project).data ?? []).filter(
+    (warning) => warning.status !== 'resolved',
+  );
 
   if (warnings.length === 0) {
     return null;

@@ -20,6 +20,14 @@ export function useAcknowledgeWarning(project: string) {
   });
 }
 
+export function useResolveWarning(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (uuid: string) => updateWarningStatus(project, uuid, 'resolved'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'warnings'] }),
+  });
+}
+
 export function useDeleteWarning(project: string) {
   const queryClient = useQueryClient();
   return useMutation({

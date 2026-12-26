@@ -25,7 +25,9 @@ export function OverviewStatCards() {
   const networksCount = useNetworks(project).data?.length ?? 0;
   const poolsCount = useStoragePools(project).data?.length ?? 0;
   const imagesCount = useImages(project).data?.length ?? 0;
-  const warningsCount = useWarnings(project).data?.length ?? 0;
+  const warningsCount = (useWarnings(project).data ?? []).filter(
+    (warning) => warning.status === 'new',
+  ).length;
   const running = instances.filter((item) => item.status === 'Running').length;
   const stopped = instances.filter((item) => item.status === 'Stopped').length;
 
