@@ -19,8 +19,10 @@ import {
   instanceAction,
   renameSnapshot,
   restoreSnapshot,
+  updateInstance,
   type CreateBackupInput,
   type CreateInstanceInput,
+  type UpdateInstanceInput,
 } from './api';
 
 function refreshInstances(queryClient: ReturnType<typeof useQueryClient>) {
@@ -70,6 +72,15 @@ export function useCreateInstance(project: string) {
         await instanceAction(project, params.input.name, 'start');
       }
     },
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useUpdateInstance(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; payload: UpdateInstanceInput; etag?: string }) =>
+      updateInstance(project, params.name, params.payload, params.etag),
     onSuccess: () => refreshInstances(queryClient),
   });
 }

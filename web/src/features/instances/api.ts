@@ -10,8 +10,24 @@ import type {
 export interface CreateInstanceInput {
   name: string;
   type: 'container' | 'virtual-machine';
-  fingerprint: string;
-  profile: string;
+  description?: string;
+  profiles: string[];
+  config: Record<string, string>;
+  devices: Record<string, Record<string, string>>;
+  source?: { type: 'image'; fingerprint: string };
+}
+
+export interface UpdateInstanceInput {
+  name?: string;
+  description?: string;
+  type?: 'container' | 'virtual-machine';
+  profiles?: string[];
+  config?: Record<string, string>;
+  devices?: Record<string, Record<string, string>>;
+  ephemeral?: boolean;
+  stateful?: boolean;
+  architecture?: string;
+  [key: string]: unknown;
 }
 
 export interface CreateBackupInput {
@@ -33,22 +49,31 @@ export async function fetchInstance(project: string, name: string): Promise<LxdI
     project,
     params: { recursion: 2 },
   });
-  return response.metadata;
+  return { ...response.metadata, etag: response.etag ?? response.metadata.etag };
 }
 
 export async function createInstance(project: string, input: CreateInstanceInput): Promise<void> {
   const response = await incusRequest('/1.0/instances', {
     method: 'POST',
     project,
-    body: {
-      name: input.name,
-      type: input.type,
-      source: { type: 'image', fingerprint: input.fingerprint },
-      profiles: [input.profile],
-      config: {},
-    },
+    body: input,
   });
   await settleOperation(response, 180_000);
+}
+
+export async function updateInstance(
+  project: string,
+  name: string,
+  payload: UpdateInstanceInput,
+  etag?: string,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/instances/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    project,
+    body: payload,
+    headers: etag ? { 'If-Match': etag } : undefined,
+  });
+  await settleOperation(response, 120_000);
 }
 
 export async function instanceAction(

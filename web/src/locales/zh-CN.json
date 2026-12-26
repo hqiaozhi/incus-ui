@@ -1002,5 +1002,24 @@
       "nictype": "网卡类型",
       "parent": "父级设备"
     }
+  },
+  "instanceForm": {
+    "createTitle": "创建实例",
+    "createSubtitle": "选择镜像并配置资源限制、设备与高级选项",
+    "editTitle": "编辑实例 {{name}}",
+    "editSubtitle": "调整实例的配置文件、资源限制与设备",
+    "backToList": "返回实例列表",
+    "backToDetail": "返回实例详情",
+    "editButton": "编辑配置",
+    "update": "保存修改",
+    "updateSuccess": "实例配置已更新",
+    "nameReadonlyHint": "实例名称创建后不可修改",
+    "typeAutoHint": "实例类型由所选镜像自动决定",
+    "profilesHint": "实例会继承所选配置文件中的配置与设备，顺序靠后的配置文件优先级更高",
+    "profilesPlaceholder": "选择配置文件",
+    "yamlDisabledHint": "请先填写实例名称并选择镜像",
+    "yamlInvalid": "YAML 解析失败：{{error}}",
+    "yamlNameRequired": "YAML 中缺少实例名称",
+    "noImageHint": "当前项目暂无可用镜像，请先在镜像页面拉取镜像"
   }
 }

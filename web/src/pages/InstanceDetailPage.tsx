@@ -1,12 +1,13 @@
-import { App, Card, Tabs } from 'antd';
+import { EditOutlined } from '@ant-design/icons';
+import { App, Button, Card, Tabs } from 'antd';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
 import { DevicesTable } from '@/components/ui/DevicesTable';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { ConfigSections } from '@/features/configForm/ConfigSections';
 import { BackupsPanel } from '@/features/instances/components/BackupsPanel';
 import { InstanceActionButtons } from '@/features/instances/components/InstanceActionButtons';
 import { InstanceOverview } from '@/features/instances/components/InstanceOverview';
@@ -60,8 +61,20 @@ export function InstanceDetailPage() {
         label: t('instances.tabsConfig'),
         children: instance ? (
           <div className="detail-stack">
-            <Card className="apple-card" title={t('instances.tabsConfig')}>
-              <ConfigKeyValues
+            <Card
+              className="apple-card"
+              title={t('instances.tabsConfig')}
+              extra={
+                <Button
+                  size="small"
+                  icon={<EditOutlined />}
+                  onClick={() => navigate(`/instances/${encodeURIComponent(name)}/edit`)}
+                >
+                  {t('instanceForm.editButton')}
+                </Button>
+              }
+            >
+              <ConfigSections
                 config={instance.expanded_config ?? instance.config}
                 emptyText={t('instances.configEmpty')}
               />
@@ -91,7 +104,7 @@ export function InstanceDetailPage() {
         children: <LogsPanel project={project} instanceName={name} />,
       },
     ],
-    [instance, name, project, t],
+    [instance, name, navigate, project, t],
   );
 
   return (
@@ -103,15 +116,23 @@ export function InstanceDetailPage() {
         subtitle={instance ? `${instance.project} · ${instance.architecture}` : undefined}
         extra={
           instance ? (
-            <InstanceActionButtons
-              status={instance.status}
-              busy={actionMutation.isPending || deleteMutation.isPending}
-              showLabels
-              deleteTitle={t('instances.deleteConfirmTitle')}
-              deleteDescription={t('instances.deleteConfirmDesc', { name: instance.name })}
-              onAction={runAction}
-              onDelete={removeInstance}
-            />
+            <div className="inline-actions">
+              <Button
+                icon={<EditOutlined />}
+                onClick={() => navigate(`/instances/${encodeURIComponent(name)}/edit`)}
+              >
+                {t('instanceForm.editButton')}
+              </Button>
+              <InstanceActionButtons
+                status={instance.status}
+                busy={actionMutation.isPending || deleteMutation.isPending}
+                showLabels
+                deleteTitle={t('instances.deleteConfirmTitle')}
+                deleteDescription={t('instances.deleteConfirmDesc', { name: instance.name })}
+                onAction={runAction}
+                onDelete={removeInstance}
+              />
+            </div>
           ) : null
         }
       />

@@ -1002,5 +1002,24 @@
       "nictype": "NIC type",
       "parent": "Parent"
     }
+  },
+  "instanceForm": {
+    "createTitle": "Create instance",
+    "createSubtitle": "Choose an image and configure limits, devices and advanced options",
+    "editTitle": "Edit instance {{name}}",
+    "editSubtitle": "Adjust profiles, resource limits and devices",
+    "backToList": "Back to instances",
+    "backToDetail": "Back to instance details",
+    "editButton": "Edit configuration",
+    "update": "Save changes",
+    "updateSuccess": "Instance configuration updated",
+    "nameReadonlyHint": "Instance name cannot be changed after creation",
+    "typeAutoHint": "Instance type is determined by the selected image",
+    "profilesHint": "The instance inherits profiles in order; later profiles take precedence",
+    "profilesPlaceholder": "Select profiles",
+    "yamlDisabledHint": "Enter an instance name and choose an image first",
+    "yamlInvalid": "Failed to parse YAML: {{error}}",
+    "yamlNameRequired": "Instance name is missing in YAML",
+    "noImageHint": "No images available in this project yet. Pull an image first."
   }
 }

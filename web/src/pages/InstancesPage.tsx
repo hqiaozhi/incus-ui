@@ -6,7 +6,6 @@ import { useNavigate } from 'react-router-dom';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
-import { CreateInstanceModal } from '@/features/instances/components/CreateInstanceModal';
 import { useInstanceColumns } from '@/features/instances/components/instanceColumns';
 import { useDeleteInstance, useInstanceAction, useInstances } from '@/features/instances/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
@@ -33,7 +32,6 @@ export function InstancesPage() {
   const deleteMutation = useDeleteInstance(project);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
-  const [createOpen, setCreateOpen] = useState(false);
 
   const instances = useMemo(() => instancesQuery.data ?? [], [instancesQuery.data]);
   const filtered = useMemo(() => {
@@ -78,7 +76,11 @@ export function InstancesPage() {
             <Button icon={<ReloadOutlined />} onClick={() => void instancesQuery.refetch()}>
               {t('common.refresh')}
             </Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/instances/create')}
+            >
               {t('instances.create')}
             </Button>
           </>
@@ -133,13 +135,6 @@ export function InstancesPage() {
           />
         </QueryBoundary>
       </Card>
-
-      <CreateInstanceModal
-        open={createOpen}
-        project={project}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(name) => navigate(`/instances/${encodeURIComponent(name)}`)}
-      />
     </>
   );
 }

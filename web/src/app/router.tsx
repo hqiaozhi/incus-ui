@@ -17,6 +17,9 @@ const InstancesPage = lazy(() =>
 const InstanceDetailPage = lazy(() =>
   import('@/pages/InstanceDetailPage').then((m) => ({ default: m.InstanceDetailPage })),
 );
+const InstanceFormPage = lazy(() =>
+  import('@/pages/InstanceFormPage').then((m) => ({ default: m.InstanceFormPage })),
+);
 const ProfilesPage = lazy(() =>
   import('@/pages/ProfilesPage').then((m) => ({ default: m.ProfilesPage })),
 );
@@ -120,6 +123,8 @@ export const router = createBrowserRouter([
         children: [
           { path: '/', element: renderLazy(OverviewPage) },
           { path: '/instances', element: renderLazy(InstancesPage) },
+          { path: '/instances/create', element: renderLazy(InstanceFormPage) },
+          { path: '/instances/:name/edit', element: renderLazy(InstanceFormPage) },
           { path: '/instances/:name', element: renderLazy(InstanceDetailPage) },
           { path: '/profiles', element: renderLazy(ProfilesPage) },
           { path: '/profiles/create', element: renderLazy(ProfileFormPage) },

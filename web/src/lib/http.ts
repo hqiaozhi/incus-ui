@@ -23,6 +23,7 @@ export interface LxdEnvelope<T> {
   error_code: number;
   error: string;
   metadata: T;
+  etag?: string;
 }
 
 export interface ApiRequestOptions {
@@ -133,5 +134,7 @@ export async function incusRequest<T>(
   if (envelope.type === 'error') {
     throw new ApiError(envelope.error || 'Incus request failed', envelope.error_code || 500);
   }
+  const etag = response.headers.get('etag');
+  if (etag) envelope.etag = etag;
   return envelope;
 }
