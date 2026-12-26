@@ -538,7 +538,16 @@
     "integrationDeleteConfirmTitle": "Delete network integration",
     "integrationDeleteConfirmDesc": "Are you sure you want to delete network integration \"{{name}}\"?",
     "integrationDeleteSuccess": "Network integration deleted",
-    "integrationEmpty": "No network integrations"
+    "integrationEmpty": "No network integrations",
+    "typeBridge": "Bridge (bridge)",
+    "typeOvn": "OVN",
+    "typeMacvlan": "Macvlan",
+    "typeSriov": "SR-IOV",
+    "typePhysical": "Physical (physical)",
+    "parent": "Parent interface",
+    "parentHint": "Select or enter a host interface, for example eth0",
+    "parentPlaceholder": "e.g. eth0",
+    "parentRequired": "Select or enter a parent interface"
   },
   "storage": {
     "title": "Storage pools",
@@ -1157,7 +1166,7 @@
       "network": "Network",
       "networkOrParentRequired": "Select a network or enter a parent",
       "parent": "Parent",
-      "parentHint": "For unmanaged bridges or physical NICs",
+      "parentHint": "Host interface name (e.g. eth0) for macvlan, physical, etc.",
       "parentPlaceholder": "e.g. br0 or eth0",
       "hwaddr": "MAC address",
       "hwaddrPlaceholder": "e.g. 00:16:3e:xx:xx:xx",
@@ -1185,7 +1194,10 @@
       "proxyListenRequired": "Enter a listen address",
       "proxyConnectRequired": "Enter a connect address",
       "otherType": "Device type",
-      "otherUnsupported": "Device type \"{{type}}\" can only be edited in YAML configuration"
+      "otherUnsupported": "Device type \"{{type}}\" can only be edited in YAML configuration",
+      "nictype": "NIC type",
+      "nictypeHint": "Required when using a parent interface; leave empty when using a managed network",
+      "nictypeRequired": "Select a NIC type when using a parent interface"
     },
     "deviceKeys": {
       "address": "Address",

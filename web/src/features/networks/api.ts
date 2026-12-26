@@ -7,11 +7,15 @@ import type {
   LxdNetworkAllocation,
 } from '@/shared/types/network';
 
+export type CreatableNetworkType = 'bridge' | 'ovn' | 'macvlan' | 'sriov' | 'physical';
+
 export interface CreateNetworkInput {
   name: string;
-  ipv4Mode: 'auto' | 'none';
-  ipv4Nat: boolean;
-  ipv6Mode: 'auto' | 'none';
+  type: CreatableNetworkType;
+  ipv4Mode?: 'auto' | 'none';
+  ipv4Nat?: boolean;
+  ipv6Mode?: 'auto' | 'none';
+  parent?: string;
 }
 
 export interface CreateNetworkAclInput {
@@ -35,17 +39,27 @@ export async function fetchNetworks(project: string): Promise<LxdNetwork[]> {
 }
 
 export async function createNetwork(project: string, input: CreateNetworkInput): Promise<void> {
+  const config: Record<string, string> = {};
+  if (input.type === 'bridge' || input.type === 'ovn') {
+    config['ipv4.address'] = input.ipv4Mode === 'none' ? 'none' : 'auto';
+    config['ipv6.address'] = input.ipv6Mode === 'auto' ? 'auto' : 'none';
+    if (input.type === 'bridge') {
+      config['ipv4.nat'] = String(input.ipv4Nat ?? true);
+    }
+  }
+  if (
+    (input.type === 'macvlan' || input.type === 'sriov' || input.type === 'physical') &&
+    input.parent?.trim()
+  ) {
+    config.parent = input.parent.trim();
+  }
   const response = await incusRequest('/1.0/networks', {
     method: 'POST',
     project,
     body: {
       name: input.name,
-      type: 'bridge',
-      config: {
-        'ipv4.address': input.ipv4Mode === 'auto' ? 'auto' : 'none',
-        'ipv4.nat': String(input.ipv4Nat),
-        'ipv6.address': input.ipv6Mode === 'auto' ? 'auto' : 'none',
-      },
+      type: input.type,
+      config,
     },
   });
   await settleOperation(response);

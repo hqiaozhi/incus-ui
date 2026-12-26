@@ -43,6 +43,7 @@ const DISK_KEYS = [
 const NIC_KEYS = [
   'network',
   'parent',
+  'nictype',
   'hwaddr',
   'ipv4.address',
   'ipv6.address',
@@ -242,6 +243,7 @@ export function describeDevice(item: ConfigDeviceFormItem): string {
       [
         fields.network && `network=${fields.network}`,
         fields.parent && `parent=${fields.parent}`,
+        fields.nictype && `nictype=${fields.nictype}`,
         fields.hwaddr && `hwaddr=${fields.hwaddr}`,
         fields['ipv4.address'] && `ipv4=${fields['ipv4.address']}`,
         fields['ipv6.address'] && `ipv6=${fields['ipv6.address']}`,

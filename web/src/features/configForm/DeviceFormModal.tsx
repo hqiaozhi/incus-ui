@@ -1,4 +1,4 @@
-import { Alert, Form, Input, Modal, Select } from 'antd';
+import { Alert, AutoComplete, Form, Input, Modal, Select } from 'antd';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -58,6 +58,7 @@ function getInitialValues(
         name: item.name,
         network: fields.network ?? '',
         parent: fields.parent ?? '',
+        nictype: fields.nictype ?? '',
         hwaddr: fields.hwaddr ?? '',
         ipv4: fields['ipv4.address'] ?? '',
         ipv6: fields['ipv6.address'] ?? '',
@@ -111,7 +112,13 @@ function getInitialValues(
     };
   }
   if (kind === 'nic') {
-    return { name: dedupeDeviceName('eth', names), network: '', parent: '', hwaddr: '' };
+    return {
+      name: dedupeDeviceName('eth', names),
+      network: '',
+      parent: '',
+      nictype: '',
+      hwaddr: '',
+    };
   }
   if (kind === 'gpu') {
     return {
@@ -183,6 +190,7 @@ function buildItem(
       fields: {
         network: text(raw.network),
         parent: text(raw.parent),
+        nictype: text(raw.nictype),
         hwaddr: text(raw.hwaddr),
         'ipv4.address': text(raw.ipv4),
         'ipv6.address': text(raw.ipv6),
@@ -280,9 +288,29 @@ export function DeviceFormModal({
   const existingNames = devices
     .filter((device) => device.id !== item?.id)
     .map((device) => device.name);
+  const managedNetworks = networks.filter((network) => network.managed);
+  const hostInterfaces = networks
+    .filter((network) => !network.managed && network.type !== 'loopback')
+    .map((network) => ({ value: network.name, label: `${network.name} (${network.type})` }));
+  const nictypeOptions = ['bridged', 'macvlan', 'p2p', 'physical', 'sriov', 'ipvlan', 'routed'].map(
+    (value) => ({ value, label: value }),
+  );
 
   const handleValuesChange = (changed: Record<string, unknown>) => {
     if (kind === 'proxy' && changed.bind === 'instance') form.setFieldValue('nat', '');
+    if (kind === 'nic') {
+      if ('network' in changed && text(changed.network)) {
+        form.setFieldsValue({ parent: '', nictype: '' });
+      }
+      if ('parent' in changed && text(changed.parent)) {
+        if (text(form.getFieldValue('network'))) {
+          form.setFieldValue('network', undefined);
+        }
+        if (!text(form.getFieldValue('nictype'))) {
+          form.setFieldValue('nictype', 'macvlan');
+        }
+      }
+    }
     if (kind === 'other' && 'deviceType' in changed) {
       const cleared: Record<string, unknown> = {};
       for (const key of Object.keys(form.getFieldsValue())) {
@@ -413,7 +441,7 @@ export function DeviceFormModal({
                   allowClear
                   showSearch
                   optionFilterProp="label"
-                  options={networks.map((network) => ({
+                  options={managedNetworks.map((network) => ({
                     value: network.name,
                     label: `${network.name} (${network.type})`,
                   }))}
@@ -425,7 +453,38 @@ export function DeviceFormModal({
                 label={t('profileForm.device.parent')}
                 extra={t('profileForm.device.parentHint')}
               >
-                <Input placeholder={t('profileForm.device.parentPlaceholder')} />
+                <AutoComplete
+                  allowClear
+                  options={hostInterfaces}
+                  filterOption={(input, option) =>
+                    String(option?.value ?? '')
+                      .toLowerCase()
+                      .includes(input.toLowerCase())
+                  }
+                  placeholder={t('profileForm.device.parentPlaceholder')}
+                />
+              </Form.Item>
+              <Form.Item
+                name="nictype"
+                label={t('profileForm.device.nictype')}
+                extra={t('profileForm.device.nictypeHint')}
+                dependencies={['network', 'parent']}
+                rules={[
+                  {
+                    validator: (_: unknown, value: string) => {
+                      const network = text(form.getFieldValue('network'));
+                      const parent = text(form.getFieldValue('parent'));
+                      if (parent && !network && !text(value)) {
+                        return Promise.reject(
+                          new Error(t('profileForm.device.nictypeRequired')),
+                        );
+                      }
+                      return Promise.resolve();
+                    },
+                  },
+                ]}
+              >
+                <Select allowClear options={nictypeOptions} />
               </Form.Item>
               <Form.Item name="hwaddr" label={t('profileForm.device.hwaddr')}>
                 <Input placeholder={t('profileForm.device.hwaddrPlaceholder')} />

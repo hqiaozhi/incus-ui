@@ -1,5 +1,5 @@
 export type LxdNetworkBridgeDriver = 'native' | 'openvswitch';
-export type LxdNetworkType = 'bridge' | 'ovn' | 'physical' | 'macvlan' | 'sriov';
+export type LxdNetworkType = 'bridge' | 'ovn' | 'physical' | 'macvlan' | 'sriov' | 'loopback';
 export type LxdNetworkDnsMode = 'none' | 'managed' | 'dynamic';
 export type LxdNetworkFanType = 'vxlan' | 'ipip';
 

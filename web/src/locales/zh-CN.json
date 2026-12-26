@@ -538,7 +538,16 @@
     "integrationDeleteConfirmTitle": "删除网络集成",
     "integrationDeleteConfirmDesc": "确定要删除网络集成 “{{name}}” 吗？",
     "integrationDeleteSuccess": "网络集成已删除",
-    "integrationEmpty": "暂无网络集成"
+    "integrationEmpty": "暂无网络集成",
+    "typeBridge": "桥接 (bridge)",
+    "typeOvn": "OVN",
+    "typeMacvlan": "Macvlan",
+    "typeSriov": "SR-IOV",
+    "typePhysical": "物理网卡 (physical)",
+    "parent": "父级网卡",
+    "parentHint": "选择或填写宿主机网卡，例如 eth0",
+    "parentPlaceholder": "例如 eth0",
+    "parentRequired": "请选择或填写父级网卡"
   },
   "storage": {
     "title": "存储池",
@@ -1157,7 +1166,7 @@
       "network": "网络",
       "networkOrParentRequired": "请选择网络或填写父级设备",
       "parent": "父级设备",
-      "parentHint": "用于未托管网桥或物理网卡",
+      "parentHint": "填写宿主机网卡名称（如 eth0）用于 macvlan、physical 等模式",
       "parentPlaceholder": "例如 br0 或 eth0",
       "hwaddr": "MAC 地址",
       "hwaddrPlaceholder": "例如 00:16:3e:xx:xx:xx",
@@ -1185,7 +1194,10 @@
       "proxyListenRequired": "请输入监听地址",
       "proxyConnectRequired": "请输入连接地址",
       "otherType": "设备类型",
-      "otherUnsupported": "设备类型 “{{type}}” 请在 YAML 配置中编辑"
+      "otherUnsupported": "设备类型 “{{type}}” 请在 YAML 配置中编辑",
+      "nictype": "网卡类型",
+      "nictypeHint": "使用父级网卡时需指定网卡类型；使用托管网络时留空",
+      "nictypeRequired": "使用父级网卡时请选择网卡类型"
     },
     "deviceKeys": {
       "address": "地址",
