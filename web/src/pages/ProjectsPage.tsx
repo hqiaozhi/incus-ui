@@ -1,12 +1,10 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Table, Tag, type TableProps } from 'antd';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
-import { CreateProjectModal } from '@/features/projects/components/CreateProjectModal';
 import { useDeleteProject, useProjects } from '@/features/projects/queries';
 import { describeError } from '@/lib/errors';
 import type { LxdProject } from '@/shared/types/project';
@@ -21,9 +19,9 @@ const FEATURE_KEYS = [
 export function ProjectsPage() {
   const { t } = useTranslation();
   const { message } = App.useApp();
+  const navigate = useNavigate();
   const projectsQuery = useProjects();
   const deleteMutation = useDeleteProject();
-  const [open, setOpen] = useState(false);
 
   const handleDelete = (name: string) => {
     deleteMutation.mutate(name, {
@@ -105,7 +103,11 @@ export function ProjectsPage() {
             <Button icon={<ReloadOutlined />} onClick={() => void projectsQuery.refetch()}>
               {t('common.refresh')}
             </Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/projects/create')}
+            >
               {t('projects.create')}
             </Button>
           </>
@@ -127,7 +129,6 @@ export function ProjectsPage() {
           />
         </QueryBoundary>
       </Card>
-      <CreateProjectModal open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

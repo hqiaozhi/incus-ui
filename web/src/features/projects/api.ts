@@ -2,17 +2,15 @@ import { incusRequest } from '@/lib/http';
 import { settleOperation } from '@/lib/operation';
 import type { LxdProject, ProjectState } from '@/shared/types/project';
 
-export interface ProjectFeatures {
-  images: boolean;
-  profiles: boolean;
-  storageVolumes: boolean;
-  networks: boolean;
-}
-
 export interface CreateProjectInput {
   name: string;
   description: string;
-  features: ProjectFeatures;
+  config: Record<string, string>;
+}
+
+export interface UpdateProjectInput {
+  description: string;
+  config: Record<string, string>;
 }
 
 export async function fetchProjects(): Promise<LxdProject[]> {
@@ -28,16 +26,15 @@ export async function fetchProject(name: string): Promise<LxdProject> {
 export async function createProject(input: CreateProjectInput): Promise<void> {
   const response = await incusRequest('/1.0/projects', {
     method: 'POST',
-    body: {
-      name: input.name,
-      description: input.description,
-      config: {
-        'features.images': String(input.features.images),
-        'features.profiles': String(input.features.profiles),
-        'features.storage.volumes': String(input.features.storageVolumes),
-        'features.networks': String(input.features.networks),
-      },
-    },
+    body: input,
+  });
+  await settleOperation(response);
+}
+
+export async function updateProject(name: string, input: UpdateProjectInput): Promise<void> {
+  const response = await incusRequest(`/1.0/projects/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    body: { name, ...input },
   });
   await settleOperation(response);
 }

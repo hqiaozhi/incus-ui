@@ -1,4 +1,4 @@
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -80,19 +80,29 @@ export function ProjectDetailPage() {
         title={project?.name ?? name}
         subtitle={project?.description || t('projects.detailTitle')}
         extra={
-          project && name !== 'default' ? (
-            <Popconfirm
-              title={t('projects.deleteConfirmTitle')}
-              description={t('projects.deleteConfirmDesc', { name })}
-              okText={t('common.delete')}
-              cancelText={t('common.cancel')}
-              okButtonProps={{ danger: true, loading: deleteMutation.isPending }}
-              onConfirm={handleDelete}
-            >
-              <Button danger icon={<DeleteOutlined />}>
-                {t('projects.delete')}
+          project ? (
+            <div className="inline-actions">
+              <Button
+                icon={<EditOutlined />}
+                onClick={() => navigate(`/projects/${encodeURIComponent(name)}/edit`)}
+              >
+                {t('projectForm.editButton')}
               </Button>
-            </Popconfirm>
+              {name !== 'default' ? (
+                <Popconfirm
+                  title={t('projects.deleteConfirmTitle')}
+                  description={t('projects.deleteConfirmDesc', { name })}
+                  okText={t('common.delete')}
+                  cancelText={t('common.cancel')}
+                  okButtonProps={{ danger: true, loading: deleteMutation.isPending }}
+                  onConfirm={handleDelete}
+                >
+                  <Button danger icon={<DeleteOutlined />}>
+                    {t('projects.delete')}
+                  </Button>
+                </Popconfirm>
+              ) : null}
+            </div>
           ) : null
         }
       />

@@ -35,6 +35,9 @@ const ProjectsPage = lazy(() =>
 const ProjectDetailPage = lazy(() =>
   import('@/pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage })),
 );
+const ProjectFormPage = lazy(() =>
+  import('@/pages/ProjectFormPage').then((m) => ({ default: m.ProjectFormPage })),
+);
 const NetworksPage = lazy(() =>
   import('@/pages/NetworksPage').then((m) => ({ default: m.NetworksPage })),
 );
@@ -131,6 +134,8 @@ export const router = createBrowserRouter([
           { path: '/profiles/:name/edit', element: renderLazy(ProfileFormPage) },
           { path: '/profiles/:name', element: renderLazy(ProfileDetailPage) },
           { path: '/projects', element: renderLazy(ProjectsPage) },
+          { path: '/projects/create', element: renderLazy(ProjectFormPage) },
+          { path: '/projects/:name/edit', element: renderLazy(ProjectFormPage) },
           { path: '/projects/:name', element: renderLazy(ProjectDetailPage) },
           { path: '/networks', element: renderLazy(NetworksPage) },
           { path: '/networks/acls', element: renderLazy(NetworkAclsPage) },

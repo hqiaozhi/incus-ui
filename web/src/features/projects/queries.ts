@@ -8,6 +8,8 @@ import {
   fetchProject,
   fetchProjectState,
   fetchProjects,
+  updateProject,
+  type UpdateProjectInput,
 } from './api';
 
 export function useProjects(enabled = true) {
@@ -32,6 +34,14 @@ export function useCreateProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createProject,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'projects'] }),
+  });
+}
+
+export function useUpdateProject(name: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateProjectInput) => updateProject(name, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'projects'] }),
   });
 }
