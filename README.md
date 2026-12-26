@@ -346,6 +346,14 @@ journalctl -u incus-ui -f
 
 服务默认以 `root` 运行 `/usr/bin/incus-ui`，默认监听 `0.0.0.0:18628`，数据与运行时证书默认位于 `/root/.local/share/incus-ui/`；如需修改监听地址或数据库路径，可创建 `/etc/default/incus-ui` 写入对应环境变量（例如 `INCUS_UI_BIND=0.0.0.0:18628`、`INCUS_UI_DATABASE=/var/lib/incus-ui/incus-ui.db`），然后重启服务。Incus API 地址与 mTLS 证书统一在登录后的「系统设置 → 证书管理」中添加，并在「系统设置 → 后端配置」中激活。如需以其他用户运行，可在 systemd 覆盖配置中设置 `User`/`Group` 及 `HOME`。
 
+## 参考项目
+
+本项目在界面交互、页面结构与 Incus Web 管理能力规划上参考了以下开源项目：
+
+- [zabbly/incus-ui-canonical](https://github.com/zabbly/incus-ui-canonical)：Zabbly 基于 [canonical/lxd-ui](https://github.com/canonical/lxd-ui) 维护的 Incus 适配版本（会频繁 rebase），使用 TypeScript + React 实现，采用 GPL-3.0 协议。该项目面向 Incus 的浏览器管理体验为本项目提供了重要参考。
+
+本项目是独立实现的 Web 控制台与 Rust 后端（认证、SQLite 用户管理、mTLS API 代理、前端资源内嵌与多平台打包），并非上述项目的官方版本或分发；相关名称、商标与版权归各自权利人所有。
+
 ## 开源协议
 
 本项目采用 [GNU General Public License v3.0](LICENSE)（SPDX：`GPL-3.0-only`）授权，完整协议条款见根目录 [LICENSE](LICENSE) 文件。
