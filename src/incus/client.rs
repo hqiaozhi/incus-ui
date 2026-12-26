@@ -23,7 +23,22 @@ impl IncusClient {
             &config.incus_client_key,
             &config.incus_server_cert,
         )?;
+        Self::from_material(config.incus_backend_url.trim_end_matches('/'), material)
+    }
 
+    /// 直接从 PEM 文本构造客户端，用于设置保存前的校验与运行时热切换。
+    pub fn from_pem(
+        backend_url: &str,
+        client_cert_pem: &str,
+        client_key_pem: &str,
+        server_cert_pem: &str,
+    ) -> AppResult<Self> {
+        let material =
+            tls::load_tls_material_from_pem(client_cert_pem, client_key_pem, server_cert_pem)?;
+        Self::from_material(backend_url.trim_end_matches('/'), material)
+    }
+
+    fn from_material(base_url: &str, material: tls::TlsMaterial) -> AppResult<Self> {
         let http = Client::builder()
             .use_preconfigured_tls(material.config)
             .timeout(Duration::from_secs(120))
@@ -32,7 +47,7 @@ impl IncusClient {
 
         Ok(Self {
             http,
-            base_url: config.incus_backend_url.trim_end_matches('/').to_string(),
+            base_url: base_url.to_string(),
             server_cert_fingerprint: material.server_fingerprint,
             client_cert_fingerprint: material.client_fingerprint,
         })

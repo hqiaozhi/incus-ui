@@ -58,7 +58,7 @@ export function OverviewStatCards() {
         label={t('overview.storagePools')}
         value={poolsCount}
         tone="purple"
-        to="/storage"
+        to="/storage/pools"
       />
       <StatCard
         icon={<PictureOutlined />}

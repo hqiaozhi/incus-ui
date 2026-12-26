@@ -204,8 +204,8 @@ export interface LxdNetworkPeer {
 export interface LxdNetworkAllocation {
   addresses: string;
   hwaddr: string;
-  nat: string;
-  network: string;
+  nat: boolean;
+  network?: string;
   type: 'instance' | 'network' | 'network-forward';
   used_by: string;
 }

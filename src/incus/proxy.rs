@@ -32,8 +32,9 @@ pub async fn proxy(
     headers: HeaderMap,
     body: Bytes,
 ) -> AppResult<Response> {
-    let target = upstream_url(state.incus.base_url(), uri.path(), uri.query())?;
-    let mut request = state.incus.http().request(method.clone(), target);
+    let incus = state.incus_client().await;
+    let target = upstream_url(incus.base_url(), uri.path(), uri.query())?;
+    let mut request = incus.http().request(method.clone(), target);
     for name in FORWARD_REQUEST_HEADERS {
         if let Some(value) = headers.get(name).and_then(|v| v.to_str().ok()) {
             request = request.header(name, value);

@@ -1,3 +1,15 @@
+export interface LxdCluster {
+  server_name: string;
+  enabled: boolean;
+  member_config?: Array<{
+    entity: string;
+    name: string;
+    key: string;
+    value: string;
+    description: string;
+  }>;
+}
+
 export type LxdClusterMemberAction = 'evacuate' | 'restore';
 
 export type LxdClusterMemberStatus =

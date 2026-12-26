@@ -5,13 +5,14 @@ import {
   DatabaseOutlined,
   FolderOutlined,
   GlobalOutlined,
+  HistoryOutlined,
   PictureOutlined,
   SettingOutlined,
   TeamOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
 import { Menu, type MenuProps } from 'antd';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -22,36 +23,135 @@ interface SidebarContentProps {
   onNavigate?: () => void;
 }
 
+const GROUP_KEYS = ['group:networks', 'group:storage', 'group:cluster', 'group:settings'];
+
+const DETAIL_PREFIX_MAP: Array<[string, string]> = [
+  ['/instances/', '/instances'],
+  ['/profiles/', '/profiles'],
+  ['/projects/', '/projects'],
+];
+
+const STORAGE_STATIC_PATHS = ['/storage/pools', '/storage/volumes', '/storage/buckets'];
+
+function resolveSelectedKey(pathname: string, leafPaths: string[]): string {
+  if (pathname === '/') {
+    return '/';
+  }
+  for (const [prefix, target] of DETAIL_PREFIX_MAP) {
+    if (pathname.startsWith(prefix)) {
+      return target;
+    }
+  }
+  if (
+    pathname.startsWith('/storage/') &&
+    !STORAGE_STATIC_PATHS.some((p) => pathname.startsWith(p))
+  ) {
+    return '/storage/pools';
+  }
+  const matched = leafPaths
+    .filter((path) => pathname === path || pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return matched ?? '/';
+}
+
 export function SidebarContent({ onNavigate }: SidebarContentProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const isAdmin = user?.role === 'admin';
+
+  const leafPaths = useMemo(() => {
+    const base = [
+      '/',
+      '/instances',
+      '/profiles',
+      '/projects',
+      '/networks',
+      '/networks/acls',
+      '/networks/ipam',
+      '/storage/pools',
+      '/storage/volumes',
+      '/storage/buckets',
+      '/images',
+      '/cluster/members',
+      '/cluster/groups',
+      '/operations',
+      '/warnings',
+      '/settings/system',
+    ];
+    return isAdmin ? [...base, '/settings/backend', '/settings/users'] : base;
+  }, [isAdmin]);
 
   const items = useMemo<MenuProps['items']>(() => {
-    const entries: NonNullable<MenuProps['items']> = [
+    const settingsChildren: NonNullable<MenuProps['items']> = [];
+    if (isAdmin) {
+      settingsChildren.push({ key: '/settings/backend', label: t('nav.settingsBackend') });
+    }
+    settingsChildren.push({ key: '/settings/system', label: t('nav.settingsSystem') });
+    if (isAdmin) {
+      settingsChildren.push({ key: '/settings/users', label: t('nav.users') });
+    }
+    return [
       { key: '/', icon: <DashboardOutlined />, label: t('nav.overview') },
       { key: '/instances', icon: <CloudServerOutlined />, label: t('nav.instances') },
       { key: '/profiles', icon: <AppstoreOutlined />, label: t('nav.profiles') },
       { key: '/projects', icon: <FolderOutlined />, label: t('nav.projects') },
-      { key: '/networks', icon: <GlobalOutlined />, label: t('nav.networks') },
-      { key: '/storage', icon: <DatabaseOutlined />, label: t('nav.storage') },
+      {
+        key: 'group:networks',
+        icon: <GlobalOutlined />,
+        label: t('nav.networking'),
+        children: [
+          { key: '/networks', label: t('nav.networksList') },
+          { key: '/networks/acls', label: t('nav.networkAcls') },
+          { key: '/networks/ipam', label: t('nav.networkIpam') },
+        ],
+      },
+      {
+        key: 'group:storage',
+        icon: <DatabaseOutlined />,
+        label: t('nav.storage'),
+        children: [
+          { key: '/storage/pools', label: t('nav.storagePools') },
+          { key: '/storage/volumes', label: t('nav.storageVolumes') },
+          { key: '/storage/buckets', label: t('nav.storageBuckets') },
+        ],
+      },
       { key: '/images', icon: <PictureOutlined />, label: t('nav.images') },
+      {
+        key: 'group:cluster',
+        icon: <TeamOutlined />,
+        label: t('nav.clustering'),
+        children: [
+          { key: '/cluster/members', label: t('nav.clusterMembers') },
+          { key: '/cluster/groups', label: t('nav.clusterGroups') },
+        ],
+      },
+      { key: '/operations', icon: <HistoryOutlined />, label: t('nav.operations') },
       { key: '/warnings', icon: <WarningOutlined />, label: t('nav.warnings') },
-      { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
+      {
+        key: 'group:settings',
+        icon: <SettingOutlined />,
+        label: t('nav.settings'),
+        children: settingsChildren,
+      },
     ];
-    if (user?.role === 'admin') {
-      entries.push({ key: '/users', icon: <TeamOutlined />, label: t('nav.users') });
-    }
-    return entries;
-  }, [t, user?.role]);
+  }, [t, isAdmin]);
 
-  const selectedKey = useMemo(() => {
-    if (location.pathname === '/') {
-      return '/';
+  const selectedKey = useMemo(
+    () => resolveSelectedKey(location.pathname, leafPaths),
+    [location.pathname, leafPaths],
+  );
+
+  const [openKeys, setOpenKeys] = useState<string[]>([]);
+  const activeGroupKey = `group:${selectedKey.split('/')[1] ?? ''}`;
+  const displayOpenKeys = useMemo(() => {
+    const keys = new Set(openKeys);
+    if (GROUP_KEYS.includes(activeGroupKey)) {
+      keys.add(activeGroupKey);
     }
-    return `/${location.pathname.split('/')[1] ?? ''}`;
-  }, [location.pathname]);
+    return [...keys];
+  }, [openKeys, activeGroupKey]);
 
   const handleClick: MenuProps['onClick'] = ({ key }) => {
     navigate(key);
@@ -70,6 +170,8 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
         style={{ flex: 1, borderInlineEnd: 'none', background: 'transparent' }}
         mode="inline"
         selectedKeys={[selectedKey]}
+        openKeys={displayOpenKeys}
+        onOpenChange={(keys) => setOpenKeys(keys as string[])}
         items={items}
         onClick={handleClick}
       />

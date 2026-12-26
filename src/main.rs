@@ -2,22 +2,24 @@ use std::sync::Arc;
 
 use incus_ui::incus::IncusClient;
 use incus_ui::infra::state::AppState;
-use incus_ui::{auth, config::AppConfig, infra, logger, server};
+use incus_ui::{auth, config::AppConfig, infra, logger, server, settings};
+use tokio::sync::RwLock;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
-    let config = AppConfig::from_env()?;
+    let mut config = AppConfig::from_env()?;
     logger::init(&config.log_level);
 
     let db = infra::db::connect(&config.database_path).await?;
     auth::seed::ensure_default_admin(&db).await?;
+    settings::apply_overrides(&mut config, &db).await?;
     let incus = IncusClient::new(&config)?;
 
     let state = AppState {
         db,
         config: Arc::new(config.clone()),
-        incus,
+        incus: Arc::new(RwLock::new(incus)),
     };
     let app = server::build_router(state);
 

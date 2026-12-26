@@ -10,7 +10,7 @@ import { useProjectContext } from '@/features/projects/projectContext';
 import { useServerInfo, useSystemInfo } from '@/features/server/queries';
 import { formatDuration } from '@/lib/format';
 
-export function SettingsPage() {
+export function SystemInfoPage() {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const { project } = useProjectContext();
@@ -70,6 +70,16 @@ export function SettingsPage() {
     : [];
 
   const environment = server?.environment;
+  // Incus 6.0 返回的存储驱动字段首字母大写（Name/Version/Remote），此处兼容两种命名。
+  const storageDrivers =
+    environment?.storage_supported_drivers
+      ?.map((driver) => {
+        const raw = driver as unknown as { name?: string; Name?: string };
+        return raw.name ?? raw.Name ?? '';
+      })
+      .filter(Boolean)
+      .join(', ') ?? '';
+
   const serverItems: KeyValueItem[] = server
     ? [
         {
@@ -93,8 +103,7 @@ export function SettingsPage() {
         {
           key: 'drivers',
           label: t('settings.storageDrivers'),
-          value:
-            environment?.storage_supported_drivers?.map((driver) => driver.name).join(', ') ?? '—',
+          value: storageDrivers || '—',
           span: 2,
         },
         {

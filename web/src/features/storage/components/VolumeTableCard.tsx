@@ -124,7 +124,7 @@ export function VolumeTableCard({ pool }: { pool: string }) {
         >
           <Table<LxdStorageVolume>
             rowKey={(record) => `${record.type}-${record.name}`}
-            dataSource={volumesQuery.data ?? []}
+            dataSource={(volumesQuery.data ?? []).filter((volume) => volume.type === 'custom')}
             columns={columns}
             pagination={false}
             locale={{ emptyText: t('storage.volumeEmpty') }}

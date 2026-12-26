@@ -10,6 +10,7 @@ use tower_http::trace::TraceLayer;
 use crate::auth::routes as auth_routes;
 use crate::incus::proxy;
 use crate::infra::state::AppState;
+use crate::settings::routes as settings_routes;
 use crate::system::routes as system_routes;
 use crate::users::routes as user_routes;
 
@@ -31,6 +32,14 @@ pub fn build_router(state: AppState) -> Router {
             put(user_routes::update_user).delete(user_routes::delete_user),
         )
         .route("/system/info", get(system_routes::info))
+        .route(
+            "/settings/backend",
+            get(settings_routes::get_backend).put(settings_routes::update_backend),
+        )
+        .route(
+            "/settings/backend/test",
+            post(settings_routes::test_backend),
+        )
         .route(
             "/incus/{*path}",
             any(proxy::proxy).layer(DefaultBodyLimit::max(MAX_PROXY_BODY_BYTES)),

@@ -18,6 +18,13 @@ describe('locale resources', () => {
     expect(zhKeys).toEqual(enKeys);
   });
 
+  it('uses four-character Chinese labels for navigation menus', () => {
+    const labels = Object.entries(zhCN.nav)
+      .filter(([key]) => !['menu', 'collapse', 'expand'].includes(key))
+      .map(([, value]) => String(value));
+    expect(labels.every((label) => [...label].length === 4)).toBe(true);
+  });
+
   it('has no empty translations', () => {
     const emptyValues = [
       ...flattenKeys(zhCN).filter((key) => {

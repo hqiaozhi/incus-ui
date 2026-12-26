@@ -23,9 +23,29 @@ pub fn load_tls_material(
     client_key_path: &Path,
     server_cert_path: &Path,
 ) -> AppResult<TlsMaterial> {
-    let client_certs = read_certs(client_cert_path)?;
-    let client_key = read_private_key(client_key_path)?;
-    let server_certs = read_certs(server_cert_path)?;
+    let client_certs = parse_certs(&read_file(client_cert_path, "certificate")?)?;
+    let client_key = parse_private_key(&read_file(client_key_path, "private key")?)?;
+    let server_certs = parse_certs(&read_file(server_cert_path, "certificate")?)?;
+    build_material(client_certs, client_key, server_certs)
+}
+
+/// 直接从 PEM 文本构造 mTLS 配置（用于运行时设置覆盖）。
+pub fn load_tls_material_from_pem(
+    client_cert_pem: &str,
+    client_key_pem: &str,
+    server_cert_pem: &str,
+) -> AppResult<TlsMaterial> {
+    let client_certs = parse_certs(client_cert_pem.as_bytes())?;
+    let client_key = parse_private_key(client_key_pem.as_bytes())?;
+    let server_certs = parse_certs(server_cert_pem.as_bytes())?;
+    build_material(client_certs, client_key, server_certs)
+}
+
+fn build_material(
+    client_certs: Vec<CertificateDer<'static>>,
+    client_key: PrivateKeyDer<'static>,
+    server_certs: Vec<CertificateDer<'static>>,
+) -> AppResult<TlsMaterial> {
     let pinned_der = server_certs
         .first()
         .ok_or_else(|| AppError::Internal("pinned server certificate is empty".into()))?
@@ -53,47 +73,30 @@ pub fn load_tls_material(
     })
 }
 
-fn read_certs(path: &Path) -> AppResult<Vec<CertificateDer<'static>>> {
-    let bytes = fs::read(path).map_err(|err| {
-        AppError::Internal(format!(
-            "failed to read certificate {}: {err}",
-            path.display()
-        ))
-    })?;
+fn read_file(path: &Path, kind: &str) -> AppResult<Vec<u8>> {
+    fs::read(path).map_err(|err| {
+        AppError::Internal(format!("failed to read {kind} {}: {err}", path.display()))
+    })
+}
+
+fn parse_certs(bytes: &[u8]) -> AppResult<Vec<CertificateDer<'static>>> {
     let mut cursor = Cursor::new(bytes);
     let certs = rustls_pemfile::certs(&mut cursor)
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|err| {
-            AppError::Internal(format!(
-                "failed to parse certificate {}: {err}",
-                path.display()
-            ))
-        })?;
+        .map_err(|err| AppError::Internal(format!("failed to parse certificate: {err}")))?;
     if certs.is_empty() {
-        return Err(AppError::Internal(format!(
-            "no certificate found in {}",
-            path.display()
-        )));
+        return Err(AppError::Internal(
+            "no certificate found in PEM data".into(),
+        ));
     }
     Ok(certs)
 }
 
-fn read_private_key(path: &Path) -> AppResult<PrivateKeyDer<'static>> {
-    let bytes = fs::read(path).map_err(|err| {
-        AppError::Internal(format!(
-            "failed to read private key {}: {err}",
-            path.display()
-        ))
-    })?;
+fn parse_private_key(bytes: &[u8]) -> AppResult<PrivateKeyDer<'static>> {
     let mut cursor = Cursor::new(bytes);
     rustls_pemfile::private_key(&mut cursor)
-        .map_err(|err| {
-            AppError::Internal(format!(
-                "failed to parse private key {}: {err}",
-                path.display()
-            ))
-        })?
-        .ok_or_else(|| AppError::Internal(format!("no private key found in {}", path.display())))
+        .map_err(|err| AppError::Internal(format!("failed to parse private key: {err}")))?
+        .ok_or_else(|| AppError::Internal("no private key found in PEM data".into()))
 }
 
 /// 证书 DER 的 SHA-256 指纹，格式为冒号分隔的大写十六进制。

@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- 路由模块只导出 router，懒加载页面无需 Fast Refresh */
 import { Spin } from 'antd';
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 
 import { LoginPage } from '@/pages/LoginPage';
 
@@ -32,20 +32,47 @@ const ProjectDetailPage = lazy(() =>
 const NetworksPage = lazy(() =>
   import('@/pages/NetworksPage').then((m) => ({ default: m.NetworksPage })),
 );
+const NetworkAclsPage = lazy(() =>
+  import('@/pages/NetworkAclsPage').then((m) => ({ default: m.NetworkAclsPage })),
+);
+const NetworkIpamPage = lazy(() =>
+  import('@/pages/NetworkIpamPage').then((m) => ({ default: m.NetworkIpamPage })),
+);
 const StoragePoolsPage = lazy(() =>
   import('@/pages/StoragePoolsPage').then((m) => ({ default: m.StoragePoolsPage })),
 );
 const StoragePoolDetailPage = lazy(() =>
   import('@/pages/StoragePoolDetailPage').then((m) => ({ default: m.StoragePoolDetailPage })),
 );
+const StorageVolumesPage = lazy(() =>
+  import('@/pages/StorageVolumesPage').then((m) => ({ default: m.StorageVolumesPage })),
+);
+const StorageBucketsPage = lazy(() =>
+  import('@/pages/StorageBucketsPage').then((m) => ({ default: m.StorageBucketsPage })),
+);
 const ImagesPage = lazy(() =>
   import('@/pages/ImagesPage').then((m) => ({ default: m.ImagesPage })),
+);
+const ClusterMembersPage = lazy(() =>
+  import('@/pages/ClusterMembersPage').then((m) => ({ default: m.ClusterMembersPage })),
+);
+const ClusterGroupsPage = lazy(() =>
+  import('@/pages/ClusterGroupsPage').then((m) => ({ default: m.ClusterGroupsPage })),
+);
+const OperationsPage = lazy(() =>
+  import('@/pages/OperationsPage').then((m) => ({ default: m.OperationsPage })),
 );
 const WarningsPage = lazy(() =>
   import('@/pages/WarningsPage').then((m) => ({ default: m.WarningsPage })),
 );
-const SettingsPage = lazy(() =>
-  import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+const SettingsIndexPage = lazy(() =>
+  import('@/pages/SettingsIndexPage').then((m) => ({ default: m.SettingsIndexPage })),
+);
+const BackendSettingsPage = lazy(() =>
+  import('@/pages/BackendSettingsPage').then((m) => ({ default: m.BackendSettingsPage })),
+);
+const SystemInfoPage = lazy(() =>
+  import('@/pages/SystemInfoPage').then((m) => ({ default: m.SystemInfoPage })),
 );
 const UsersPage = lazy(() => import('@/pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 const NotFoundPage = lazy(() =>
@@ -82,15 +109,30 @@ export const router = createBrowserRouter([
           { path: '/projects', element: renderLazy(ProjectsPage) },
           { path: '/projects/:name', element: renderLazy(ProjectDetailPage) },
           { path: '/networks', element: renderLazy(NetworksPage) },
-          { path: '/storage', element: renderLazy(StoragePoolsPage) },
+          { path: '/networks/acls', element: renderLazy(NetworkAclsPage) },
+          { path: '/networks/ipam', element: renderLazy(NetworkIpamPage) },
+          { path: '/storage', element: <Navigate to="/storage/pools" replace /> },
+          { path: '/storage/pools', element: renderLazy(StoragePoolsPage) },
+          { path: '/storage/volumes', element: renderLazy(StorageVolumesPage) },
+          { path: '/storage/buckets', element: renderLazy(StorageBucketsPage) },
           { path: '/storage/:pool', element: renderLazy(StoragePoolDetailPage) },
           { path: '/images', element: renderLazy(ImagesPage) },
+          { path: '/cluster', element: <Navigate to="/cluster/members" replace /> },
+          { path: '/cluster/members', element: renderLazy(ClusterMembersPage) },
+          { path: '/cluster/groups', element: renderLazy(ClusterGroupsPage) },
+          { path: '/operations', element: renderLazy(OperationsPage) },
           { path: '/warnings', element: renderLazy(WarningsPage) },
-          { path: '/settings', element: renderLazy(SettingsPage) },
+          { path: '/settings', element: renderLazy(SettingsIndexPage) },
           {
-            path: '/users',
+            path: '/settings/backend',
+            element: <RequireAdmin>{renderLazy(BackendSettingsPage)}</RequireAdmin>,
+          },
+          { path: '/settings/system', element: renderLazy(SystemInfoPage) },
+          {
+            path: '/settings/users',
             element: <RequireAdmin>{renderLazy(UsersPage)}</RequireAdmin>,
           },
+          { path: '/users', element: <Navigate to="/settings/users" replace /> },
           { path: '*', element: renderLazy(NotFoundPage) },
         ],
       },

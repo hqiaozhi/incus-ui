@@ -19,6 +19,28 @@ export interface SystemInfo {
   session_ttl_secs: number;
 }
 
+export interface BackendSettings {
+  backend_url: string;
+  server_cert_fingerprint: string;
+  client_cert_fingerprint: string;
+  cert_source: 'file' | 'stored';
+  updated_at: string | null;
+}
+
+export interface UpdateBackendPayload {
+  backend_url: string;
+  client_cert_pem?: string;
+  client_key_pem?: string;
+  server_cert_pem?: string;
+}
+
+export interface BackendTestResult {
+  ok: boolean;
+  status: number | null;
+  server_version: string | null;
+  error: string | null;
+}
+
 export interface UserListResponse {
   users: AppUser[];
 }

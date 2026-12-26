@@ -26,7 +26,7 @@ export function StoragePoolDetailPage() {
     deletePoolMutation.mutate(pool, {
       onSuccess: () => {
         message.success(t('storage.poolDeleteSuccess'));
-        navigate('/storage');
+        navigate('/storage/pools');
       },
       onError: (error) => message.error(describeError(error, t, 'common.operationFailed')),
     });
@@ -35,7 +35,7 @@ export function StoragePoolDetailPage() {
   return (
     <>
       <PageHeader
-        backTo="/storage"
+        backTo="/storage/pools"
         backLabel={t('storage.detailBack')}
         title={poolData?.name ?? pool}
         subtitle={poolData ? `${poolData.driver} · ${t('storage.detailTitle')}` : undefined}
