@@ -1,5 +1,4 @@
 import {
-  CloudDownloadOutlined,
   DownloadOutlined,
   ReloadOutlined,
   UnorderedListOutlined,
@@ -10,8 +9,6 @@ import {
   Button,
   Card,
   Input,
-  Popconfirm,
-  Progress,
   Select,
   Table,
   Tag,
@@ -311,63 +308,6 @@ export function RemoteImagesPanel() {
           </>
         }
       />
-      {runningDownloadOps.length > 0 ? (
-        <Card className="apple-card download-panel">
-          <div className="download-panel-head">
-            <span className="download-panel-title">
-              <CloudDownloadOutlined />
-              {t('images.activeDownloadsLimit', {
-                count: runningDownloadOps.length,
-                max: maxConcurrentDownloads,
-              })}
-            </span>
-          </div>
-          <div className="download-list">
-            {runningDownloadOps.map((operation) => {
-              const info = trackedDownloads[operation.id];
-              const tracked = info?.project === project ? info : undefined;
-              const progress = parseDownloadProgress(operation.metadata);
-              return (
-                <div className="download-item" key={operation.id}>
-                  <div className="download-item-head">
-                    <span className="download-item-name mono">
-                      {tracked?.alias ??
-                        t('images.downloadTaskLabel', { id: operation.id.slice(0, 8) })}
-                    </span>
-                    <span className="download-item-detail">
-                      {progress.detail ?? t('images.downloadPreparing')}
-                    </span>
-                    {operation.may_cancel ? (
-                      <Popconfirm
-                        title={t('images.downloadCancelConfirm')}
-                        okText={t('common.confirm')}
-                        cancelText={t('common.cancel')}
-                        okButtonProps={{ danger: true }}
-                        onConfirm={() => handleCancelDownload(operation.id)}
-                      >
-                        <Button
-                          size="small"
-                          type="link"
-                          danger
-                          loading={cancellingId === operation.id}
-                        >
-                          {t('images.downloadCancel')}
-                        </Button>
-                      </Popconfirm>
-                    ) : null}
-                  </div>
-                  <Progress
-                    percent={progress.percent ?? 0}
-                    status="active"
-                    showInfo={false}
-                    size="small"
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      ) : null}
       <QueryBoundary
         isLoading={registriesQuery.isLoading}
         isError={registriesQuery.isError}

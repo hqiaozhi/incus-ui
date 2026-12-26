@@ -801,7 +801,6 @@
     "downloadStatusFailed": "失败",
     "downloadLimitInfo": "当前 {{active}} 个下载任务，最多允许 {{max}} 个并发下载",
     "downloadLimitReached": "最多同时下载 {{max}} 个镜像，请等待现有任务完成或取消任务",
-    "activeDownloadsLimit": "正在下载 ({{count}}/{{max}})",
     "downloadProgress": "进度",
     "downloadCreatedAt": "创建时间"
   },

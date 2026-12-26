@@ -801,7 +801,6 @@
     "downloadStatusFailed": "Failed",
     "downloadLimitInfo": "{{active}} download tasks, up to {{max}} concurrent downloads allowed",
     "downloadLimitReached": "At most {{max}} images can be downloaded at once. Wait for a task to finish or cancel one.",
-    "activeDownloadsLimit": "Downloading ({{count}}/{{max}})",
     "downloadProgress": "Progress",
     "downloadCreatedAt": "Created"
   },
