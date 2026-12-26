@@ -1,6 +1,5 @@
 use axum::Json;
 use axum::Router;
-use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
 use axum::routing::{any, get, post, put};
 use serde_json::{Value, json};
@@ -8,13 +7,12 @@ use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
 use crate::auth::routes as auth_routes;
-use crate::incus::proxy;
+use crate::incus::{proxy, ws_proxy};
 use crate::infra::state::AppState;
+use crate::registries::routes as registry_routes;
 use crate::settings::routes as settings_routes;
 use crate::system::routes as system_routes;
 use crate::users::routes as user_routes;
-
-const MAX_PROXY_BODY_BYTES: usize = 64 * 1024 * 1024;
 
 pub fn build_router(state: AppState) -> Router {
     let api = Router::new()
@@ -41,9 +39,19 @@ pub fn build_router(state: AppState) -> Router {
             post(settings_routes::test_backend),
         )
         .route(
-            "/incus/{*path}",
-            any(proxy::proxy).layer(DefaultBodyLimit::max(MAX_PROXY_BODY_BYTES)),
+            "/image-registries",
+            get(registry_routes::list_registries).post(registry_routes::create_registry),
         )
+        .route(
+            "/image-registries/{name}",
+            put(registry_routes::update_registry).delete(registry_routes::delete_registry),
+        )
+        .route(
+            "/image-registries/{name}/images",
+            get(registry_routes::search_registry_images),
+        )
+        .route("/incus/{*path}", any(proxy::proxy))
+        .route("/incus-ws/{*path}", any(ws_proxy::proxy))
         .fallback(api_not_found)
         .with_state(state.clone());
 

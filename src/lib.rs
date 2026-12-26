@@ -6,6 +6,7 @@ pub mod errors;
 pub mod incus;
 pub mod infra;
 pub mod logger;
+pub mod registries;
 pub mod server;
 pub mod settings;
 pub mod shared;

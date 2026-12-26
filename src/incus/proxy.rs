@@ -3,7 +3,6 @@ use axum::extract::{OriginalUri, State};
 use axum::http::header::{CONTENT_TYPE, HeaderMap, HeaderName};
 use axum::http::{HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use bytes::Bytes;
 use futures_util::TryStreamExt;
 
 use crate::auth::AuthUser;
@@ -11,8 +10,6 @@ use crate::errors::{AppError, AppResult};
 use crate::infra::state::AppState;
 
 const PREFIX: &str = "/api/incus";
-
-const FORWARD_REQUEST_HEADERS: [&str; 4] = ["accept", "content-type", "if-match", "range"];
 
 const FORWARD_RESPONSE_HEADERS: [&str; 6] = [
     "etag",
@@ -23,25 +20,39 @@ const FORWARD_RESPONSE_HEADERS: [&str; 6] = [
     "last-modified",
 ];
 
-/// 将 /api/incus/* 请求转发到 Incus 后端，透传方法、查询参数与请求体。
+/// 请求头白名单：基础头 + Incus 自定义上传头（X-Incus-* / 兼容旧版 X-LXD-*）。
+fn should_forward_request_header(name: &HeaderName) -> bool {
+    matches!(
+        name.as_str(),
+        "accept" | "content-type" | "content-length" | "if-match" | "range"
+    ) || name.as_str().starts_with("x-incus-")
+        || name.as_str().starts_with("x-lxd-")
+}
+
+/// 将 /api/incus/* 请求流式转发到 Incus 后端，透传方法、查询参数与请求体。
+///
+/// 请求体以数据流方式透传，支持大文件镜像导入与 ISO 上传；响应同样流式返回。
 pub async fn proxy(
     State(state): State<AppState>,
     _user: AuthUser,
     method: Method,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: Body,
 ) -> AppResult<Response> {
     let incus = state.incus_client().await;
     let target = upstream_url(incus.base_url(), uri.path(), uri.query())?;
     let mut request = incus.http().request(method.clone(), target);
-    for name in FORWARD_REQUEST_HEADERS {
-        if let Some(value) = headers.get(name).and_then(|v| v.to_str().ok()) {
-            request = request.header(name, value);
+    for (name, value) in headers.iter() {
+        if should_forward_request_header(name)
+            && let Ok(text) = value.to_str()
+        {
+            request = request.header(name.as_str(), text);
         }
     }
     if method != Method::GET && method != Method::HEAD {
-        request = request.body(body);
+        let stream = body.into_data_stream().map_err(std::io::Error::other);
+        request = request.body(reqwest::Body::wrap_stream(stream));
     }
 
     let upstream = request
@@ -94,7 +105,9 @@ pub fn upstream_url(base: &str, path: &str, query: Option<&str>) -> AppResult<St
 
 #[cfg(test)]
 mod tests {
-    use super::upstream_url;
+    use axum::http::HeaderName;
+
+    use super::{should_forward_request_header, upstream_url};
 
     #[test]
     fn strips_proxy_prefix_and_keeps_query() {
@@ -116,5 +129,24 @@ mod tests {
     #[test]
     fn rejects_unknown_prefix() {
         assert!(upstream_url("https://backend", "/other/path", None).is_err());
+    }
+
+    #[test]
+    fn forwards_incus_upload_headers_but_not_cookies() {
+        assert!(should_forward_request_header(&HeaderName::from_static(
+            "x-incus-public"
+        )));
+        assert!(should_forward_request_header(&HeaderName::from_static(
+            "x-lxd-name"
+        )));
+        assert!(should_forward_request_header(&HeaderName::from_static(
+            "content-length"
+        )));
+        assert!(!should_forward_request_header(&HeaderName::from_static(
+            "cookie"
+        )));
+        assert!(!should_forward_request_header(&HeaderName::from_static(
+            "authorization"
+        )));
     }
 }
