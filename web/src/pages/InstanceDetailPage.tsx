@@ -1,5 +1,5 @@
 import { EditOutlined } from '@ant-design/icons';
-import { App, Button, Card, Tabs } from 'antd';
+import { App, Button, Card, Space, Tabs } from 'antd';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -10,7 +10,9 @@ import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { ConfigSections } from '@/features/configForm/ConfigSections';
 import { BackupsPanel } from '@/features/instances/components/BackupsPanel';
 import { InstanceActionButtons } from '@/features/instances/components/InstanceActionButtons';
+import { InstanceConsole } from '@/features/instances/components/InstanceConsole';
 import { InstanceOverview } from '@/features/instances/components/InstanceOverview';
+import { InstanceTerminal } from '@/features/instances/components/InstanceTerminal';
 import { LogsPanel } from '@/features/instances/components/LogsPanel';
 import { SnapshotsPanel } from '@/features/instances/components/SnapshotsPanel';
 import { useDeleteInstance, useInstance, useInstanceAction } from '@/features/instances/queries';
@@ -55,6 +57,16 @@ export function InstanceDetailPage() {
         key: 'overview',
         label: t('instances.tabsOverview'),
         children: instance ? <InstanceOverview instance={instance} /> : null,
+      },
+      {
+        key: 'console',
+        label: t('instances.tabsConsole'),
+        children: instance ? <InstanceConsole instance={instance} project={project} /> : null,
+      },
+      {
+        key: 'terminal',
+        label: t('instances.tabsTerminal'),
+        children: instance ? <InstanceTerminal instance={instance} project={project} /> : null,
       },
       {
         key: 'config',
@@ -116,8 +128,9 @@ export function InstanceDetailPage() {
         subtitle={instance ? `${instance.project} · ${instance.architecture}` : undefined}
         extra={
           instance ? (
-            <div className="inline-actions">
+            <Space size={4} wrap>
               <Button
+                size="small"
                 icon={<EditOutlined />}
                 onClick={() => navigate(`/instances/${encodeURIComponent(name)}/edit`)}
               >
@@ -132,7 +145,7 @@ export function InstanceDetailPage() {
                 onAction={runAction}
                 onDelete={removeInstance}
               />
-            </div>
+            </Space>
           ) : null
         }
       />

@@ -202,6 +202,99 @@ export async function deleteBackup(
   await settleOperation(response, 120_000);
 }
 
+export interface OperationSocketInfo {
+  operation: string;
+  fds: Record<string, string>;
+}
+
+interface OperationSocketEnvelope {
+  metadata?: {
+    fds?: Record<string, string>;
+  };
+}
+
+async function startInstanceSocket(
+  project: string,
+  instanceName: string,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<OperationSocketInfo> {
+  const response = await incusRequest<OperationSocketEnvelope>(
+    `/1.0/instances/${encodeURIComponent(instanceName)}${path}`,
+    {
+      method: 'POST',
+      project,
+      params: { wait: 10 },
+      body,
+    },
+  );
+  const fds = response.metadata?.metadata?.fds ?? {};
+  if (!response.operation || Object.keys(fds).length === 0) {
+    throw new ApiError('Incus did not return websocket secrets', 500);
+  }
+  return { operation: response.operation, fds };
+}
+
+export interface InstanceExecInput {
+  command: string[];
+  environment: Record<string, string>;
+  interactive: boolean;
+}
+
+/** 在实例内执行命令（交互式终端会创建 PTY 并返回 WebSocket 密钥）。 */
+export async function connectInstanceExec(
+  project: string,
+  instanceName: string,
+  input: InstanceExecInput,
+): Promise<OperationSocketInfo> {
+  return startInstanceSocket(project, instanceName, '/exec', {
+    command: input.command,
+    'wait-for-websocket': true,
+    interactive: input.interactive,
+    environment: input.environment,
+  });
+}
+
+/** 连接实例文本控制台（force 为 true 时接管已有控制台会话）。 */
+export async function connectInstanceConsole(
+  project: string,
+  instanceName: string,
+  force: boolean,
+): Promise<OperationSocketInfo> {
+  return startInstanceSocket(project, instanceName, '/console', {
+    'wait-for-websocket': true,
+    type: 'console',
+    force,
+  });
+}
+
+/** 读取实例控制台当前缓冲区文本（非 JSON 信封）。 */
+export async function fetchInstanceConsoleBuffer(
+  project: string,
+  instanceName: string,
+): Promise<string> {
+  const url = buildIncusUrl(`/1.0/instances/${encodeURIComponent(instanceName)}/console`, {
+    project,
+  });
+  const response = await fetch(url, { credentials: 'include' });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new ApiError(text || response.statusText || `HTTP ${response.status}`, response.status);
+  }
+  const text = await response.text();
+  if (text.startsWith('{')) {
+    try {
+      const payload = JSON.parse(text) as { metadata?: unknown };
+      if (typeof payload.metadata === 'string') {
+        return payload.metadata;
+      }
+    } catch {
+      // 非 JSON 时按原始文本返回
+    }
+  }
+  return text;
+}
+
 export async function fetchInstanceLogs(project: string, instanceName: string): Promise<string[]> {
   const response = await incusRequest<string[]>(
     `/1.0/instances/${encodeURIComponent(instanceName)}/logs`,
