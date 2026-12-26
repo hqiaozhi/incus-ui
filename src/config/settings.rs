@@ -26,7 +26,7 @@ impl AppConfig {
             bind_addr: cli
                 .bind
                 .filter(|value| !value.trim().is_empty())
-                .unwrap_or_else(|| env_or("INCUS_UI_BIND", "0.0.0.0:8080")),
+                .unwrap_or_else(|| env_or("INCUS_UI_BIND", "0.0.0.0:18628")),
             database_path: cli
                 .database
                 .or_else(|| env_optional_path("INCUS_UI_DATABASE"))

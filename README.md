@@ -108,7 +108,7 @@ docs/screenshots/        README 界面预览截图
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `INCUS_UI_BIND` | `0.0.0.0:8080` | 服务监听地址 |
+| `INCUS_UI_BIND` | `0.0.0.0:18628` | 服务监听地址 |
 | `INCUS_UI_DATABASE` | `~/.local/share/incus-ui/incus-ui.db` | SQLite 数据库路径 |
 | `INCUS_UI_WEB_DIR` | 未设置（使用内嵌前端） | 可选：覆盖为外部前端静态目录（调试时无需重新编译二进制） |
 | `INCUS_UI_SESSION_TTL_SECS` | `86400` | 登录会话有效期（秒） |
@@ -138,7 +138,7 @@ incus-ui --help
 # 安装依赖
 make web-install
 
-# 开发：后端服务（8080）+ 前端开发服务器（5173，/api 代理到 8080）
+# 开发：后端服务（18628）+ 前端开发服务器（5173，/api 代理到 18628）
 cargo run
 make dev-web
 
@@ -158,7 +158,7 @@ release 构建要求先存在 `web/dist/index.html`，`make build` 与 `make dis
 
 默认管理员账号：`admin`，默认密码：`admin123456`。首次登录后请在右上角用户菜单中修改密码。
 
-浏览器访问 `http://127.0.0.1:8080`，页面默认显示简体中文，可在顶栏切换语言与主题。
+浏览器访问 `http://127.0.0.1:18628`，页面默认显示简体中文，可在顶栏切换语言与主题。
 
 ## 安装包与内嵌前端
 
@@ -187,4 +187,4 @@ systemctl stop incus-ui
 journalctl -u incus-ui -f
 ```
 
-服务默认以 `root` 运行 `/usr/bin/incus-ui`，数据与运行时证书默认位于 `/root/.local/share/incus-ui/`；如需修改监听地址或数据库路径，可创建 `/etc/default/incus-ui` 写入对应环境变量（例如 `INCUS_UI_BIND=0.0.0.0:8080`、`INCUS_UI_DATABASE=/var/lib/incus-ui/incus-ui.db`），然后重启服务。Incus API 地址与 mTLS 证书统一在登录后的「系统设置 → 后端配置」页面配置。如需以其他用户运行，可在 systemd 覆盖配置中设置 `User`/`Group` 及 `HOME`。
+服务默认以 `root` 运行 `/usr/bin/incus-ui`，默认监听 `0.0.0.0:18628`，数据与运行时证书默认位于 `/root/.local/share/incus-ui/`；如需修改监听地址或数据库路径，可创建 `/etc/default/incus-ui` 写入对应环境变量（例如 `INCUS_UI_BIND=0.0.0.0:18628`、`INCUS_UI_DATABASE=/var/lib/incus-ui/incus-ui.db`），然后重启服务。Incus API 地址与 mTLS 证书统一在登录后的「系统设置 → 后端配置」页面配置。如需以其他用户运行，可在 systemd 覆盖配置中设置 `User`/`Group` 及 `HOME`。
