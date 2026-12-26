@@ -102,6 +102,71 @@ docs/screenshots/        README 界面预览截图
 
 配置会持久化到 SQLite `app_settings` 表，证书写入数据库同级的 `certs/runtime/` 目录（目录 0700、文件 0600，默认位于 `~/.local/share/incus-ui/certs/runtime/`）；服务重启后自动从数据库与运行时目录恢复连接。后续仅修改 API 地址时可留空证书字段沿用现有证书，证书轮换时在页面粘贴新证书保存即可。未配置状态下，前端页面会有提示，代理请求返回 503 并说明需先完成 Web 配置。非管理员无法访问该页面及接口。
 
+### mTLS 证书生成与获取
+
+incus-ui 通过双向 TLS（mTLS）连接 Incus API，需要三段 PEM 内容，对应关系如下：
+
+| 后端配置字段 | 典型文件路径 | 来源 |
+| --- | --- | --- |
+| 客户端证书 (PEM) | `/root/incus-client/client.crt` | 为 incus-ui 单独生成，并加入 Incus 信任列表 |
+| 客户端私钥 (PEM) | `/root/incus-client/client.key` | 与客户端证书配对生成，仅保存在本机 |
+| 服务端证书 (PEM) | `/var/lib/incus/server.crt` | Incus 初始化时自动生成的自签名证书 |
+
+**服务端证书（由 Incus 自动生成）**
+
+- Incus 首次初始化或首次启动守护进程时会自动生成服务端证书与私钥：
+  - `/var/lib/incus/server.crt`：公开证书，填入 incus-ui 的「服务端证书 (PEM)」
+  - `/var/lib/incus/server.key`：服务端私钥，仅保留在 Incus 主机，**不要填写或上传到 incus-ui**
+- snap 安装的数据目录通常为 `/var/snap/incus/common/var-lib-incus/`，请以实际路径为准。
+- 该证书为自签名证书（主题形如 `CN=root@<主机名>`，有效期约 10 年），不是公共 CA 签发；请勿随意删除或覆盖服务端证书，否则客户端证书指纹校验会失效。
+
+获取服务端证书：
+
+```bash
+# 方式一：在 Incus 主机直接读取（推荐）
+cat /var/lib/incus/server.crt
+
+# 方式二：没有主机 SSH 权限时，从网络抓取自签名证书
+openssl s_client -connect 10.168.10.230:8443 </dev/null 2>/dev/null \
+  | openssl x509 -outform PEM > server.crt
+```
+
+获取后可在本机核对证书指纹，与 Web 后端配置保存后显示的「服务端证书指纹」比对：
+
+```bash
+openssl x509 -in server.crt -noout -fingerprint -sha256
+```
+
+**客户端证书与私钥（需单独生成并加入信任）**
+
+`/root/incus-client/` 不是 Incus 自动生成的目录，只是部署时的存放约定；Incus 服务端不会自动为 incus-ui 生成客户端证书。可使用 `openssl` 生成一对客户端证书与私钥：
+
+```bash
+mkdir -p /root/incus-client
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -keyout /root/incus-client/client.key \
+  -out /root/incus-client/client.crt \
+  -days 3650 -subj "/CN=incus-ui"
+chmod 600 /root/incus-client/client.key
+
+# 将客户端证书加入 Incus 信任列表（否则 mTLS 请求会被拒绝）
+incus config trust add-certificate /root/incus-client/client.crt --name incus-ui
+```
+
+也可以登录 Web 后在「系统设置 → 证书管理」页面添加 `client.crt` 的 PEM 内容，将其加入 Incus 信任列表。
+
+**在 Web 中配置**
+
+在「系统设置 → 后端配置」页面分别粘贴以下命令输出的完整 PEM 内容并保存：
+
+```bash
+cat /root/incus-client/client.crt   # 客户端证书 (PEM)
+cat /root/incus-client/client.key   # 客户端私钥 (PEM)
+cat /var/lib/incus/server.crt       # 服务端证书 (PEM)
+```
+
+保存后证书会复制到 incus-ui 数据目录的 `certs/runtime/` 并持久化，后续服务重启无需再次读取这些源文件；更换或轮换证书后重新粘贴保存即可立即生效。
+
 ## 配置
 
 复制 `.env.example` 为 `.env` 并按需修改，常用变量：
