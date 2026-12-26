@@ -3,10 +3,10 @@ import {
   CloudServerOutlined,
   DashboardOutlined,
   DatabaseOutlined,
+  DeploymentUnitOutlined,
   FolderOutlined,
   GlobalOutlined,
   HistoryOutlined,
-  PictureOutlined,
   SettingOutlined,
   TeamOutlined,
   WarningOutlined,
@@ -133,7 +133,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: SidebarContent
       },
       {
         key: 'group:images',
-        icon: <PictureOutlined />,
+        icon: <DeploymentUnitOutlined />,
         label: t('nav.images'),
         children: [
           { key: '/images/local', label: t('nav.imagesLocal') },
