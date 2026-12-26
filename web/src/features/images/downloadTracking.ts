@@ -28,9 +28,7 @@ export function parseOperationId(operationUrl?: string | null): string | null {
 }
 
 /** 解析 Incus 操作元数据中的 download_progress 文本。 */
-export function parseDownloadProgress(
-  metadata?: Record<string, unknown> | null,
-): DownloadProgress {
+export function parseDownloadProgress(metadata?: Record<string, unknown> | null): DownloadProgress {
   const raw = metadata?.download_progress;
   if (typeof raw !== 'string' || !raw.trim()) {
     return { percent: null, detail: null };

@@ -69,11 +69,7 @@ export function EditVolumeModal({ pool, volume, onClose }: EditVolumeModalProps)
         <Form.Item name="description" label={t('storage.volumeDescription')}>
           <Input placeholder={t('storage.volumeDescriptionPlaceholder')} />
         </Form.Item>
-        <Form.Item
-          name="size"
-          label={t('storage.volumeSize')}
-          style={{ marginBottom: 0 }}
-        >
+        <Form.Item name="size" label={t('storage.volumeSize')} style={{ marginBottom: 0 }}>
           <Input placeholder={t('storage.volumeSizePlaceholder')} />
         </Form.Item>
       </Form>

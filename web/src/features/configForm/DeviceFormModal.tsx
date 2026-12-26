@@ -475,9 +475,7 @@ export function DeviceFormModal({
                       const network = text(form.getFieldValue('network'));
                       const parent = text(form.getFieldValue('parent'));
                       if (parent && !network && !text(value)) {
-                        return Promise.reject(
-                          new Error(t('profileForm.device.nictypeRequired')),
-                        );
+                        return Promise.reject(new Error(t('profileForm.device.nictypeRequired')));
                       }
                       return Promise.resolve();
                     },

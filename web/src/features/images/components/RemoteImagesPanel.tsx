@@ -1,20 +1,6 @@
-import {
-  DownloadOutlined,
-  ReloadOutlined,
-  UnorderedListOutlined,
-} from '@ant-design/icons';
+import { DownloadOutlined, ReloadOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  App,
-  Button,
-  Card,
-  Input,
-  Select,
-  Table,
-  Tag,
-  Tooltip,
-  type TableProps,
-} from 'antd';
+import { App, Button, Card, Input, Select, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -113,7 +99,9 @@ export function RemoteImagesPanel() {
     }
 
     void queryClient.invalidateQueries({ queryKey: ['incus', 'images'] });
-    const successIds = new Set((operationsQuery.data.success ?? []).map((operation) => operation.id));
+    const successIds = new Set(
+      (operationsQuery.data.success ?? []).map((operation) => operation.id),
+    );
     const failureMap = new Map(
       (operationsQuery.data.failure ?? []).map((operation) => [operation.id, operation]),
     );
@@ -254,8 +242,7 @@ export function RemoteImagesPanel() {
         const activeProgress = activeOperation
           ? parseDownloadProgress(activeOperation.metadata)
           : null;
-        const downloading =
-          startingProducts.includes(record.product) || Boolean(activeOperation);
+        const downloading = startingProducts.includes(record.product) || Boolean(activeOperation);
         const label = downloading
           ? activeProgress?.percent != null
             ? t('images.remoteDownloadingPercent', { percent: activeProgress.percent })

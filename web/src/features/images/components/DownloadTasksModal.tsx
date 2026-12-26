@@ -1,22 +1,10 @@
-import {
-  Button,
-  Empty,
-  Modal,
-  Popconfirm,
-  Progress,
-  Table,
-  Tag,
-  type TableProps,
-} from 'antd';
+import { Button, Empty, Modal, Popconfirm, Progress, Table, Tag, type TableProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { formatDate } from '@/lib/format';
 import type { LxdOperation } from '@/shared/types/operation';
 
-import {
-  parseDownloadProgress,
-  type TrackedImageDownloadMap,
-} from '../downloadTracking';
+import { parseDownloadProgress, type TrackedImageDownloadMap } from '../downloadTracking';
 
 interface DownloadTasksModalProps {
   open: boolean;
@@ -133,12 +121,7 @@ export function DownloadTasksModal({
             okButtonProps={{ danger: true }}
             onConfirm={() => onCancel(row.operation.id)}
           >
-            <Button
-              size="small"
-              danger
-              type="link"
-              loading={cancellingId === row.operation.id}
-            >
+            <Button size="small" danger type="link" loading={cancellingId === row.operation.id}>
               {t('images.downloadCancel')}
             </Button>
           </Popconfirm>

@@ -57,9 +57,7 @@ export async function fetchStoragePoolResources(
   pool: string,
 ): Promise<LxdStoragePoolResources[]> {
   const response = await incusRequest<
-    | LxdStoragePoolResources
-    | LxdStoragePoolResources[]
-    | Record<string, LxdStoragePoolResources>
+    LxdStoragePoolResources | LxdStoragePoolResources[] | Record<string, LxdStoragePoolResources>
   >(`/1.0/storage-pools/${encodeURIComponent(pool)}/resources`, { project });
   const metadata = response.metadata;
   if (!metadata) {

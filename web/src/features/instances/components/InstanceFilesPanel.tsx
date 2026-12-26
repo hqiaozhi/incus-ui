@@ -224,9 +224,7 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
 
   return (
     <div className="detail-stack">
-      {!running ? (
-        <Alert type="warning" showIcon message={t('instances.filesNotRunning')} />
-      ) : null}
+      {!running ? <Alert type="warning" showIcon message={t('instances.filesNotRunning')} /> : null}
       <Space wrap size={8}>
         <Button
           size="small"

@@ -160,11 +160,7 @@ export function SystemInfoPage() {
           title={t('settings.serverConfig')}
           extra={
             server ? (
-              <Button
-                size="small"
-                icon={<EditOutlined />}
-                onClick={() => setConfigOpen(true)}
-              >
+              <Button size="small" icon={<EditOutlined />} onClick={() => setConfigOpen(true)}>
                 {t('common.edit')}
               </Button>
             ) : null

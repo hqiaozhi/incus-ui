@@ -1,9 +1,4 @@
-import {
-  ImportOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
+import { ImportOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { App, Button, Card, Input, Select, Table } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,11 +49,7 @@ export function InstancesPage() {
     (actionMutation.isPending ? actionMutation.variables?.name : undefined) ??
     (deleteMutation.isPending ? deleteMutation.variables : undefined);
 
-  const runAction = (
-    name: string,
-    action: LxdInstanceAction,
-    options?: { force?: boolean },
-  ) => {
+  const runAction = (name: string, action: LxdInstanceAction, options?: { force?: boolean }) => {
     actionMutation.mutate(
       { name, action, force: options?.force },
       {

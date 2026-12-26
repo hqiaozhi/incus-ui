@@ -12,10 +12,7 @@ import {
 } from '@/lib/format';
 import type { LxdInstance, LxdInstanceAction } from '@/shared/types/instance';
 
-import {
-  InstanceActionButtons,
-  type InstanceActionOptions,
-} from './InstanceActionButtons';
+import { InstanceActionButtons, type InstanceActionOptions } from './InstanceActionButtons';
 
 interface InstanceColumnOptions {
   busyName?: string;

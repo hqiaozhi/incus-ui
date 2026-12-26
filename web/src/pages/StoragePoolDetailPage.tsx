@@ -28,7 +28,10 @@ export function StoragePoolDetailPage() {
   const updatePoolMutation = useUpdateStoragePool();
   const [configOpen, setConfigOpen] = useState(false);
 
-  const handlePoolUpdate = async (values: { description?: string; config: Record<string, string> }) => {
+  const handlePoolUpdate = async (values: {
+    description?: string;
+    config: Record<string, string>;
+  }) => {
     try {
       await updatePoolMutation.mutateAsync({
         name: pool,

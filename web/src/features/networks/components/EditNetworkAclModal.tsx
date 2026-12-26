@@ -112,10 +112,7 @@ function AclRuleSection({ name, label }: AclRuleSectionProps) {
                   >
                     <Select options={actionOptions} />
                   </Form.Item>
-                  <Form.Item
-                    name={[field.name, 'state']}
-                    style={{ marginBottom: 0, width: 120 }}
-                  >
+                  <Form.Item name={[field.name, 'state']} style={{ marginBottom: 0, width: 120 }}>
                     <Select options={stateOptions} />
                   </Form.Item>
                   <Form.Item

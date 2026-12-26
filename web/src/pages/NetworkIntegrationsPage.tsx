@@ -21,9 +21,7 @@ export function NetworkIntegrationsPage() {
   const integrationsQuery = useIntegrations();
   const deleteMutation = useDeleteIntegration();
   const [createOpen, setCreateOpen] = useState(false);
-  const [editingIntegration, setEditingIntegration] = useState<LxdNetworkIntegration | null>(
-    null,
-  );
+  const [editingIntegration, setEditingIntegration] = useState<LxdNetworkIntegration | null>(null);
   const updateMutation = useUpdateIntegration();
 
   const handleEdit = async (values: { description?: string; config: Record<string, string> }) => {

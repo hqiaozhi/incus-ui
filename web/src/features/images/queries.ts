@@ -50,8 +50,11 @@ export function useDeleteImage(project: string) {
 export function usePullImage(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { server: string; alias: string; imageType?: 'container' | 'virtual-machine' }) =>
-      pullImage(project, input),
+    mutationFn: (input: {
+      server: string;
+      alias: string;
+      imageType?: 'container' | 'virtual-machine';
+    }) => pullImage(project, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['incus', 'images'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.operations.list(project) });
@@ -62,8 +65,11 @@ export function usePullImage(project: string) {
 export function useStartPullImage(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { server: string; alias: string; imageType?: 'container' | 'virtual-machine' }) =>
-      startPullImage(project, input),
+    mutationFn: (input: {
+      server: string;
+      alias: string;
+      imageType?: 'container' | 'virtual-machine';
+    }) => startPullImage(project, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['incus', 'images'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.operations.list(project) });

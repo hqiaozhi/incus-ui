@@ -86,7 +86,12 @@ export function RebuildInstanceModal({
           style={{ marginBottom: 16 }}
         />
       ) : null}
-      <Form<RebuildFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<RebuildFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item
           name="fingerprint"
           label={t('instances.rebuildImage')}

@@ -132,7 +132,12 @@ export function ImageAliasesModal({ open, onClose }: ImageAliasesModalProps) {
       width: 150,
       render: (_, record) => (
         <div className="inline-actions">
-          <Button size="small" type="link" icon={<EditOutlined />} onClick={() => openRename(record)}>
+          <Button
+            size="small"
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => openRename(record)}
+          >
             {t('common.edit')}
           </Button>
           <Popconfirm

@@ -5,10 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { ImageRegistriesPanel } from '@/features/images/components/ImageRegistriesPanel';
-import {
-  useImageSettings,
-  useUpdateImageSettings,
-} from '@/features/settings/queries';
+import { useImageSettings, useUpdateImageSettings } from '@/features/settings/queries';
 import { describeError } from '@/lib/errors';
 
 interface ImageSettingsFormValues {

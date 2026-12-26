@@ -91,7 +91,12 @@ export function InstanceMoveModal({
           style={{ marginBottom: 16 }}
         />
       ) : null}
-      <Form<MoveFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<MoveFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item
           name="name"
           label={t('instances.moveNewName')}
@@ -111,7 +116,11 @@ export function InstanceMoveModal({
             }
           />
         </Form.Item>
-        <Form.Item name="targetPool" label={t('instances.moveTargetPool')} style={{ marginBottom: 0 }}>
+        <Form.Item
+          name="targetPool"
+          label={t('instances.moveTargetPool')}
+          style={{ marginBottom: 0 }}
+        >
           <Input placeholder={t('instances.moveTargetPoolPlaceholder')} allowClear />
         </Form.Item>
       </Form>

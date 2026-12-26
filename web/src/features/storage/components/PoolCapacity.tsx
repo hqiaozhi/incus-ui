@@ -37,9 +37,7 @@ function formatCount(value?: number): string {
 }
 
 function UsageProgress({ percent }: { percent: number }) {
-  return (
-    <Progress percent={Math.round(percent * 10) / 10} showInfo={false} size="small" />
-  );
+  return <Progress percent={Math.round(percent * 10) / 10} showInfo={false} size="small" />;
 }
 
 interface UsageLineProps {
@@ -112,9 +110,7 @@ export function PoolResourcesCard({ pool }: { pool: string }) {
         <div className="usage-list">
           {resources.map((item) => (
             <div key={item.memberName ?? 'local'} className="usage-group">
-              {showMembers ? (
-                <div className="usage-member">{item.memberName ?? '—'}</div>
-              ) : null}
+              {showMembers ? <div className="usage-member">{item.memberName ?? '—'}</div> : null}
               <UsageLine
                 label={t('storage.space')}
                 used={item.space?.used}

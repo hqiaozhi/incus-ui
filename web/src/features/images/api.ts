@@ -1,4 +1,10 @@
-import { ApiError, buildIncusUrl, incusRequest, UNAUTHORIZED_EVENT, type LxdEnvelope } from '@/lib/http';
+import {
+  ApiError,
+  buildIncusUrl,
+  incusRequest,
+  UNAUTHORIZED_EVENT,
+  type LxdEnvelope,
+} from '@/lib/http';
 import { settleOperation, waitForOperation } from '@/lib/operation';
 import type { LxdImage, LxdImageAliasEntry } from '@/shared/types/image';
 import type { LxdStorageVolume } from '@/shared/types/storage';
@@ -199,9 +205,7 @@ function uploadWithProgress(url: string, options: UploadOptions): Promise<LxdEnv
       if (xhr.status === 401) {
         window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
       }
-      reject(
-        new ApiError(envelope?.error || xhr.statusText || `HTTP ${xhr.status}`, xhr.status),
-      );
+      reject(new ApiError(envelope?.error || xhr.statusText || `HTTP ${xhr.status}`, xhr.status));
     };
     xhr.send(options.body);
   });
@@ -320,10 +324,6 @@ export async function fetchIsoVolumes(project: string): Promise<IsoVolume[]> {
   return groups.flat();
 }
 
-export async function deleteIsoVolume(
-  project: string,
-  pool: string,
-  name: string,
-): Promise<void> {
+export async function deleteIsoVolume(project: string, pool: string, name: string): Promise<void> {
   await deleteVolume(project, pool, 'custom', name);
 }

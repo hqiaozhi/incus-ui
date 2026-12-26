@@ -71,7 +71,12 @@ export function InstanceCopyModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form<CopyFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<CopyFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item
           name="name"
           label={t('instances.copyNewName')}

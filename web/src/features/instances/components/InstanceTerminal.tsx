@@ -44,11 +44,7 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const terminalRef = useRef<XtermTerminalHandle>(null);
-  const {
-    ref: panelRef,
-    isFullscreen,
-    toggleFullscreen,
-  } = useFullscreen<HTMLDivElement>();
+  const { ref: panelRef, isFullscreen, toggleFullscreen } = useFullscreen<HTMLDivElement>();
   const dataSocketRef = useRef<WebSocket | null>(null);
   const controlSocketRef = useRef<WebSocket | null>(null);
   const instanceRef = useRef(instance);
@@ -291,8 +287,7 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
                 { name: instance.name, action: 'start' },
                 {
                   onSuccess: () => message.success(t('instances.actionSuccess')),
-                  onError: (err) =>
-                    message.error(describeError(err, t, 'instances.actionFailed')),
+                  onError: (err) => message.error(describeError(err, t, 'instances.actionFailed')),
                 },
               )
             }

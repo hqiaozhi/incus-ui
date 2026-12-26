@@ -124,7 +124,10 @@ export function ImageRegistriesPanel() {
             <Input placeholder={t('images.registryUrlPlaceholder')} style={{ width: 280 }} />
           </Form.Item>
           <Form.Item name="description">
-            <Input placeholder={t('images.registryDescriptionPlaceholder')} style={{ width: 160 }} />
+            <Input
+              placeholder={t('images.registryDescriptionPlaceholder')}
+              style={{ width: 160 }}
+            />
           </Form.Item>
           <Form.Item>
             <Button

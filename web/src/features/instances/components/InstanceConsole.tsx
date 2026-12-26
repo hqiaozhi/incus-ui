@@ -1,17 +1,10 @@
-import {
-  FullscreenExitOutlined,
-  FullscreenOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons';
+import { FullscreenExitOutlined, FullscreenOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Checkbox, Space, Tag } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { XtermTerminal, type XtermTerminalHandle } from '@/components/ui/XtermTerminal';
-import {
-  connectInstanceConsole,
-  fetchInstanceConsoleBuffer,
-} from '@/features/instances/api';
+import { connectInstanceConsole, fetchInstanceConsoleBuffer } from '@/features/instances/api';
 import { buildIncusWsUrl } from '@/features/instances/terminal';
 import { useInstanceAction } from '@/features/instances/queries';
 import { describeError } from '@/lib/errors';
@@ -38,11 +31,7 @@ export function InstanceConsole({ instance, project }: InstanceConsoleProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const terminalRef = useRef<XtermTerminalHandle>(null);
-  const {
-    ref: panelRef,
-    isFullscreen,
-    toggleFullscreen,
-  } = useFullscreen<HTMLDivElement>();
+  const { ref: panelRef, isFullscreen, toggleFullscreen } = useFullscreen<HTMLDivElement>();
   const dataSocketRef = useRef<WebSocket | null>(null);
   const controlSocketRef = useRef<WebSocket | null>(null);
   const forceRef = useRef(false);
@@ -205,8 +194,7 @@ export function InstanceConsole({ instance, project }: InstanceConsoleProps) {
                 { name: instance.name, action: 'start' },
                 {
                   onSuccess: () => message.success(t('instances.actionSuccess')),
-                  onError: (err) =>
-                    message.error(describeError(err, t, 'instances.actionFailed')),
+                  onError: (err) => message.error(describeError(err, t, 'instances.actionFailed')),
                 },
               )
             }
@@ -278,11 +266,7 @@ export function InstanceConsole({ instance, project }: InstanceConsoleProps) {
           }
         />
       ) : null}
-      <XtermTerminal
-        ref={terminalRef}
-        className="terminal-screen"
-        onData={handleTerminalData}
-      />
+      <XtermTerminal ref={terminalRef} className="terminal-screen" onData={handleTerminalData} />
       <div className="terminal-hint">{t('instances.consoleHint')}</div>
     </div>
   );

@@ -401,12 +401,7 @@ export function importInstanceBackup(
         if (xhr.status === 401) {
           window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
         }
-        reject(
-          new ApiError(
-            envelope?.error || xhr.statusText || `HTTP ${xhr.status}`,
-            xhr.status,
-          ),
-        );
+        reject(new ApiError(envelope?.error || xhr.statusText || `HTTP ${xhr.status}`, xhr.status));
         return;
       }
       if (envelope?.type === 'error') {

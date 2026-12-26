@@ -203,12 +203,14 @@ export function useRestoreVolumeSnapshot(project: string) {
 export function useRenameVolumeSnapshot(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (params: {
-      pool: string;
-      volume: string;
-      snapshotName: string;
-      newName: string;
-    }) => renameVolumeSnapshot(project, params.pool, params.volume, params.snapshotName, params.newName),
+    mutationFn: (params: { pool: string; volume: string; snapshotName: string; newName: string }) =>
+      renameVolumeSnapshot(
+        project,
+        params.pool,
+        params.volume,
+        params.snapshotName,
+        params.newName,
+      ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
   });
 }

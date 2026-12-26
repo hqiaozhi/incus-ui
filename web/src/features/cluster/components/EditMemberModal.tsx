@@ -77,7 +77,12 @@ export function EditMemberModal({ open, member, onClose }: EditMemberModalProps)
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form<EditMemberFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<EditMemberFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item name="description" label={t('common.description')}>
           <Input placeholder={t('common.description')} />
         </Form.Item>

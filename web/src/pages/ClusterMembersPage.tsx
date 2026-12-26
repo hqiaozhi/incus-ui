@@ -40,7 +40,11 @@ export function ClusterMembersPage() {
       {
         onSuccess: () =>
           message.success(
-            t(action === 'evacuate' ? 'cluster.memberEvacuateSuccess' : 'cluster.memberRestoreSuccess'),
+            t(
+              action === 'evacuate'
+                ? 'cluster.memberEvacuateSuccess'
+                : 'cluster.memberRestoreSuccess',
+            ),
           ),
         onError: (error) => message.error(describeError(error, t, 'common.operationFailed')),
       },

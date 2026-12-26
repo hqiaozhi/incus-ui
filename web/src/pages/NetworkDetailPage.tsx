@@ -68,11 +68,7 @@ export function NetworkDetailPage() {
         subtitle={network ? `${network.type} · ${network.project ?? project}` : undefined}
         extra={
           network?.managed ? (
-            <Button
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => setEditOpen(true)}
-            >
+            <Button size="small" icon={<EditOutlined />} onClick={() => setEditOpen(true)}>
               {t('common.edit')}
             </Button>
           ) : null

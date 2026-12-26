@@ -76,7 +76,12 @@ export function EditImageModal({ open, image, onClose }: EditImageModalProps) {
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form<EditImageFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<EditImageFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item name="description" label={t('common.description')}>
           <Input placeholder={t('common.description')} />
         </Form.Item>

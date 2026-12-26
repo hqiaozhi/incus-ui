@@ -129,8 +129,7 @@ export function usePublishInstanceImage(project: string, instanceName: string) {
 export function useRebuildInstance(project: string, instanceName: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (source: { fingerprint: string }) =>
-      rebuildInstance(project, instanceName, source),
+    mutationFn: (source: { fingerprint: string }) => rebuildInstance(project, instanceName, source),
     onSuccess: () => refreshInstances(queryClient),
   });
 }

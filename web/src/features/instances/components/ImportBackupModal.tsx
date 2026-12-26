@@ -71,7 +71,12 @@ export function ImportBackupModal({ open, project, onClose }: ImportBackupModalP
       onCancel={handleClose}
       destroyOnHidden
     >
-      <Form<ImportFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<ImportFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item label={t('instances.importBackupFile')} required>
           <Upload.Dragger
             maxCount={1}
@@ -89,10 +94,14 @@ export function ImportBackupModal({ open, project, onClose }: ImportBackupModalP
               <InboxOutlined />
             </p>
             <p className="ant-upload-text">{t('instances.importBackupDropHint')}</p>
-            <p className="ant-upload-hint">{file ? file.name : t('instances.importBackupFileHint')}</p>
+            <p className="ant-upload-hint">
+              {file ? file.name : t('instances.importBackupFileHint')}
+            </p>
           </Upload.Dragger>
         </Form.Item>
-        {uploading ? <Progress percent={progress} size="small" style={{ marginBottom: 16 }} /> : null}
+        {uploading ? (
+          <Progress percent={progress} size="small" style={{ marginBottom: 16 }} />
+        ) : null}
         <Form.Item name="name" label={t('instances.importBackupName')}>
           <Input placeholder={t('instances.importBackupNamePlaceholder')} allowClear />
         </Form.Item>

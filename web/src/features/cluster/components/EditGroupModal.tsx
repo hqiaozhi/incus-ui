@@ -72,7 +72,12 @@ export function EditGroupModal({ open, group, memberNames, onClose }: EditGroupM
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form<EditGroupFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<EditGroupFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item name="description" label={t('common.description')}>
           <Input placeholder={t('common.description')} />
         </Form.Item>

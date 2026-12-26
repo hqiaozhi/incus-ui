@@ -163,83 +163,86 @@ export function VolumeSnapshotsModal({ volume, onClose }: VolumeSnapshotsModalPr
 
   return (
     <>
-    <Modal
-      open={Boolean(volume)}
-      title={`${t('storage.volumeSnapshotsTitle')} · ${volumeName}`}
-      width={760}
-      footer={null}
-      onCancel={onClose}
-      destroyOnHidden
-    >
-      <Form<SnapshotFormValues> form={form} layout="inline" className="inline-form">
-        <Form.Item
-          name="name"
-          rules={[{ required: true, message: t('storage.volumeSnapshotNameRequired') }]}
-        >
-          <Input placeholder={t('storage.volumeSnapshotNamePlaceholder')} style={{ width: 220 }} />
-        </Form.Item>
-        <Form.Item>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            loading={createMutation.isPending}
-            onClick={() => void handleCreate()}
+      <Modal
+        open={Boolean(volume)}
+        title={`${t('storage.volumeSnapshotsTitle')} · ${volumeName}`}
+        width={760}
+        footer={null}
+        onCancel={onClose}
+        destroyOnHidden
+      >
+        <Form<SnapshotFormValues> form={form} layout="inline" className="inline-form">
+          <Form.Item
+            name="name"
+            rules={[{ required: true, message: t('storage.volumeSnapshotNameRequired') }]}
           >
-            {t('storage.volumeSnapshotCreate')}
+            <Input
+              placeholder={t('storage.volumeSnapshotNamePlaceholder')}
+              style={{ width: 220 }}
+            />
+          </Form.Item>
+          <Form.Item>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              loading={createMutation.isPending}
+              onClick={() => void handleCreate()}
+            >
+              {t('storage.volumeSnapshotCreate')}
+            </Button>
+          </Form.Item>
+        </Form>
+        <div className="filter-bar">
+          <div className="filter-spacer" />
+          <Button icon={<ReloadOutlined />} onClick={() => void snapshotsQuery.refetch()}>
+            {t('common.refresh')}
           </Button>
-        </Form.Item>
-      </Form>
-      <div className="filter-bar">
-        <div className="filter-spacer" />
-        <Button icon={<ReloadOutlined />} onClick={() => void snapshotsQuery.refetch()}>
-          {t('common.refresh')}
-        </Button>
-      </div>
-      <QueryBoundary
-        isLoading={snapshotsQuery.isLoading}
-        isError={snapshotsQuery.isError}
-        error={snapshotsQuery.error}
-        onRetry={() => void snapshotsQuery.refetch()}
-      >
-        <Table<LxdVolumeSnapshot>
-          rowKey="name"
-          size="middle"
-          pagination={false}
-          dataSource={snapshotsQuery.data ?? []}
-          columns={columns}
-          locale={{ emptyText: t('storage.volumeSnapshotEmpty') }}
-        />
-      </QueryBoundary>
-    </Modal>
-    <Modal
-      open={Boolean(renaming)}
-      title={t('storage.volumeSnapshotRenameTitle')}
-      okText={t('common.save')}
-      cancelText={t('common.cancel')}
-      confirmLoading={renameMutation.isPending}
-      onOk={() => void handleRename()}
-      onCancel={() => {
-        setRenaming(null);
-        renameForm.resetFields();
-      }}
-      destroyOnHidden
-    >
-      <Form<SnapshotFormValues>
-        form={renameForm}
-        layout="vertical"
-        requiredMark={false}
-        className="modal-form"
-      >
-        <Form.Item
-          name="name"
-          label={t('storage.volumeSnapshotNewName')}
-          rules={[{ required: true, message: t('storage.volumeSnapshotNameRequired') }]}
-          style={{ marginBottom: 0 }}
+        </div>
+        <QueryBoundary
+          isLoading={snapshotsQuery.isLoading}
+          isError={snapshotsQuery.isError}
+          error={snapshotsQuery.error}
+          onRetry={() => void snapshotsQuery.refetch()}
         >
-          <Input placeholder={t('storage.volumeSnapshotNewNamePlaceholder')} />
-        </Form.Item>
-      </Form>
-    </Modal>
+          <Table<LxdVolumeSnapshot>
+            rowKey="name"
+            size="middle"
+            pagination={false}
+            dataSource={snapshotsQuery.data ?? []}
+            columns={columns}
+            locale={{ emptyText: t('storage.volumeSnapshotEmpty') }}
+          />
+        </QueryBoundary>
+      </Modal>
+      <Modal
+        open={Boolean(renaming)}
+        title={t('storage.volumeSnapshotRenameTitle')}
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
+        confirmLoading={renameMutation.isPending}
+        onOk={() => void handleRename()}
+        onCancel={() => {
+          setRenaming(null);
+          renameForm.resetFields();
+        }}
+        destroyOnHidden
+      >
+        <Form<SnapshotFormValues>
+          form={renameForm}
+          layout="vertical"
+          requiredMark={false}
+          className="modal-form"
+        >
+          <Form.Item
+            name="name"
+            label={t('storage.volumeSnapshotNewName')}
+            rules={[{ required: true, message: t('storage.volumeSnapshotNameRequired') }]}
+            style={{ marginBottom: 0 }}
+          >
+            <Input placeholder={t('storage.volumeSnapshotNewNamePlaceholder')} />
+          </Form.Item>
+        </Form>
+      </Modal>
     </>
   );
 }

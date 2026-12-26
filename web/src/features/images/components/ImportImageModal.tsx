@@ -188,11 +188,7 @@ export function ImportImageModal({ open, onClose }: ImportImageModalProps) {
             </Form.Item>
           </>
         )}
-        <Form.Item
-          name="alias"
-          label={t('images.importAlias')}
-          style={{ marginBottom: 12 }}
-        >
+        <Form.Item name="alias" label={t('images.importAlias')} style={{ marginBottom: 12 }}>
           <Input placeholder={t('images.importAliasPlaceholder')} />
         </Form.Item>
         <Form.Item

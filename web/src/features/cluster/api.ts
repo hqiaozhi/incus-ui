@@ -51,7 +51,10 @@ export interface UpdateClusterGroupInput {
   members: string[];
 }
 
-export async function updateClusterGroup(name: string, input: UpdateClusterGroupInput): Promise<void> {
+export async function updateClusterGroup(
+  name: string,
+  input: UpdateClusterGroupInput,
+): Promise<void> {
   const response = await incusRequest(`/1.0/cluster/groups/${encodeURIComponent(name)}`, {
     method: 'PUT',
     body: input,
@@ -65,13 +68,10 @@ export async function updateClusterMemberState(
   name: string,
   action: ClusterMemberAction,
 ): Promise<void> {
-  const response = await incusRequest(
-    `/1.0/cluster/members/${encodeURIComponent(name)}/state`,
-    {
-      method: 'POST',
-      body: { action },
-    },
-  );
+  const response = await incusRequest(`/1.0/cluster/members/${encodeURIComponent(name)}/state`, {
+    method: 'POST',
+    body: { action },
+  });
   await settleOperation(response, 600_000);
 }
 

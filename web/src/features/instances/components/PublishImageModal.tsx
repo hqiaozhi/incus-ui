@@ -68,7 +68,12 @@ export function PublishImageModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form<PublishFormValues> form={form} layout="vertical" requiredMark={false} className="modal-form">
+      <Form<PublishFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        className="modal-form"
+      >
         <Form.Item
           name="alias"
           label={t('instances.publishAlias')}
