@@ -17,6 +17,7 @@ use crate::users::routes as user_routes;
 pub fn build_router(state: AppState) -> Router {
     let api = Router::new()
         .route("/health", get(health))
+        .route("/auth/captcha", get(auth_routes::captcha))
         .route("/auth/login", post(auth_routes::login))
         .route("/auth/logout", post(auth_routes::logout))
         .route("/auth/me", get(auth_routes::me))
