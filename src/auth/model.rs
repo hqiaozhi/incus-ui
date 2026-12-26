@@ -54,5 +54,6 @@ pub struct UpdateUserRequest {
     pub display_name: Option<String>,
     pub role: Option<Role>,
     pub active: Option<bool>,
+    pub old_password: Option<String>,
     pub password: Option<String>,
 }

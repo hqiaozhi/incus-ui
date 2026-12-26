@@ -80,5 +80,6 @@ export interface UpdateUserPayload {
   display_name?: string;
   role?: UserRole;
   active?: boolean;
+  old_password?: string;
   password?: string;
 }

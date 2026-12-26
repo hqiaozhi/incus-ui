@@ -32,9 +32,17 @@
 | --- | --- |
 | ![项目管理](docs/screenshots/projects.png) | ![操作记录](docs/screenshots/operations.png) |
 
-| 系统信息 | |
+| 告警中心 | 系统信息 |
 | --- | --- |
-| ![系统信息](docs/screenshots/system-info.png) | |
+| ![告警中心](docs/screenshots/warnings.png) | ![系统信息](docs/screenshots/system-info.png) |
+
+| 后端配置 | 证书管理 |
+| --- | --- |
+| ![后端配置](docs/screenshots/backend.png) | ![证书管理](docs/screenshots/certificates.png) |
+
+| 用户管理 | 修改密码 |
+| --- | --- |
+| ![用户管理](docs/screenshots/users.png) | ![修改密码](docs/screenshots/change-password.png) |
 
 > 截图存放于 `docs/screenshots/`，基于真实 Incus 后端环境（6.0.4）拍摄。
 
@@ -50,7 +58,7 @@
 - 集群管理：集群节点与集群分组（单机模式展示服务器信息与未启用提示）；支持编辑成员（描述/故障域/角色）、成员疏散与恢复、分组编辑
 - 系统设置：证书管理（管理员维护多个 API 服务地址及其客户端证书、客户端私钥、服务端证书）、后端配置（管理员查看已添加的 API 服务列表并激活/测试 mTLS 通信）、系统信息（含服务器配置编辑）、用户管理（仅管理员）
 - 默认简体中文，菜单统一四字，可切换 English；支持浅色/深色主题
-- 登录认证（一次性图形验证码，`GET /api/auth/captcha`）、修改密码、管理员维护用户账户（用户名首字彩色头像）
+- 登录认证（一次性图形验证码，`GET /api/auth/captcha`）、修改密码（需提供旧密码并输入两次新密码）、管理员维护用户账户（用户名首字彩色头像；编辑其他用户并修改密码时同样需要旧密码与新密码二次确认，编辑当前登录账号时提示通过右上角用户菜单修改密码）
 - 后端证书固定（SHA-256 指纹校验）与客户端证书双向 TLS
 
 > 对象存储桶依赖 Incus 后端环境（如 `dir` 驱动需要后端安装 MinIO 客户端 `mc`）；后端缺少工具时页面会直接提示后端返回的错误。
@@ -68,11 +76,11 @@
 | 网络 | `/1.0/networks`（含 `/state`、`/forwards`、`/leases`）、`/1.0/network-acls`、`/1.0/network-allocations`、`/1.0/network-zones`（含 `/records`）、`/1.0/network-integrations` | 网络详情与编辑、端口转发、租约、ACL、IPAM、DNS 区域编辑、网络集成编辑 |
 | 存储 | `/1.0/storage-pools`（含 `PUT` 编辑）、`/volumes`（含自定义卷快照与 ISO 卷）、`/buckets`（含 `/keys` 与 `PUT` 编辑） | 存储池编辑、卷、卷快照、对象桶编辑与密钥、ISO 上传 |
 | 镜像 | `/1.0/images`（含导入、`PUT` 编辑、发布实例、`/export` 导出与 simplestreams 一键下载）、`/1.0/images/aliases`（含重命名）；应用侧 `/api/image-registries` | 镜像与别名管理、镜像编辑/导出/别名重命名、实例发布镜像、本地导入、远程仓库管理与搜索、ISO 卷管理 |
-| 其它 | `/1.0/projects`（含 `/state` 与创建/更新）、`/1.0/profiles`（创建/编辑/删除，含配置与设备全量提交）、`/1.0/operations`、`/1.0/warnings`（`PUT` 状态、`DELETE` 删除）、`/1.0/certificates`、`/1.0/cluster`（含 `/groups`、`/members` 编辑与成员疏散/恢复） | 项目（深度表单与默认配置文件设备）、配置文件（分节表单与 YAML 模式）、操作记录、告警、证书、集群成员/分组管理与疏散恢复 |
+| 其它 | `/1.0/projects`（含 `/state` 与创建/更新）、`/1.0/profiles`（创建/编辑/删除，含配置与设备全量提交）、`/1.0/operations`、`/1.0/warnings`（`PUT` 状态、`DELETE` 删除）、`/1.0/cluster`（含 `/groups`、`/members` 编辑与成员疏散/恢复） | 项目（深度表单与默认配置文件设备）、配置文件（分节表单与 YAML 模式）、操作记录、告警、集群成员/分组管理与疏散恢复 |
 
 后端代理支持流式上传（不再限制请求体大小，透传 `X-Incus-*` / `X-LXD-*` 自定义头），并新增 `/api/incus-ws/*` WebSocket 代理（使用同一套 mTLS 证书连接后端），供实例终端、控制台等长连接使用；部署在 Nginx 等反向代理后时需允许 WebSocket Upgrade 并放宽上传体积限制。
 
-未在界面实现的能力与原因：SFTP、事件与操作 WebSocket 流、`/1.0/metrics` 指标抓取依赖长连接、文件流或独立鉴权；跨远端服务器的实例迁移、文件在线编辑、镜像复制与证书记录编辑暂未提供；`incus admin shutdown` 等守护进程关机操作因风险较高未暴露；负载均衡器、网络对等、放置组、集群链接/复制器依赖 OVN 或集群环境（当前单机 bridge 后端会返回不支持）；证书自动签发/OpenID 等认证扩展需后端启用 `auth_openid`、`access_management` 等扩展（当前后端未启用）。`incus top` 对应的资源使用信息已在资源总览与实例列表中展示，未单独实现实时刷新视图。镜像仓库配置由本控制台在 SQLite `app_settings` 中维护并抓取 simplestreams 索引（当前 Incus 6.0 后端未提供 `/1.0/image-registries`）；内置仓库为 `images.linuxcontainers.org`，其索引体积较大，首次加载速度取决于服务器到镜像站的网络状况。
+未在界面实现的能力与原因：SFTP、事件与操作 WebSocket 流、`/1.0/metrics` 指标抓取依赖长连接、文件流或独立鉴权；跨远端服务器的实例迁移、文件在线编辑、镜像复制与 Incus 信任证书记录管理暂未提供（客户端证书信任由 Incus 主机通过 `incus config trust add-certificate` 维护）；`incus admin shutdown` 等守护进程关机操作因风险较高未暴露；负载均衡器、网络对等、放置组、集群链接/复制器依赖 OVN 或集群环境（当前单机 bridge 后端会返回不支持）；证书自动签发/OpenID 等认证扩展需后端启用 `auth_openid`、`access_management` 等扩展（当前后端未启用）。`incus top` 对应的资源使用信息已在资源总览与实例列表中展示，未单独实现实时刷新视图。镜像仓库配置由本控制台在 SQLite `app_settings` 中维护并抓取 simplestreams 索引（当前 Incus 6.0 后端未提供 `/1.0/image-registries`）；内置仓库为 `images.linuxcontainers.org`，其索引体积较大，首次加载速度取决于服务器到镜像站的网络状况。
 
 ## 目录
 
@@ -83,6 +91,86 @@ docs/screenshots/        README 界面预览截图
 ```
 
 > 数据库迁移 SQL 以 Rust 常量形式保存在 `src/infra/migrations.rs` 中并由代码执行，仓库不包含独立的 `.sql` 脚本文件；迁移校验和与历史脚本保持一致，已有 SQLite 数据库可直接升级。
+
+## Incus 服务说明
+
+incus-ui 是 Incus 的 Web 控制台与 mTLS 代理服务，本身不包含 Incus 服务端。要使用本控制台，需要先在一台 Linux 主机上安装并运行 Incus 守护进程（`incusd`），并允许通过 HTTPS API 访问：
+
+- 控制台通过 Incus REST API（默认端口 `8443`）管理容器、虚拟机、实例模板、网络、存储、镜像、集群、项目与告警。
+- 连接 Incus API 时必须使用双向 TLS（mTLS），需要提供客户端证书、客户端私钥与服务端证书，并在 Web 界面「系统设置 → 证书管理」中为每个 API 服务分别维护。
+- 客户端证书必须通过 `incus config trust add-certificate` 加入 Incus 信任列表；「系统设置 → 后端配置」中的「测试」会实际请求 `/1.0` 并校验 mTLS 握手、服务端证书与客户端证书信任状态（响应 `auth` 必须为 `trusted`）。
+- Incus 的「项目（project）」用于隔离实例、配置文件、网络、存储卷与镜像等资源；控制台默认使用 `default` 项目，可在顶栏切换项目，代理请求会将所选项目作为 `project` 参数传递给 Incus API。
+
+### 安装 Incus 服务端
+
+以下命令适用于常见 Linux 发行版，具体包名与版本请以 Incus 官方文档及系统仓库为准：
+
+```bash
+# Ubuntu 24.04+ / Debian 13+（系统仓库提供 Incus 时）
+sudo apt update
+sudo apt install -y incus
+
+# 或使用 snap（请确认本机已安装 snapd 且可访问 Snap Store）
+sudo snap install incus
+```
+
+初始化 Incus 并开放 API 监听：
+
+```bash
+sudo incus admin init
+# 按需修改默认存储池/网桥，或使用最小化初始化：
+# sudo incus admin init --minimal
+
+# 推荐监听 8443 端口（仅内网或通过防火墙/反向代理保护）
+sudo incus config set core.https_address :8443
+sudo systemctl restart incus   # snap 安装请改用：sudo snap restart incus
+
+# 确认 API 地址与服务状态
+incus config get core.https_address
+incus list
+```
+
+## 安装 incus-ui
+
+以下命令中的架构与版本号以 `dist/` 实际产物为准（示例为 `0.1.0`、`amd64`/`arm64`）。所有安装包均已内嵌前端资源并提供默认监听端口 `18628`。
+
+### Linux（deb / rpm，内置 systemd 服务）
+
+```bash
+# Debian / Ubuntu（amd64）
+sudo dpkg -i dist/incus-ui_0.1.0_amd64.deb
+
+# RHEL / Rocky / Alma / Fedora（x86_64）
+sudo rpm -Uvh dist/incus-ui-0.1.0-1.x86_64.rpm
+
+# arm64 请替换为 incus-ui_0.1.0_arm64.deb 或 incus-ui-0.1.0-1.aarch64.rpm
+
+# 安装后服务会自动启用并启动，可检查状态
+sudo systemctl status incus-ui
+```
+
+### macOS（dmg）
+
+```bash
+open dist/incus-ui-0.1.0-arm64.dmg   # 打开后拖入 Applications；Intel 请使用 amd64
+```
+
+### Windows（msi）
+
+```powershell
+msiexec /i dist\incus-ui-0.1.0-amd64.msi
+```
+
+### 直接运行二进制
+
+不使用安装包时，可直接运行对应平台的单一可执行文件：
+
+```bash
+./dist/incus-ui-0.1.0-darwin-arm64 --bind 0.0.0.0:18628
+./dist/incus-ui-0.1.0-linux-amd64 --bind 0.0.0.0:18628
+```
+
+安装后访问 `http://<服务器地址>:18628`，首次登录使用默认管理员账号 `admin` / `admin123456`，随后按「后端连接配置（通过 Web）」添加并激活 Incus API 服务。
 
 ## 环境要求
 
@@ -225,7 +313,7 @@ release 构建要求先存在 `web/dist/index.html`，`make build` 与 `make dis
 
 `make` 使用 `cargo-zigbuild` 交叉编译 Linux（deb/rpm）、macOS（dmg）、Windows（msi）产物，需要本机安装 `zig`、`cargo-zigbuild`、`nfpm`、`wixl` 与 `hdiutil`，并已通过 `rustup target add` 添加对应目标。前端资源已嵌入二进制，各安装包只包含单一可执行文件（Linux 安装至 `/usr/bin/incus-ui`，Windows 与 macOS 为独立 exe / 应用二进制）；如调试时需要改用外部目录，可设置 `INCUS_UI_WEB_DIR` 覆盖内嵌资源。
 
-默认管理员账号：`admin`，默认密码：`admin123456`。首次登录后请在右上角用户菜单中修改密码。
+默认管理员账号：`admin`，默认密码：`admin123456`。首次登录后请在右上角用户菜单中打开「修改密码」，填写旧密码并两次输入新密码；管理员在「用户管理」中为其他用户修改密码时同样需要提供旧密码并两次输入新密码，编辑当前登录账号时会提示通过右上角用户菜单修改密码。
 
 浏览器访问 `http://127.0.0.1:18628`，页面默认显示简体中文，可在顶栏切换语言与主题。
 

@@ -82,6 +82,16 @@ pub async fn update_user(
                 "use change-password for your own account".into(),
             ));
         }
+        let old_password = payload.old_password.unwrap_or_default();
+        if old_password.is_empty() {
+            return Err(AppError::BadRequest(
+                "old password is required to change password".into(),
+            ));
+        }
+        let old_valid = password::verify_password(old_password, user.password_hash.clone()).await?;
+        if !old_valid {
+            return Err(AppError::BadRequest("old password is incorrect".into()));
+        }
         password::validate_password(&new_password)?;
         user.password_hash = password::hash_password(new_password).await?;
         password_changed = true;

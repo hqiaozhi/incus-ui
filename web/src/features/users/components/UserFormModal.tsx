@@ -1,8 +1,10 @@
-import { App, Form, Input, Modal, Select, Switch } from 'antd';
+import { App, Alert, Form, Input, Modal, Select, Switch } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAuth } from '@/features/auth/authContext';
 import { describeError } from '@/lib/errors';
+import { ApiError } from '@/lib/http';
 import type { AppUser, UserRole } from '@/shared/types/app';
 
 import { useCreateUser, useUpdateUser } from '../queries';
@@ -16,7 +18,9 @@ interface UserFormModalProps {
 interface UserFormValues {
   username: string;
   displayName?: string;
+  oldPassword?: string;
   password?: string;
+  confirmPassword?: string;
   role: UserRole;
   active: boolean;
 }
@@ -24,9 +28,11 @@ interface UserFormValues {
 export function UserFormModal({ open, editing, onClose }: UserFormModalProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
+  const { user: currentUser } = useAuth();
   const [form] = Form.useForm<UserFormValues>();
   const createMutation = useCreateUser();
   const updateMutation = useUpdateUser();
+  const isSelf = Boolean(editing && currentUser && editing.id === currentUser.id);
 
   useEffect(() => {
     if (!open) {
@@ -36,7 +42,9 @@ export function UserFormModal({ open, editing, onClose }: UserFormModalProps) {
       form.setFieldsValue({
         username: editing.username,
         displayName: editing.display_name,
+        oldPassword: '',
         password: '',
+        confirmPassword: '',
         role: editing.role,
         active: editing.active,
       });
@@ -49,13 +57,21 @@ export function UserFormModal({ open, editing, onClose }: UserFormModalProps) {
     const values = await form.validateFields();
     try {
       if (editing) {
+        const changingPassword = Boolean(
+          values.oldPassword || values.password || values.confirmPassword,
+        );
         await updateMutation.mutateAsync({
           id: editing.id,
           payload: {
             display_name: values.displayName?.trim() ?? '',
             role: values.role,
             active: values.active,
-            ...(values.password ? { password: values.password } : {}),
+            ...(changingPassword
+              ? {
+                  old_password: values.oldPassword ?? '',
+                  password: values.password ?? '',
+                }
+              : {}),
           },
         });
         message.success(t('users.updateSuccess'));
@@ -71,6 +87,18 @@ export function UserFormModal({ open, editing, onClose }: UserFormModalProps) {
       form.resetFields();
       onClose();
     } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status === 400 &&
+        /old password/i.test(error.message)
+      ) {
+        message.error(
+          /required/i.test(error.message)
+            ? t('users.oldPasswordRequired')
+            : t('users.oldPasswordIncorrect'),
+        );
+        return;
+      }
       message.error(describeError(error, t, 'common.operationFailed'));
     }
   };
@@ -114,21 +142,109 @@ export function UserFormModal({ open, editing, onClose }: UserFormModalProps) {
         <Form.Item name="displayName" label={t('users.displayName')}>
           <Input placeholder={t('users.displayNamePlaceholder')} maxLength={64} />
         </Form.Item>
-        <Form.Item
-          name="password"
-          label={t('users.password')}
-          rules={[
-            { required: !editing, message: t('users.passwordRequired') },
-            { min: 8, message: t('users.passwordTooShort') },
-          ]}
-        >
-          <Input.Password
-            placeholder={
-              editing ? t('users.passwordEditPlaceholder') : t('users.passwordPlaceholder')
-            }
-            autoComplete="new-password"
-          />
-        </Form.Item>
+        {editing ? (
+          isSelf ? (
+            <Alert
+              type="info"
+              showIcon
+              message={t('users.selfPasswordHint')}
+              style={{ marginBottom: 16 }}
+            />
+          ) : (
+            <>
+              <Form.Item
+                name="oldPassword"
+                label={t('users.oldPassword')}
+                dependencies={['password', 'confirmPassword']}
+                rules={[
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      const hasNew = getFieldValue('password') || getFieldValue('confirmPassword');
+                      if (hasNew && !value) {
+                        return Promise.reject(new Error(t('users.oldPasswordRequired')));
+                      }
+                      return Promise.resolve();
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password
+                  placeholder={t('users.oldPasswordEditPlaceholder')}
+                  autoComplete="current-password"
+                />
+              </Form.Item>
+              <Form.Item
+                name="password"
+                label={t('users.newPassword')}
+                dependencies={['oldPassword', 'confirmPassword']}
+                rules={[
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      const hasOld = getFieldValue('oldPassword');
+                      const hasConfirm = getFieldValue('confirmPassword');
+                      if (!value) {
+                        if (hasOld || hasConfirm) {
+                          return Promise.reject(new Error(t('users.newPasswordRequired')));
+                        }
+                        return Promise.resolve();
+                      }
+                      if (value.length < 8) {
+                        return Promise.reject(new Error(t('users.passwordTooShort')));
+                      }
+                      return Promise.resolve();
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password
+                  placeholder={t('users.newPasswordEditPlaceholder')}
+                  autoComplete="new-password"
+                />
+              </Form.Item>
+              <Form.Item
+                name="confirmPassword"
+                label={t('users.confirmPassword')}
+                dependencies={['password']}
+                rules={[
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      const newPassword = getFieldValue('password');
+                      if (!newPassword && !value) {
+                        return Promise.resolve();
+                      }
+                      if (!value) {
+                        return Promise.reject(new Error(t('users.confirmPasswordRequired')));
+                      }
+                      if (value !== newPassword) {
+                        return Promise.reject(new Error(t('users.passwordMismatch')));
+                      }
+                      return Promise.resolve();
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password
+                  placeholder={t('users.confirmPasswordPlaceholder')}
+                  autoComplete="new-password"
+                />
+              </Form.Item>
+            </>
+          )
+        ) : (
+          <Form.Item
+            name="password"
+            label={t('users.password')}
+            rules={[
+              { required: true, message: t('users.passwordRequired') },
+              { min: 8, message: t('users.passwordTooShort') },
+            ]}
+          >
+            <Input.Password
+              placeholder={t('users.passwordPlaceholder')}
+              autoComplete="new-password"
+            />
+          </Form.Item>
+        )}
         <Form.Item
           name="role"
           label={t('users.role')}
