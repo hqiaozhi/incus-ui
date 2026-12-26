@@ -74,6 +74,7 @@ dist: web-build
 			"priority: optional" \
 			"maintainer: incus-ui maintainers" \
 			"description: Incus UI web console and mTLS proxy" \
+			"license: GPL-3.0-only" \
 			"contents:" \
 			"  - src: $(CURDIR)/$(DIST)/$(NAME)-$(VERSION)-linux-$$arch" \
 			"    dst: /usr/bin/$(NAME)" \
@@ -81,6 +82,10 @@ dist: web-build
 			"      mode: 0755" \
 			"  - src: $(CURDIR)/packaging/systemd/$(NAME).service" \
 			"    dst: /usr/lib/systemd/system/$(NAME).service" \
+			"    file_info:" \
+			"      mode: 0644" \
+			"  - src: $(CURDIR)/LICENSE" \
+			"    dst: /usr/share/doc/$(NAME)/LICENSE" \
 			"    file_info:" \
 			"      mode: 0644" \
 			"scripts:" \

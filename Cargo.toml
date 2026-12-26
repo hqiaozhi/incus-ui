@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Incus UI backend: authentication, user management and mTLS API proxy"
-license = "LGPL-3.0-only"
+license = "GPL-3.0-only"
 
 [dependencies]
 argon2 = "0.5"

@@ -345,3 +345,15 @@ journalctl -u incus-ui -f
 ```
 
 服务默认以 `root` 运行 `/usr/bin/incus-ui`，默认监听 `0.0.0.0:18628`，数据与运行时证书默认位于 `/root/.local/share/incus-ui/`；如需修改监听地址或数据库路径，可创建 `/etc/default/incus-ui` 写入对应环境变量（例如 `INCUS_UI_BIND=0.0.0.0:18628`、`INCUS_UI_DATABASE=/var/lib/incus-ui/incus-ui.db`），然后重启服务。Incus API 地址与 mTLS 证书统一在登录后的「系统设置 → 证书管理」中添加，并在「系统设置 → 后端配置」中激活。如需以其他用户运行，可在 systemd 覆盖配置中设置 `User`/`Group` 及 `HOME`。
+
+## 开源协议
+
+本项目采用 [GNU General Public License v3.0](LICENSE)（SPDX：`GPL-3.0-only`）授权，完整协议条款见根目录 [LICENSE](LICENSE) 文件。
+
+GPL-3.0 的核心内容：
+
+- 允许用户自由运行、研究、修改和分发本项目及其衍生作品，包括商业使用。
+- 分发本项目或基于本项目修改的衍生作品时，必须以 GPL-3.0 协议开源，并提供完整的对应源代码。
+- 分发时必须保留版权声明与许可证声明，不得附加额外的法律或技术限制。
+- 本软件按“现状”提供，不附带任何明示或默示担保；作者不对使用本软件造成的损失承担责任。
+- 分发安装包或二进制产物时，应同时附带本协议文本；Linux 安装包会将 `LICENSE` 安装到 `/usr/share/doc/incus-ui/LICENSE`。
