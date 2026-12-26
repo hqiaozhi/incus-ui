@@ -1256,3 +1256,10 @@ a {
   justify-content: center;
   padding: 32px;
 }
+
+.pem-label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}

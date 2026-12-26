@@ -19,19 +19,31 @@ export interface SystemInfo {
   session_ttl_secs: number;
 }
 
-export interface BackendSettings {
+export interface BackendProfile {
+  id: string;
   backend_url: string;
-  server_cert_fingerprint: string;
   client_cert_fingerprint: string;
-  cert_source: 'file' | 'stored' | 'none';
-  updated_at: string | null;
+  server_cert_fingerprint: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface UpdateBackendPayload {
+export interface BackendProfileListResponse {
+  profiles: BackendProfile[];
+}
+
+export interface BackendProfilePayload {
   backend_url: string;
   client_cert_pem?: string;
   client_key_pem?: string;
   server_cert_pem?: string;
+}
+
+export interface BackendProfileCertificates {
+  client_cert_pem: string;
+  client_key_pem: string;
+  server_cert_pem: string;
 }
 
 export interface BackendTestResult {

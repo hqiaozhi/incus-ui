@@ -9,7 +9,8 @@ export const queryKeys = {
     info: ['system', 'info'] as const,
   },
   settings: {
-    backend: ['settings', 'backend'] as const,
+    backends: ['settings', 'backends'] as const,
+    backendCertificates: (id: string) => ['settings', 'backends', id, 'certificates'] as const,
     images: ['settings', 'images'] as const,
   },
   server: {

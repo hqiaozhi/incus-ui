@@ -33,12 +33,24 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/system/info", get(system_routes::info))
         .route(
-            "/settings/backend",
-            get(settings_routes::get_backend).put(settings_routes::update_backend),
+            "/settings/backends",
+            get(settings_routes::list_backends).post(settings_routes::create_backend),
         )
         .route(
-            "/settings/backend/test",
+            "/settings/backends/{id}",
+            put(settings_routes::update_backend).delete(settings_routes::delete_backend),
+        )
+        .route(
+            "/settings/backends/{id}/activate",
+            post(settings_routes::activate_backend),
+        )
+        .route(
+            "/settings/backends/{id}/test",
             post(settings_routes::test_backend),
+        )
+        .route(
+            "/settings/backends/{id}/certificates",
+            get(settings_routes::get_backend_certificates),
         )
         .route(
             "/settings/images",

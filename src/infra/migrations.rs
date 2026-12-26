@@ -38,6 +38,18 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 "#####;
 
+/// 版本 3：多个后端 API 服务配置。
+const MIGRATION_0003_BACKEND_PROFILES: &str = r#####"-- 后端 API 服务配置表：证书文件保存在文件系统，表内仅记录元数据与指纹
+CREATE TABLE IF NOT EXISTS backend_profiles (
+    id TEXT PRIMARY KEY,
+    backend_url TEXT NOT NULL,
+    client_cert_fingerprint TEXT NOT NULL,
+    server_cert_fingerprint TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"#####;
+
 /// 以 Rust 代码内嵌的迁移集合执行 SQLite 迁移。
 ///
 /// 迁移 SQL 直接保存在本文件中，校验和与历史 `.sql` 迁移保持一致，
@@ -57,6 +69,13 @@ pub async fn run(pool: &SqlitePool) -> Result<(), MigrateError> {
                 Cow::Borrowed("app settings"),
                 MigrationType::Simple,
                 Cow::Borrowed(MIGRATION_0002_APP_SETTINGS),
+                false,
+            ),
+            Migration::new(
+                3,
+                Cow::Borrowed("backend profiles"),
+                MigrationType::Simple,
+                Cow::Borrowed(MIGRATION_0003_BACKEND_PROFILES),
                 false,
             ),
         ]),
@@ -83,7 +102,7 @@ mod tests {
         run(&pool).await.expect("migrate");
         run(&pool).await.expect("migrate idempotent");
 
-        for table in ["users", "sessions", "app_settings"] {
+        for table in ["users", "sessions", "app_settings", "backend_profiles"] {
             let count: i64 = sqlx::query_scalar(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
             )
@@ -99,6 +118,6 @@ mod tests {
                 .fetch_all(&pool)
                 .await
                 .expect("query migrations");
-        assert_eq!(versions, vec![1, 2]);
+        assert_eq!(versions, vec![1, 2, 3]);
     }
 }

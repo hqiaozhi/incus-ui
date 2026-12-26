@@ -1,27 +1,62 @@
 import { apiRequest } from '@/lib/http';
 import type {
-  BackendSettings,
+  BackendProfile,
+  BackendProfileCertificates,
+  BackendProfileListResponse,
+  BackendProfilePayload,
   BackendTestResult,
   ImageSettings,
-  UpdateBackendPayload,
   UpdateImageSettingsPayload,
 } from '@/shared/types/app';
 
-export async function fetchBackendSettings(): Promise<BackendSettings> {
-  return apiRequest<BackendSettings>('/settings/backend');
+export async function fetchBackendProfiles(): Promise<BackendProfile[]> {
+  const response = await apiRequest<BackendProfileListResponse>('/settings/backends');
+  return response.profiles;
 }
 
-export async function updateBackendSettings(
-  payload: UpdateBackendPayload,
-): Promise<BackendSettings> {
-  return apiRequest<BackendSettings>('/settings/backend', {
+export async function createBackendProfile(
+  payload: BackendProfilePayload,
+): Promise<BackendProfile> {
+  return apiRequest<BackendProfile>('/settings/backends', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function updateBackendProfile(
+  id: string,
+  payload: BackendProfilePayload,
+): Promise<BackendProfile> {
+  return apiRequest<BackendProfile>(`/settings/backends/${encodeURIComponent(id)}`, {
     method: 'PUT',
     body: payload,
   });
 }
 
-export async function testBackendConnection(): Promise<BackendTestResult> {
-  return apiRequest<BackendTestResult>('/settings/backend/test', { method: 'POST' });
+export async function deleteBackendProfile(id: string): Promise<void> {
+  return apiRequest<void>(`/settings/backends/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function activateBackendProfile(id: string): Promise<BackendProfile> {
+  return apiRequest<BackendProfile>(`/settings/backends/${encodeURIComponent(id)}/activate`, {
+    method: 'POST',
+  });
+}
+
+export async function testBackendProfile(id: string): Promise<BackendTestResult> {
+  return apiRequest<BackendTestResult>(`/settings/backends/${encodeURIComponent(id)}/test`, {
+    method: 'POST',
+  });
+}
+
+export async function fetchBackendProfileCertificates(
+  id: string,
+): Promise<BackendProfileCertificates> {
+  return apiRequest<BackendProfileCertificates>(
+    `/settings/backends/${encodeURIComponent(id)}/certificates`,
+  );
 }
 
 export async function fetchImageSettings(): Promise<ImageSettings> {

@@ -1,41 +1,54 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Card, Popconfirm, Table, Tag, Tooltip, type TableProps } from 'antd';
+import { EditOutlined, EyeOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Popconfirm,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  type TableProps,
+} from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
-import { AddCertificateModal } from '@/features/certificates/components/AddCertificateModal';
-import { normalizeFingerprint } from '@/features/certificates/pem';
-import { useCertificates, useDeleteCertificate } from '@/features/certificates/queries';
-import { useSystemInfo } from '@/features/server/queries';
+import { BackendCertificatesModal } from '@/features/settings/components/BackendCertificatesModal';
+import { BackendProfileModal } from '@/features/settings/components/BackendProfileModal';
+import { useBackendProfiles, useDeleteBackendProfile } from '@/features/settings/queries';
 import { describeError } from '@/lib/errors';
-import type { LxdCertificate } from '@/shared/types/certificate';
+import type { BackendProfile } from '@/shared/types/app';
 
 export function CertificatesPage() {
   const { t } = useTranslation();
   const { message } = App.useApp();
-  const certificatesQuery = useCertificates();
-  const systemQuery = useSystemInfo();
-  const deleteMutation = useDeleteCertificate();
-  const [open, setOpen] = useState(false);
-  const activeFingerprint = normalizeFingerprint(systemQuery.data?.client_cert_fingerprint);
+  const profilesQuery = useBackendProfiles();
+  const deleteProfileMutation = useDeleteBackendProfile();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [editingProfile, setEditingProfile] = useState<BackendProfile | null>(null);
+  const [certOpen, setCertOpen] = useState(false);
+  const [certProfile, setCertProfile] = useState<BackendProfile | null>(null);
+  const profiles = profilesQuery.data ?? [];
 
-  const handleDelete = (fingerprint: string) => {
-    deleteMutation.mutate(fingerprint, {
-      onSuccess: () => message.success(t('certificates.deleteSuccess')),
+  const handleDeleteProfile = (id: string) => {
+    deleteProfileMutation.mutate(id, {
+      onSuccess: () => message.success(t('certificates.deleteApiSuccess')),
       onError: (error) => message.error(describeError(error, t, 'common.operationFailed')),
     });
   };
 
-  const columns: TableProps<LxdCertificate>['columns'] = [
+  const profileColumns: TableProps<BackendProfile>['columns'] = [
     {
-      title: t('certificates.name'),
-      dataIndex: 'name',
+      title: t('certificates.apiAddress'),
+      dataIndex: 'backend_url',
+      width: 260,
       render: (value: string, record) => (
         <span className="inline-actions">
-          <span>{value}</span>
-          {normalizeFingerprint(record.fingerprint) === activeFingerprint ? (
+          <span className="mono">{value}</span>
+          {record.active ? (
             <Tag variant="filled" color="blue">
               {t('certificates.active')}
             </Tag>
@@ -44,27 +57,8 @@ export function CertificatesPage() {
       ),
     },
     {
-      title: t('certificates.type'),
-      dataIndex: 'type',
-      width: 100,
-      render: (value: string) => <Tag variant="filled">{value}</Tag>,
-    },
-    {
-      title: t('certificates.restricted'),
-      dataIndex: 'restricted',
-      width: 120,
-      render: (value: boolean, record) => (
-        <div className="address-list">
-          <span>{value ? t('common.yes') : t('common.no')}</span>
-          {value && record.projects?.length ? (
-            <span className="mono">{record.projects.join(', ')}</span>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      title: t('certificates.fingerprint'),
-      dataIndex: 'fingerprint',
+      title: t('certificates.clientCert'),
+      dataIndex: 'client_cert_fingerprint',
       render: (value: string) => (
         <Tooltip title={value}>
           <span className="fingerprint">{value}</span>
@@ -72,40 +66,70 @@ export function CertificatesPage() {
       ),
     },
     {
-      title: t('common.description'),
-      dataIndex: 'description',
-      render: (value?: string) => value || '—',
+      title: t('certificates.clientKey'),
+      key: 'client_key',
+      width: 110,
+      render: () => <Tag variant="filled">{t('certificates.configured')}</Tag>,
+    },
+    {
+      title: t('certificates.serverCert'),
+      dataIndex: 'server_cert_fingerprint',
+      render: (value: string) => (
+        <Tooltip title={value}>
+          <span className="fingerprint">{value}</span>
+        </Tooltip>
+      ),
     },
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 100,
-      render: (_, record) => {
-        const isActive = normalizeFingerprint(record.fingerprint) === activeFingerprint;
-        if (isActive) {
-          return (
-            <Tooltip title={t('certificates.activeHint')}>
+      width: 250,
+      render: (_, record) => (
+        <Space size={0}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => {
+              setCertProfile(record);
+              setCertOpen(true);
+            }}
+          >
+            {t('certificates.viewCertificates')}
+          </Button>
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => {
+              setEditingProfile(record);
+              setProfileOpen(true);
+            }}
+          >
+            {t('common.edit')}
+          </Button>
+          {record.active ? (
+            <Tooltip title={t('certificates.activeProfileHint')}>
               <Button size="small" danger type="link" disabled>
-                {t('certificates.delete')}
+                {t('common.delete')}
               </Button>
             </Tooltip>
-          );
-        }
-        return (
-          <Popconfirm
-            title={t('certificates.deleteConfirmTitle')}
-            description={t('certificates.deleteConfirmDesc', { name: record.name })}
-            okText={t('common.delete')}
-            cancelText={t('common.cancel')}
-            okButtonProps={{ danger: true }}
-            onConfirm={() => handleDelete(record.fingerprint)}
-          >
-            <Button size="small" danger type="link">
-              {t('certificates.delete')}
-            </Button>
-          </Popconfirm>
-        );
-      },
+          ) : (
+            <Popconfirm
+              title={t('certificates.deleteApiConfirmTitle')}
+              description={t('certificates.deleteApiConfirmDesc', { url: record.backend_url })}
+              okText={t('common.delete')}
+              cancelText={t('common.cancel')}
+              okButtonProps={{ danger: true }}
+              onConfirm={() => handleDeleteProfile(record.id)}
+            >
+              <Button size="small" danger type="link">
+                {t('common.delete')}
+              </Button>
+            </Popconfirm>
+          )}
+        </Space>
+      ),
     },
   ];
 
@@ -116,35 +140,52 @@ export function CertificatesPage() {
         subtitle={t('certificates.subtitle')}
         extra={
           <>
-            <Button icon={<ReloadOutlined />} onClick={() => void certificatesQuery.refetch()}>
+            <Button icon={<ReloadOutlined />} onClick={() => void profilesQuery.refetch()}>
               {t('common.refresh')}
             </Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>
-              {t('certificates.add')}
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                setEditingProfile(null);
+                setProfileOpen(true);
+              }}
+            >
+              {t('certificates.addApiService')}
             </Button>
           </>
         }
       />
       <div className="detail-stack">
-        <Alert type="warning" showIcon message={t('certificates.warning')} />
-        <Card className="apple-card table-card">
+        <Alert type="info" showIcon message={t('certificates.apiProfilesHint')} />
+        <Card className="apple-card table-card" title={t('certificates.apiProfilesTitle')}>
           <QueryBoundary
-            isLoading={certificatesQuery.isLoading}
-            isError={certificatesQuery.isError}
-            error={certificatesQuery.error}
-            onRetry={() => void certificatesQuery.refetch()}
+            isLoading={profilesQuery.isLoading}
+            isError={profilesQuery.isError}
+            error={profilesQuery.error}
+            onRetry={() => void profilesQuery.refetch()}
           >
-            <Table<LxdCertificate>
-              rowKey="fingerprint"
-              dataSource={certificatesQuery.data ?? []}
-              columns={columns}
+            <Table<BackendProfile>
+              rowKey="id"
+              dataSource={profiles}
+              columns={profileColumns}
               pagination={false}
-              locale={{ emptyText: t('certificates.empty') }}
+              scroll={{ x: 1120 }}
+              locale={{ emptyText: t('certificates.apiEmpty') }}
             />
           </QueryBoundary>
         </Card>
       </div>
-      <AddCertificateModal open={open} onClose={() => setOpen(false)} />
+      <BackendProfileModal
+        open={profileOpen}
+        profile={editingProfile}
+        onClose={() => setProfileOpen(false)}
+      />
+      <BackendCertificatesModal
+        open={certOpen}
+        profile={certProfile}
+        onClose={() => setCertOpen(false)}
+      />
     </>
   );
 }

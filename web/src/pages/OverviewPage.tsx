@@ -9,7 +9,7 @@ import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useInstances } from '@/features/instances/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { useResources, useServerInfo } from '@/features/server/queries';
-import { useBackendSettings } from '@/features/settings/queries';
+import { useBackendProfiles } from '@/features/settings/queries';
 import { formatBytes } from '@/lib/format';
 
 import { OverviewStatCards } from './overview/OverviewStatCards';
@@ -24,12 +24,12 @@ export function OverviewPage() {
   const serverQuery = useServerInfo();
   const resourcesQuery = useResources();
   const overviewFailed = instancesQuery.isError || serverQuery.isError || resourcesQuery.isError;
-  const backendSettingsQuery = useBackendSettings({ enabled: overviewFailed });
+  const backendProfilesQuery = useBackendProfiles({ enabled: overviewFailed });
   const backendMissing =
     overviewFailed &&
-    backendSettingsQuery.data !== undefined &&
-    (backendSettingsQuery.data.cert_source === 'none' ||
-      backendSettingsQuery.data.backend_url.trim() === '');
+    backendProfilesQuery.data !== undefined &&
+    (backendProfilesQuery.data.length === 0 ||
+      !backendProfilesQuery.data.some((profile) => profile.active));
   const server = serverQuery.data;
   const resources = resourcesQuery.data;
   const cpuSocket = resources?.cpu.sockets?.[0];
@@ -79,7 +79,7 @@ export function OverviewPage() {
       ]
     : [];
 
-  if (overviewFailed && backendSettingsQuery.isLoading) {
+  if (overviewFailed && backendProfilesQuery.isLoading) {
     return (
       <>
         <PageHeader title={t('overview.title')} subtitle={t('overview.subtitle')} />

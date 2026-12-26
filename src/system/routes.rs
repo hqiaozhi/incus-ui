@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::auth::AuthUser;
 use crate::errors::AppResult;
 use crate::infra::state::AppState;
-use crate::settings::{backend_url_key, repo as settings_repo};
+use crate::settings;
 
 /// 返回前端展示用的运行信息（不包含任何密钥或证书路径）。
 pub async fn info(State(state): State<AppState>, _auth: AuthUser) -> AppResult<Json<Value>> {
@@ -17,9 +17,7 @@ pub async fn info(State(state): State<AppState>, _auth: AuthUser) -> AppResult<J
             client.client_cert_fingerprint().to_string(),
         ),
         None => (
-            settings_repo::get(&state.db, backend_url_key())
-                .await?
-                .unwrap_or_default(),
+            settings::active_backend_url(&state.db).await?,
             String::new(),
             String::new(),
         ),

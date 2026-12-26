@@ -1,5 +1,7 @@
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use chrono::Utc;
 use sqlx::SqlitePool;
 
 use crate::config::AppConfig;
@@ -10,55 +12,102 @@ pub mod model;
 pub mod repo;
 pub mod routes;
 
-const KEY_BACKEND_URL: &str = "backend_url";
-const KEY_CERTS_CONFIGURED: &str = "certs_configured";
+use repo::BackendProfileRow;
+
+const LEGACY_KEY_BACKEND_URL: &str = "backend_url";
+const KEY_ACTIVE_BACKEND_ID: &str = "active_backend_id";
 const KEY_IMAGE_MAX_CONCURRENT_DOWNLOADS: &str = "image_max_concurrent_downloads";
 
 pub const DEFAULT_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 3;
 pub const MIN_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 1;
 pub const MAX_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 10;
 
-/// 运行时证书目录，与通过环境变量配置的默认证书路径隔离。
-pub fn runtime_cert_dir(config: &AppConfig) -> PathBuf {
-    let base = config
+fn data_base_dir(config: &AppConfig) -> PathBuf {
+    config
         .database_path
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
         .map(Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("certs").join("runtime")
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// 启动时从数据库与运行时证书目录恢复 Web 中保存的后端连接配置；未配置时返回 None。
+/// 旧版单后端配置的运行时证书目录，仅用于启动时迁移历史数据。
+fn legacy_runtime_cert_dir(config: &AppConfig) -> PathBuf {
+    data_base_dir(config).join("certs").join("runtime")
+}
+
+/// 每个 API 服务独立的证书目录。
+pub fn profile_cert_dir(config: &AppConfig, id: &str) -> PathBuf {
+    data_base_dir(config)
+        .join("certs")
+        .join("profiles")
+        .join(id)
+}
+
+pub fn active_backend_id_key() -> &'static str {
+    KEY_ACTIVE_BACKEND_ID
+}
+
+pub fn image_max_concurrent_downloads_key() -> &'static str {
+    KEY_IMAGE_MAX_CONCURRENT_DOWNLOADS
+}
+
+/// 生成 API 服务配置 ID。
+pub fn generate_profile_id() -> String {
+    use rand::RngCore;
+    let mut bytes = [0u8; 16];
+    rand::thread_rng().fill_bytes(&mut bytes);
+    hex::encode(bytes)
+}
+
+pub async fn active_backend_id(pool: &SqlitePool) -> AppResult<Option<String>> {
+    Ok(repo::get(pool, active_backend_id_key())
+        .await?
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty()))
+}
+
+/// 当前激活 API 服务的地址；未激活时返回空字符串。
+pub async fn active_backend_url(pool: &SqlitePool) -> AppResult<String> {
+    let Some(id) = active_backend_id(pool).await? else {
+        return Ok(String::new());
+    };
+    Ok(repo::get_profile(pool, &id)
+        .await?
+        .map(|row| row.backend_url)
+        .unwrap_or_default())
+}
+
 pub async fn load_persisted_client(
     pool: &SqlitePool,
     config: &AppConfig,
 ) -> AppResult<Option<IncusClient>> {
-    let Some(backend_url) = repo::get(pool, backend_url_key())
-        .await?
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-    else {
+    migrate_legacy_backend(pool, config).await?;
+
+    let Some(id) = active_backend_id(pool).await? else {
         return Ok(None);
     };
-
-    let dir = runtime_cert_dir(config);
-    let client_cert = std::fs::read_to_string(dir.join("incus-client.crt"));
-    let client_key = std::fs::read_to_string(dir.join("incus-client.key"));
-    let server_cert = std::fs::read_to_string(dir.join("incus-server.crt"));
-    let (Ok(client_cert), Ok(client_key), Ok(server_cert)) = (client_cert, client_key, server_cert)
-    else {
-        tracing::warn!(
-            dir = %dir.display(),
-            "saved incus backend certificates are incomplete; starting without backend connection"
-        );
+    let Some(row) = repo::get_profile(pool, &id).await? else {
+        tracing::warn!(profile_id = %id, "active backend profile is missing");
         return Ok(None);
     };
+    let (client_cert, client_key, server_cert) = match read_profile_certs(config, &id) {
+        Ok(values) => values,
+        Err(err) => {
+            tracing::warn!(
+                backend = %row.backend_url,
+                error = %err,
+                "saved incus backend certificates are incomplete; starting without backend connection"
+            );
+            return Ok(None);
+        }
+    };
 
-    match IncusClient::from_pem(&backend_url, &client_cert, &client_key, &server_cert) {
+    match IncusClient::from_pem(&row.backend_url, &client_cert, &client_key, &server_cert) {
         Ok(client) => Ok(Some(client)),
         Err(err) => {
             tracing::warn!(
+                backend = %row.backend_url,
                 error = %err,
                 "saved incus backend configuration is invalid; starting without backend connection"
             );
@@ -67,16 +116,63 @@ pub async fn load_persisted_client(
     }
 }
 
-pub fn backend_url_key() -> &'static str {
-    KEY_BACKEND_URL
-}
+/// 将旧版单后端配置（app_settings.backend_url + certs/runtime）迁移为第一个 API 服务配置。
+async fn migrate_legacy_backend(pool: &SqlitePool, config: &AppConfig) -> AppResult<()> {
+    if repo::count_profiles(pool).await? > 0 {
+        return Ok(());
+    }
+    let Some(backend_url) = repo::get(pool, LEGACY_KEY_BACKEND_URL)
+        .await?
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    else {
+        return Ok(());
+    };
 
-pub fn certs_configured_key() -> &'static str {
-    KEY_CERTS_CONFIGURED
-}
+    let dir = legacy_runtime_cert_dir(config);
+    let client_cert = std::fs::read_to_string(dir.join("incus-client.crt"));
+    let client_key = std::fs::read_to_string(dir.join("incus-client.key"));
+    let server_cert = std::fs::read_to_string(dir.join("incus-server.crt"));
+    let (Ok(client_cert), Ok(client_key), Ok(server_cert)) = (client_cert, client_key, server_cert)
+    else {
+        tracing::warn!(
+            dir = %dir.display(),
+            "legacy backend certificates are incomplete; skipping migration"
+        );
+        return Ok(());
+    };
+    let client = match IncusClient::from_pem(&backend_url, &client_cert, &client_key, &server_cert)
+    {
+        Ok(client) => client,
+        Err(err) => {
+            tracing::warn!(error = %err, "legacy backend configuration is invalid; skipping migration");
+            return Ok(());
+        }
+    };
 
-pub fn image_max_concurrent_downloads_key() -> &'static str {
-    KEY_IMAGE_MAX_CONCURRENT_DOWNLOADS
+    let id = generate_profile_id();
+    let profile_dir = profile_cert_dir(config, &id);
+    if let Err(err) = write_profile_certs(&profile_dir, &client_cert, &client_key, &server_cert) {
+        tracing::warn!(error = %err, dir = %profile_dir.display(), "failed to save migrated backend certificates");
+        return Ok(());
+    }
+    let now = Utc::now().to_rfc3339();
+    let row = BackendProfileRow {
+        id: id.clone(),
+        backend_url: backend_url.clone(),
+        client_cert_fingerprint: client.client_cert_fingerprint().to_string(),
+        server_cert_fingerprint: client.server_cert_fingerprint().to_string(),
+        created_at: now.clone(),
+        updated_at: now,
+    };
+    if let Err(err) = repo::insert_profile(pool, &row).await {
+        let _ = remove_profile_certs(config, &id);
+        tracing::warn!(error = %err, "failed to persist migrated backend profile");
+        return Ok(());
+    }
+    repo::upsert(pool, active_backend_id_key(), &id).await?;
+    tracing::info!(backend = %backend_url, profile_id = %id, "migrated legacy backend configuration");
+    Ok(())
 }
 
 /// 读取镜像并发下载上限，未配置或值非法时回退到默认值。
@@ -120,8 +216,8 @@ pub fn validate_backend_url(raw: &str) -> AppResult<String> {
     Ok(trimmed.trim_end_matches('/').to_string())
 }
 
-/// 写入运行时证书文件（仅属主可读写）。
-pub fn write_runtime_certs(
+/// 写入某个 API 服务的三份证书文件（目录 0700、文件 0600）。
+pub fn write_profile_certs(
     dir: &Path,
     client_cert: &str,
     client_key: &str,
@@ -133,10 +229,41 @@ pub fn write_runtime_certs(
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
     }
-    write_secret_file(&dir.join("incus-client.crt"), client_cert)?;
-    write_secret_file(&dir.join("incus-client.key"), client_key)?;
-    write_secret_file(&dir.join("incus-server.crt"), server_cert)?;
+    write_secret_file(&dir.join("client.crt"), client_cert)?;
+    write_secret_file(&dir.join("client.key"), client_key)?;
+    write_secret_file(&dir.join("server.crt"), server_cert)?;
     Ok(())
+}
+
+/// 读取某个 API 服务的三份证书文件；缺失或为空时返回明确提示。
+pub fn read_profile_certs(config: &AppConfig, id: &str) -> AppResult<(String, String, String)> {
+    let dir = profile_cert_dir(config, id);
+    let read = |name: &str| std::fs::read_to_string(dir.join(name));
+    let (Ok(client_cert), Ok(client_key), Ok(server_cert)) =
+        (read("client.crt"), read("client.key"), read("server.crt"))
+    else {
+        return Err(AppError::BadRequest(format!(
+            "stored certificates for backend {id} are incomplete; edit the API service and upload the certificates again"
+        )));
+    };
+    if client_cert.trim().is_empty()
+        || client_key.trim().is_empty()
+        || server_cert.trim().is_empty()
+    {
+        return Err(AppError::BadRequest(format!(
+            "stored certificates for backend {id} are empty; edit the API service and upload the certificates again"
+        )));
+    }
+    Ok((client_cert, client_key, server_cert))
+}
+
+/// 删除某个 API 服务的证书目录，目录不存在时视为成功。
+pub fn remove_profile_certs(config: &AppConfig, id: &str) -> AppResult<()> {
+    match std::fs::remove_dir_all(profile_cert_dir(config, id)) {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(err.into()),
+    }
 }
 
 fn write_secret_file(path: &Path, content: &str) -> AppResult<()> {

@@ -1,39 +1,83 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
-import type { UpdateBackendPayload, UpdateImageSettingsPayload } from '@/shared/types/app';
+import type { BackendProfilePayload, UpdateImageSettingsPayload } from '@/shared/types/app';
 
 import {
-  fetchBackendSettings,
+  activateBackendProfile,
+  createBackendProfile,
+  deleteBackendProfile,
+  fetchBackendProfileCertificates,
+  fetchBackendProfiles,
   fetchImageSettings,
-  testBackendConnection,
-  updateBackendSettings,
+  testBackendProfile,
+  updateBackendProfile,
   updateImageSettings,
 } from './api';
 
-export function useBackendSettings(options?: { enabled?: boolean }) {
+function invalidateBackendQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({ queryKey: ['settings'] });
+  void queryClient.invalidateQueries({ queryKey: ['system'] });
+  void queryClient.invalidateQueries({ queryKey: ['incus'] });
+}
+
+export function useBackendProfiles(options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: queryKeys.settings.backend,
-    queryFn: fetchBackendSettings,
+    queryKey: queryKeys.settings.backends,
+    queryFn: fetchBackendProfiles,
     enabled: options?.enabled ?? true,
   });
 }
 
-export function useUpdateBackendSettings() {
+export function useCreateBackendProfile() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: UpdateBackendPayload) => updateBackendSettings(payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['settings'] });
-      void queryClient.invalidateQueries({ queryKey: ['system'] });
-      void queryClient.invalidateQueries({ queryKey: ['incus'] });
+    mutationFn: (payload: BackendProfilePayload) => createBackendProfile(payload),
+    onSuccess: () => invalidateBackendQueries(queryClient),
+  });
+}
+
+export function useUpdateBackendProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: BackendProfilePayload }) =>
+      updateBackendProfile(id, payload),
+    onSuccess: (_data, variables) => {
+      invalidateBackendQueries(queryClient);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.settings.backendCertificates(variables.id),
+      });
     },
   });
 }
 
-export function useTestBackendConnection() {
+export function useDeleteBackendProfile() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: testBackendConnection,
+    mutationFn: (id: string) => deleteBackendProfile(id),
+    onSuccess: () => invalidateBackendQueries(queryClient),
+  });
+}
+
+export function useActivateBackendProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => activateBackendProfile(id),
+    onSuccess: () => invalidateBackendQueries(queryClient),
+  });
+}
+
+export function useTestBackendProfile() {
+  return useMutation({
+    mutationFn: (id: string) => testBackendProfile(id),
+  });
+}
+
+export function useBackendProfileCertificates(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.settings.backendCertificates(id ?? ''),
+    queryFn: () => fetchBackendProfileCertificates(id ?? ''),
+    enabled: enabled && Boolean(id),
   });
 }
 

@@ -48,7 +48,7 @@
 - 镜像管理：本地镜像浏览/别名管理/手动拉取、本地镜像编辑（描述/公开/自动更新）、导出 `tar.gz`、别名重命名、本地镜像导入（单文件或 metadata + rootfs 分离文件，支持别名、公共开关与上传进度）、ISO 上传与 ISO 卷管理、远程镜像仓库管理（内置 `images.linuxcontainers.org`，管理员可增删自定义 simplestreams 仓库）、远程镜像搜索（按架构/类型过滤）与一键下载
 - 告警中心（确认与删除）、操作记录（运行中/成功/失败与取消）
 - 集群管理：集群节点与集群分组（单机模式展示服务器信息与未启用提示）；支持编辑成员（描述/故障域/角色）、成员疏散与恢复、分组编辑
-- 系统设置：后端配置（管理员在线修改后端地址与 mTLS 证书并测试连接）、证书管理（管理员查看/添加/删除后端信任证书，当前控制台所用证书禁止删除）、系统信息（含服务器配置编辑）、用户管理（仅管理员）
+- 系统设置：证书管理（管理员维护多个 API 服务地址及其客户端证书、客户端私钥、服务端证书）、后端配置（管理员查看已添加的 API 服务列表并激活/测试 mTLS 通信）、系统信息（含服务器配置编辑）、用户管理（仅管理员）
 - 默认简体中文，菜单统一四字，可切换 English；支持浅色/深色主题
 - 登录认证（一次性图形验证码，`GET /api/auth/captcha`）、修改密码、管理员维护用户账户（用户名首字彩色头像）
 - 后端证书固定（SHA-256 指纹校验）与客户端证书双向 TLS
@@ -94,13 +94,15 @@ docs/screenshots/        README 界面预览截图
 
 后端连接相关的配置全部在 Web 界面完成，包括 Incus API 地址、客户端证书、客户端私钥与服务端证书，不通过环境变量或本地证书文件初始化。首次启动时服务无需任何后端证书即可正常启动，仅记录警告并处于「未配置」状态。
 
-管理员首次登录后进入「系统设置 → 后端配置」：
+管理员首次登录后按以下步骤配置：
 
-1. 填写 Incus API 地址（例如 `https://10.168.10.230:8443`）。
-2. 粘贴客户端证书、客户端私钥、服务端证书三段 PEM 内容（尚未配置时三项均为必填）。
-3. 点击保存，后端会校验 URL 与证书有效性并立即热切换代理连接；可点击「测试连接」检查与后端的连通性。
+1. 进入「系统设置 → 证书管理」，在「API 服务与证书」中点击「添加 API 服务」。
+2. 填写 Incus API 地址（例如 `https://10.168.10.230:8443`），并粘贴客户端证书、客户端私钥、服务端证书三段 PEM 内容，保存后会校验 URL 与证书有效性并生成证书指纹。
+3. 进入「系统设置 → 后端配置」，页面以列表形式展示已添加的 API 服务地址与证书指纹；点击「激活」即可热切换代理连接，点击「测试」会使用对应客户端证书与服务端证书请求 `/1.0`，检查 mTLS 握手、服务端证书校验以及客户端证书是否已被 Incus 信任（响应 `auth` 必须为 `trusted`）。第一个添加的 API 服务会自动激活，当前激活的服务不能删除，需先激活其他服务。
 
-配置会持久化到 SQLite `app_settings` 表，证书写入数据库同级的 `certs/runtime/` 目录（目录 0700、文件 0600，默认位于 `~/.local/share/incus-ui/certs/runtime/`）；服务重启后自动从数据库与运行时目录恢复连接。后续仅修改 API 地址时可留空证书字段沿用现有证书，证书轮换时在页面粘贴新证书保存即可。未配置状态下，前端页面会有提示，代理请求返回 503 并说明需先完成 Web 配置。非管理员无法访问该页面及接口。
+「证书管理」页面支持对 API 服务进行新增、编辑（可只改地址或留空证书字段保持原证书，也可粘贴新 PEM 轮换证书）、查看已保存的三段 PEM 以及删除。客户端证书加入 Incus 服务端信任列表需在 Incus 主机通过 `incus config trust add-certificate` 完成，不在 incus-ui 中管理。
+
+API 服务元数据保存在 SQLite `backend_profiles` 表，当前激活的 API 服务 ID 保存在 `app_settings.active_backend_id`；每个服务的三份证书写入数据库同级的 `certs/profiles/<id>/` 目录（目录 0700、文件 0600，默认位于 `~/.local/share/incus-ui/certs/profiles/`）。服务重启后自动恢复当前激活连接。旧版单后端配置（`app_settings.backend_url` + `certs/runtime/`）会在启动时自动迁移为第一个 API 服务并设为激活。未配置或未激活状态下，前端页面会有提示，代理请求返回 503 并说明需先完成 Web 配置。非管理员无法访问相关页面及接口。
 
 ### mTLS 证书生成与获取
 
@@ -131,7 +133,7 @@ openssl s_client -connect 10.168.10.230:8443 </dev/null 2>/dev/null \
   | openssl x509 -outform PEM > server.crt
 ```
 
-获取后可在本机核对证书指纹，与 Web 后端配置保存后显示的「服务端证书指纹」比对：
+获取后可在本机核对证书指纹，与 Web「证书管理」或「后端配置」列表中显示的「服务端证书指纹」比对：
 
 ```bash
 openssl x509 -in server.crt -noout -fingerprint -sha256
@@ -153,11 +155,11 @@ chmod 600 /root/incus-client/client.key
 incus config trust add-certificate /root/incus-client/client.crt --name incus-ui
 ```
 
-也可以登录 Web 后在「系统设置 → 证书管理」页面添加 `client.crt` 的 PEM 内容，将其加入 Incus 信任列表。
+也可以把 `client.crt` 复制到 Incus 主机后，在 Incus 主机或已有受信任的 Incus 客户端上执行 `incus config trust add-certificate` 将其加入 Incus 信任列表。
 
 **在 Web 中配置**
 
-在「系统设置 → 后端配置」页面分别粘贴以下命令输出的完整 PEM 内容并保存：
+1. 在「系统设置 → 证书管理」点击「添加 API 服务」，分别粘贴以下命令输出的完整 PEM 内容并保存：
 
 ```bash
 cat /root/incus-client/client.crt   # 客户端证书 (PEM)
@@ -165,7 +167,9 @@ cat /root/incus-client/client.key   # 客户端私钥 (PEM)
 cat /var/lib/incus/server.crt       # 服务端证书 (PEM)
 ```
 
-保存后证书会复制到 incus-ui 数据目录的 `certs/runtime/` 并持久化，后续服务重启无需再次读取这些源文件；更换或轮换证书后重新粘贴保存即可立即生效。
+2. 在「系统设置 → 后端配置」的 API 服务列表中找到刚添加的服务，点击「激活」并测试 mTLS 通信。
+
+保存后证书会复制到 incus-ui 数据目录的 `certs/profiles/<id>/` 并持久化，后续服务重启无需再次读取这些源文件；更换或轮换证书时，在「证书管理」编辑对应 API 服务并粘贴新 PEM 保存即可立即生效。
 
 ## 配置
 
@@ -252,4 +256,4 @@ systemctl stop incus-ui
 journalctl -u incus-ui -f
 ```
 
-服务默认以 `root` 运行 `/usr/bin/incus-ui`，默认监听 `0.0.0.0:18628`，数据与运行时证书默认位于 `/root/.local/share/incus-ui/`；如需修改监听地址或数据库路径，可创建 `/etc/default/incus-ui` 写入对应环境变量（例如 `INCUS_UI_BIND=0.0.0.0:18628`、`INCUS_UI_DATABASE=/var/lib/incus-ui/incus-ui.db`），然后重启服务。Incus API 地址与 mTLS 证书统一在登录后的「系统设置 → 后端配置」页面配置。如需以其他用户运行，可在 systemd 覆盖配置中设置 `User`/`Group` 及 `HOME`。
+服务默认以 `root` 运行 `/usr/bin/incus-ui`，默认监听 `0.0.0.0:18628`，数据与运行时证书默认位于 `/root/.local/share/incus-ui/`；如需修改监听地址或数据库路径，可创建 `/etc/default/incus-ui` 写入对应环境变量（例如 `INCUS_UI_BIND=0.0.0.0:18628`、`INCUS_UI_DATABASE=/var/lib/incus-ui/incus-ui.db`），然后重启服务。Incus API 地址与 mTLS 证书统一在登录后的「系统设置 → 证书管理」中添加，并在「系统设置 → 后端配置」中激活。如需以其他用户运行，可在 systemd 覆盖配置中设置 `User`/`Group` 及 `HOME`。
