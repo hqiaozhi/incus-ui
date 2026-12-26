@@ -1,9 +1,10 @@
-import { LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import { Avatar, Button, Dropdown, type MenuProps } from 'antd';
+import { LockOutlined, LogoutOutlined } from '@ant-design/icons';
+import { Button, Dropdown, type MenuProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/features/auth/authContext';
 import { ChangePasswordModal } from '@/features/auth/components/ChangePasswordModal';
 
@@ -51,11 +52,7 @@ export function UserMenu() {
     <>
       <Dropdown menu={{ items, onClick: handleClick }} trigger={['click']}>
         <Button type="text" className="user-menu-button">
-          <Avatar
-            size={28}
-            icon={<UserOutlined />}
-            style={{ background: 'linear-gradient(135deg, #007AFF, #5856D6)' }}
-          />
+          <UserAvatar name={user.username} size={28} />
           <span className="user-menu-name">{displayName}</span>
         </Button>
       </Dropdown>

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/features/auth/authContext';
 import { UserFormModal } from '@/features/users/components/UserFormModal';
 import { useDeleteUser, useUsers } from '@/features/users/queries';
@@ -44,7 +45,16 @@ export function UsersPage() {
   };
 
   const columns: TableProps<AppUser>['columns'] = [
-    { title: t('users.username'), dataIndex: 'username' },
+    {
+      title: t('users.username'),
+      dataIndex: 'username',
+      render: (username: string) => (
+        <span className="user-cell">
+          <UserAvatar name={username} size={26} />
+          <span>{username}</span>
+        </span>
+      ),
+    },
     {
       title: t('users.displayName'),
       dataIndex: 'display_name',
