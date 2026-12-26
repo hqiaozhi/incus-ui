@@ -79,15 +79,13 @@ dist: web-build
 			"    dst: /usr/bin/$(NAME)" \
 			"    file_info:" \
 			"      mode: 0755" \
-			"  - src: $(CURDIR)/$(WEB_DIR)/dist" \
-			"    dst: /usr/share/incus-ui/web" \
 			> "$$cfg"; \
 		nfpm package --config "$$cfg" --packager deb --target "$(DIST)/$(NAME)_$(VERSION)_$$arch.deb"; \
 		nfpm package --config "$$cfg" --packager rpm --target "$(DIST)/$(NAME)-$(VERSION)-$(RELEASE).$$rpm_arch.rpm"; \
 	done
 	@set -euo pipefail; \
 	work="$(DIST)/.packaging"; mkdir -p "$$work"; \
-	wxs="$$work/$(NAME).wxs"; refs="$$work/refs.xml"; : > "$$refs"; \
+	wxs="$$work/$(NAME).wxs"; \
 	exe="$(DIST)/$(NAME)-$(VERSION)-windows-amd64.exe"; \
 	printf '%s\n' \
 		'<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">' \
@@ -100,42 +98,23 @@ dist: web-build
 		'          <Component Id="MainExe" Guid="79fd7daf-2641-456d-849f-de717f2ff0db">' \
 		"            <File Id=\"IncusUiExe\" Name=\"$(NAME).exe\" Source=\"$$exe\" KeyPath=\"yes\"/>" \
 		'          </Component>' \
-		'          <Directory Id="WEBDIR" Name="web">' \
-		'            <Directory Id="WEBDISTDIR" Name="dist">' \
-		'              <Component Id="WebIndex" Guid="5532461c-c1e7-4bbc-85d8-d5430ff65f56">' \
-		"                <File Id=\"WebIndexFile\" Name=\"index.html\" Source=\"$(WEB_DIR)/dist/index.html\" KeyPath=\"yes\"/>" \
-		'              </Component>' \
-		'              <Directory Id="ASSETSDIR" Name="assets">' \
-		> "$$wxs"; \
-	i=0; \
-	for file in $(WEB_DIR)/dist/assets/*; do \
-		i=$$((i + 1)); \
-		name=$$(basename "$$file"); \
-		printf '                <Component Id="Asset%s" Guid="*"><File Id="AssetFile%s" Name="%s" Source="%s" KeyPath="yes"/></Component>\n' "$$i" "$$i" "$$name" "$$file" >> "$$wxs"; \
-		printf '      <ComponentRef Id="Asset%s"/>\n' "$$i" >> "$$refs"; \
-	done; \
-	printf '%s\n' \
-		'              </Directory>' \
-		'            </Directory>' \
-		'          </Directory>' \
 		'        </Directory>' \
 		'      </Directory>' \
 		'    </Directory>' \
 		'    <Feature Id="Main" Title="Incus UI" Level="1">' \
 		'      <ComponentRef Id="MainExe"/>' \
-		'      <ComponentRef Id="WebIndex"/>' \
-		>> "$$wxs"; \
-	cat "$$refs" >> "$$wxs"; \
-	printf '%s\n' '    </Feature>' '  </Product>' '</Wix>' >> "$$wxs"; \
+		'    </Feature>' \
+		'  </Product>' \
+		'</Wix>' \
+		> "$$wxs"; \
 	wixl -o "$(DIST)/$(NAME)-$(VERSION)-amd64.msi" "$$wxs"
 	@set -euo pipefail; \
 	work="$(DIST)/.packaging"; mkdir -p "$$work"; \
 	for arch in amd64 arm64; do \
 		stage="$$work/dmg-$$arch"; \
-		mkdir -p "$$stage/web"; \
+		mkdir -p "$$stage"; \
 		cp "$(DIST)/$(NAME)-$(VERSION)-darwin-$$arch" "$$stage/$(NAME)"; \
 		chmod 0755 "$$stage/$(NAME)"; \
-		cp -R "$(WEB_DIR)/dist" "$$stage/web/dist"; \
 		ln -s /Applications "$$stage/Applications"; \
 		hdiutil create -volname "Incus UI" -srcfolder "$$stage" -ov -format UDZO "$(DIST)/$(NAME)-$(VERSION)-$$arch.dmg" > /dev/null; \
 	done; \

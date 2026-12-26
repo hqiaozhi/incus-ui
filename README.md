@@ -1,6 +1,6 @@
 # incus-ui
 
-基于 Vite + React + TypeScript + Ant Design 的 Incus Web 控制台（Apple 风格），配套单 crate Rust 后端服务：通过 mTLS 代理 Incus REST API，使用 SQLite 管理用户账户与登录会话。
+基于 Vite + React + TypeScript + Ant Design 的 Incus Web 控制台（Apple 风格），配套单 crate Rust 后端服务：通过 mTLS 代理 Incus REST API，使用 SQLite 管理用户账户与登录会话。前端构建产物在编译时嵌入二进制，发布与安装包均为单一可执行文件，启动后即可直接访问 Web 界面。
 
 ## 界面预览
 
@@ -123,7 +123,7 @@ chmod 600 "$CERT_DIR/incus-client.key"
 | --- | --- | --- |
 | `INCUS_UI_BIND` | `0.0.0.0:8080` | 服务监听地址 |
 | `INCUS_UI_DATABASE` | `~/.local/share/incus-ui/incus-ui.db` | SQLite 数据库路径 |
-| `INCUS_UI_WEB_DIR` | `web/dist` | 前端静态资源目录 |
+| `INCUS_UI_WEB_DIR` | 未设置（使用内嵌前端） | 可选：覆盖为外部前端静态目录（调试时无需重新编译二进制） |
 | `INCUS_BACKEND_URL` | `https://10.168.10.230:8443` | Incus 后端地址 |
 | `INCUS_CLIENT_CERT` | `~/.local/share/incus-ui/certs/incus-client.crt` | 客户端证书 |
 | `INCUS_CLIENT_KEY` | `~/.local/share/incus-ui/certs/incus-client.key` | 客户端私钥 |
@@ -142,7 +142,7 @@ make web-install
 cargo run
 make dev-web
 
-# 构建当前平台后端并运行（后端直接托管 web/dist）
+# 构建当前平台后端并运行（先构建 web/dist，再嵌入二进制）
 make run
 
 # 检查与测试
@@ -152,7 +152,9 @@ make check
 make
 ```
 
-`make` 使用 `cargo-zigbuild` 交叉编译 Linux（deb/rpm）、macOS（dmg）、Windows（msi）产物，需要本机安装 `zig`、`cargo-zigbuild`、`nfpm`、`wixl` 与 `hdiutil`，并已通过 `rustup target add` 添加对应目标。Linux 安装包将前端资源放在 `/usr/share/incus-ui/web`，Windows 安装包与 macOS 镜像将前端资源放在程序同级 `web/dist`，服务会自动识别；也可用 `INCUS_UI_WEB_DIR` 显式指定。
+release 构建要求先存在 `web/dist/index.html`，`make build` 与 `make dist` 会自动执行 `web-build`；直接执行 `cargo build --release` 前请先运行 `make web-build`。开发/测试阶段若尚未构建前端，`build.rs` 会写入占位页以便 `cargo check`、`cargo test` 通过。
+
+`make` 使用 `cargo-zigbuild` 交叉编译 Linux（deb/rpm）、macOS（dmg）、Windows（msi）产物，需要本机安装 `zig`、`cargo-zigbuild`、`nfpm`、`wixl` 与 `hdiutil`，并已通过 `rustup target add` 添加对应目标。前端资源已嵌入二进制，各安装包只包含单一可执行文件（Linux 安装至 `/usr/bin/incus-ui`，Windows 与 macOS 为独立 exe / 应用二进制）；如调试时需要改用外部目录，可设置 `INCUS_UI_WEB_DIR` 覆盖内嵌资源。
 
 默认管理员账号：`admin`，默认密码：`admin123456`。首次登录后请在右上角用户菜单中修改密码。
 

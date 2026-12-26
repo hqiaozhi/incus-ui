@@ -10,6 +10,7 @@ use crate::auth::routes as auth_routes;
 use crate::incus::{proxy, ws_proxy};
 use crate::infra::state::AppState;
 use crate::registries::routes as registry_routes;
+use crate::server::assets;
 use crate::settings::routes as settings_routes;
 use crate::system::routes as system_routes;
 use crate::users::routes as user_routes;
@@ -60,13 +61,15 @@ pub fn build_router(state: AppState) -> Router {
         .fallback(api_not_found)
         .with_state(state.clone());
 
-    let index_file = state.config.web_dir.join("index.html");
-    let static_service = ServeDir::new(&state.config.web_dir).fallback(ServeFile::new(index_file));
-
-    Router::new()
-        .nest("/api", api)
-        .fallback_service(static_service)
-        .layer(TraceLayer::new_for_http())
+    let app = Router::new().nest("/api", api);
+    let app = match &state.config.web_dir {
+        Some(dir) => {
+            let index_file = dir.join("index.html");
+            app.fallback_service(ServeDir::new(dir).fallback(ServeFile::new(index_file)))
+        }
+        None => app.fallback(assets::serve_embedded),
+    };
+    app.layer(TraceLayer::new_for_http())
 }
 
 async fn health() -> Json<Value> {

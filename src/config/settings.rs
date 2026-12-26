@@ -5,7 +5,7 @@ use std::path::PathBuf;
 pub struct AppConfig {
     pub bind_addr: String,
     pub database_path: PathBuf,
-    pub web_dir: PathBuf,
+    pub web_dir: Option<PathBuf>,
     pub incus_backend_url: String,
     pub incus_client_cert: PathBuf,
     pub incus_client_key: PathBuf,
@@ -27,7 +27,7 @@ impl AppConfig {
         Ok(Self {
             bind_addr: env_or("INCUS_UI_BIND", "0.0.0.0:8080"),
             database_path: env_path("INCUS_UI_DATABASE", data_dir.join("incus-ui.db")),
-            web_dir: env_path("INCUS_UI_WEB_DIR", default_web_dir()),
+            web_dir: env_optional_path("INCUS_UI_WEB_DIR"),
             incus_backend_url: env_or("INCUS_BACKEND_URL", "https://10.168.10.230:8443"),
             incus_client_cert: env_path(
                 "INCUS_CLIENT_CERT",
@@ -52,27 +52,6 @@ fn default_data_dir() -> PathBuf {
         .join(".local/share/incus-ui")
 }
 
-/// 依次尝试工作目录、可执行文件同级目录与系统安装目录。
-fn default_web_dir() -> PathBuf {
-    let local = PathBuf::from("web/dist");
-    if local.join("index.html").is_file() {
-        return local;
-    }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let beside_exe = dir.join("web/dist");
-            if beside_exe.join("index.html").is_file() {
-                return beside_exe;
-            }
-        }
-    }
-    let system = PathBuf::from("/usr/share/incus-ui/web");
-    if system.join("index.html").is_file() {
-        return system;
-    }
-    local
-}
-
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key)
         .ok()
@@ -81,11 +60,14 @@ fn env_or(key: &str, default: &str) -> String {
 }
 
 fn env_path(key: &str, default: PathBuf) -> PathBuf {
+    env_optional_path(key).unwrap_or(default)
+}
+
+fn env_optional_path(key: &str) -> Option<PathBuf> {
     std::env::var(key)
         .ok()
         .filter(|value| !value.trim().is_empty())
         .map(PathBuf::from)
-        .unwrap_or(default)
 }
 
 fn parse_i64(key: &'static str, default: i64) -> Result<i64, ConfigError> {
