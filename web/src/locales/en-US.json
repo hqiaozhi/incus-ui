@@ -30,6 +30,7 @@
     "loadingError": "Failed to load",
     "unknownError": "Unknown error",
     "currentProject": "Current project",
+    "resizeSidebar": "Resize sidebar",
     "yes": "Yes",
     "no": "No"
   },
