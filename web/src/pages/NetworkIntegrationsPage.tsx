@@ -1,12 +1,17 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Table, Tag, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConfigMapModal } from '@/components/ui/ConfigMapModal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { CreateIntegrationModal } from '@/features/networks/components/CreateIntegrationModal';
-import { useDeleteIntegration, useIntegrations } from '@/features/networks/zonesQueries';
+import {
+  useDeleteIntegration,
+  useIntegrations,
+  useUpdateIntegration,
+} from '@/features/networks/zonesQueries';
 import { describeError } from '@/lib/errors';
 import type { LxdNetworkIntegration } from '@/shared/types/network';
 
@@ -16,6 +21,27 @@ export function NetworkIntegrationsPage() {
   const integrationsQuery = useIntegrations();
   const deleteMutation = useDeleteIntegration();
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingIntegration, setEditingIntegration] = useState<LxdNetworkIntegration | null>(
+    null,
+  );
+  const updateMutation = useUpdateIntegration();
+
+  const handleEdit = async (values: { description?: string; config: Record<string, string> }) => {
+    if (!editingIntegration) {
+      return;
+    }
+    try {
+      await updateMutation.mutateAsync({
+        name: editingIntegration.name,
+        input: { description: values.description, config: values.config },
+      });
+      message.success(t('networks.integrationUpdateSuccess'));
+      setEditingIntegration(null);
+    } catch (error) {
+      message.error(describeError(error, t, 'common.operationFailed'));
+      throw error;
+    }
+  };
 
   const handleDelete = (name: string) => {
     deleteMutation.mutate(name, {
@@ -50,20 +76,30 @@ export function NetworkIntegrationsPage() {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 100,
+      width: 150,
       render: (_, record) => (
-        <Popconfirm
-          title={t('networks.integrationDeleteConfirmTitle')}
-          description={t('networks.integrationDeleteConfirmDesc', { name: record.name })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record.name)}
-        >
-          <Button size="small" danger type="link">
-            {t('common.delete')}
+        <div className="inline-actions">
+          <Button
+            size="small"
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => setEditingIntegration(record)}
+          >
+            {t('common.edit')}
           </Button>
-        </Popconfirm>
+          <Popconfirm
+            title={t('networks.integrationDeleteConfirmTitle')}
+            description={t('networks.integrationDeleteConfirmDesc', { name: record.name })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.name)}
+          >
+            <Button size="small" danger type="link">
+              {t('common.delete')}
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];
@@ -102,6 +138,16 @@ export function NetworkIntegrationsPage() {
         </QueryBoundary>
       </Card>
       <CreateIntegrationModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      <ConfigMapModal
+        open={Boolean(editingIntegration)}
+        title={t('networks.integrationEditTitle')}
+        description={editingIntegration?.description ?? ''}
+        showDescription
+        config={editingIntegration?.config}
+        saving={updateMutation.isPending}
+        onCancel={() => setEditingIntegration(null)}
+        onSubmit={handleEdit}
+      />
     </>
   );
 }

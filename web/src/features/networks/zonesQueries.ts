@@ -2,7 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
 
-import { createIntegration, deleteIntegration, fetchIntegrations } from './integrationsApi';
+import {
+  createIntegration,
+  deleteIntegration,
+  fetchIntegrations,
+  updateIntegration,
+  type UpdateIntegrationInput,
+} from './integrationsApi';
 import {
   createZone,
   createZoneRecord,
@@ -10,8 +16,10 @@ import {
   deleteZoneRecord,
   fetchZoneRecords,
   fetchZones,
+  updateZone,
   type CreateZoneInput,
   type CreateZoneRecordInput,
+  type UpdateZoneInput,
 } from './zonesApi';
 
 export function useZones(project: string) {
@@ -84,6 +92,25 @@ export function useDeleteIntegration() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteIntegration,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['incus', 'networks', 'integrations'] }),
+  });
+}
+
+export function useUpdateZone(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: UpdateZoneInput }) =>
+      updateZone(project, params.name, params.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'networks', 'zones'] }),
+  });
+}
+
+export function useUpdateIntegration() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: UpdateIntegrationInput }) =>
+      updateIntegration(params.name, params.input),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['incus', 'networks', 'integrations'] }),
   });

@@ -1,13 +1,16 @@
-import { CopyOutlined } from '@ant-design/icons';
+import { CopyOutlined, EditOutlined } from '@ant-design/icons';
 import { App, Button, Card } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
+import { ConfigMapModal } from '@/components/ui/ConfigMapModal';
 import { KeyValueGrid, type KeyValueItem } from '@/components/ui/KeyValueGrid';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
-import { useServerInfo, useSystemInfo } from '@/features/server/queries';
+import { useServerInfo, useSystemInfo, useUpdateServerConfig } from '@/features/server/queries';
+import { describeError } from '@/lib/errors';
 import { formatDuration } from '@/lib/format';
 
 export function SystemInfoPage() {
@@ -16,8 +19,21 @@ export function SystemInfoPage() {
   const { project } = useProjectContext();
   const systemQuery = useSystemInfo();
   const serverQuery = useServerInfo();
+  const updateConfigMutation = useUpdateServerConfig();
+  const [configOpen, setConfigOpen] = useState(false);
   const system = systemQuery.data;
   const server = serverQuery.data;
+
+  const handleConfigSubmit = async (values: { config: Record<string, string> }) => {
+    try {
+      await updateConfigMutation.mutateAsync(values.config);
+      message.success(t('settings.serverConfigUpdateSuccess'));
+      setConfigOpen(false);
+    } catch (error) {
+      message.error(describeError(error, t, 'common.operationFailed'));
+      throw error;
+    }
+  };
 
   const copyText = async (value: string) => {
     try {
@@ -139,7 +155,21 @@ export function SystemInfoPage() {
             <KeyValueGrid items={serverItems} />
           </QueryBoundary>
         </Card>
-        <Card className="apple-card" title={t('settings.serverConfig')}>
+        <Card
+          className="apple-card"
+          title={t('settings.serverConfig')}
+          extra={
+            server ? (
+              <Button
+                size="small"
+                icon={<EditOutlined />}
+                onClick={() => setConfigOpen(true)}
+              >
+                {t('common.edit')}
+              </Button>
+            ) : null
+          }
+        >
           {server ? (
             <ConfigKeyValues config={server.config} emptyText={t('settings.noConfig')} />
           ) : (
@@ -154,6 +184,14 @@ export function SystemInfoPage() {
           )}
         </Card>
       </div>
+      <ConfigMapModal
+        open={configOpen}
+        title={t('settings.serverConfigEditTitle')}
+        config={server?.config}
+        saving={updateConfigMutation.isPending}
+        onCancel={() => setConfigOpen(false)}
+        onSubmit={handleConfigSubmit}
+      />
     </>
   );
 }

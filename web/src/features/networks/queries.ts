@@ -10,6 +10,7 @@ import {
   fetchNetworkAcls,
   fetchNetworkAllocations,
   fetchNetworks,
+  updateNetwork,
   updateNetworkAcl,
 } from './api';
 import {
@@ -34,6 +35,15 @@ export function useCreateNetwork(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: Parameters<typeof createNetwork>[1]) => createNetwork(project, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'networks'] }),
+  });
+}
+
+export function useUpdateNetwork(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: Parameters<typeof updateNetwork>[2] }) =>
+      updateNetwork(project, params.name, params.input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'networks'] }),
   });
 }

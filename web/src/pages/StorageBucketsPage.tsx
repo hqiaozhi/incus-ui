@@ -1,14 +1,15 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Table, Tag, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConfigMapModal } from '@/components/ui/ConfigMapModal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { BucketKeysModal, type BucketRef } from '@/features/storage/components/BucketKeysModal';
 import { CreateBucketModal } from '@/features/storage/components/CreateBucketModal';
-import { useBuckets, useDeleteBucket } from '@/features/storage/queries';
+import { useBuckets, useDeleteBucket, useUpdateBucket } from '@/features/storage/queries';
 import { describeError } from '@/lib/errors';
 import type { LxdStorageBucket } from '@/shared/types/storage';
 
@@ -20,6 +21,26 @@ export function StorageBucketsPage() {
   const deleteMutation = useDeleteBucket(project);
   const [createOpen, setCreateOpen] = useState(false);
   const [keysBucket, setKeysBucket] = useState<BucketRef | null>(null);
+  const [editingBucket, setEditingBucket] = useState<LxdStorageBucket | null>(null);
+  const updateMutation = useUpdateBucket(project);
+
+  const handleEdit = async (values: { description?: string; config: Record<string, string> }) => {
+    if (!editingBucket) {
+      return;
+    }
+    try {
+      await updateMutation.mutateAsync({
+        pool: editingBucket.pool,
+        bucket: editingBucket.name,
+        input: { description: values.description, config: values.config },
+      });
+      message.success(t('storage.bucketUpdateSuccess'));
+      setEditingBucket(null);
+    } catch (error) {
+      message.error(describeError(error, t, 'common.operationFailed'));
+      throw error;
+    }
+  };
 
   const handleDelete = (record: LxdStorageBucket) => {
     deleteMutation.mutate(
@@ -56,9 +77,17 @@ export function StorageBucketsPage() {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 170,
+      width: 220,
       render: (_, record) => (
         <div className="inline-actions">
+          <Button
+            size="small"
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => setEditingBucket(record)}
+          >
+            {t('common.edit')}
+          </Button>
           <Button
             size="small"
             type="link"
@@ -117,6 +146,16 @@ export function StorageBucketsPage() {
       </Card>
       <CreateBucketModal open={createOpen} onClose={() => setCreateOpen(false)} />
       <BucketKeysModal bucket={keysBucket} onClose={() => setKeysBucket(null)} />
+      <ConfigMapModal
+        open={Boolean(editingBucket)}
+        title={t('storage.bucketEditTitle')}
+        description={editingBucket?.description ?? ''}
+        showDescription
+        config={editingBucket?.config}
+        saving={updateMutation.isPending}
+        onCancel={() => setEditingBucket(null)}
+        onSubmit={handleEdit}
+      />
     </>
   );
 }

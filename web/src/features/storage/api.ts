@@ -338,3 +338,38 @@ export async function renameVolumeSnapshot(
   );
   await settleOperation(response, 120_000);
 }
+
+export interface UpdatePoolInput {
+  description?: string;
+  config: Record<string, string>;
+}
+
+export async function updateStoragePool(name: string, input: UpdatePoolInput): Promise<void> {
+  const response = await incusRequest(`/1.0/storage-pools/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    body: { description: input.description ?? '', config: input.config },
+  });
+  await settleOperation(response);
+}
+
+export interface UpdateBucketInput {
+  description?: string;
+  config: Record<string, string>;
+}
+
+export async function updateBucket(
+  project: string,
+  pool: string,
+  bucket: string,
+  input: UpdateBucketInput,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/storage-pools/${encodeURIComponent(pool)}/buckets/${encodeURIComponent(bucket)}`,
+    {
+      method: 'PUT',
+      project,
+      body: { description: input.description ?? '', config: input.config },
+    },
+  );
+  await settleOperation(response);
+}

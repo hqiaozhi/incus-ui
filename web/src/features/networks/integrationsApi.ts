@@ -35,3 +35,19 @@ export async function deleteIntegration(name: string): Promise<void> {
   });
   await settleOperation(response);
 }
+
+export interface UpdateIntegrationInput {
+  description?: string;
+  config: Record<string, string>;
+}
+
+export async function updateIntegration(
+  name: string,
+  input: UpdateIntegrationInput,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/network-integrations/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    body: { description: input.description ?? '', config: input.config },
+  });
+  await settleOperation(response);
+}

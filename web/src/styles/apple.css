@@ -1206,7 +1206,19 @@ a {
   gap: 8px;
 }
 
-/* ---------- 文件管理 ---------- */
+/* ---------- 配置编辑与文件管理 ---------- */
+.config-map-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.config-map-row .ant-form-item {
+  flex: 1;
+  margin-bottom: 0;
+}
+
 .file-path {
   display: inline-flex;
   align-items: center;

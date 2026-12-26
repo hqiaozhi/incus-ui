@@ -20,6 +20,8 @@ import {
   fetchStoragePools,
   renameVolumeSnapshot,
   restoreVolumeSnapshot,
+  updateBucket,
+  updateStoragePool,
   updateVolume,
   fetchVolumeSnapshots,
   fetchVolumes,
@@ -207,6 +209,27 @@ export function useRenameVolumeSnapshot(project: string) {
       snapshotName: string;
       newName: string;
     }) => renameVolumeSnapshot(project, params.pool, params.volume, params.snapshotName, params.newName),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
+  });
+}
+
+export function useUpdateStoragePool() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: Parameters<typeof updateStoragePool>[1] }) =>
+      updateStoragePool(params.name, params.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
+  });
+}
+
+export function useUpdateBucket(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      pool: string;
+      bucket: string;
+      input: Parameters<typeof updateBucket>[3];
+    }) => updateBucket(project, params.pool, params.bucket, params.input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
   });
 }

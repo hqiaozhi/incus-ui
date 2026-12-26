@@ -65,6 +65,27 @@ export async function createNetwork(project: string, input: CreateNetworkInput):
   await settleOperation(response);
 }
 
+export interface UpdateNetworkInput {
+  description?: string;
+  config: Record<string, string>;
+}
+
+export async function updateNetwork(
+  project: string,
+  name: string,
+  input: UpdateNetworkInput,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/networks/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    project,
+    body: {
+      description: input.description ?? '',
+      config: input.config,
+    },
+  });
+  await settleOperation(response, 60_000);
+}
+
 export async function deleteNetwork(project: string, name: string): Promise<void> {
   const response = await incusRequest(`/1.0/networks/${encodeURIComponent(name)}`, {
     method: 'DELETE',

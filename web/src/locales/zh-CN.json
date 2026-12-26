@@ -625,7 +625,13 @@
     "parent": "父级网卡",
     "parentHint": "选择或填写宿主机网卡，例如 eth0",
     "parentPlaceholder": "例如 eth0",
-    "parentRequired": "请选择或填写父级网卡"
+    "parentRequired": "请选择或填写父级网卡",
+    "updateSuccess": "网络已更新",
+    "editTitle": "编辑网络",
+    "zoneUpdateSuccess": "网络区域已更新",
+    "zoneEditTitle": "编辑网络区域",
+    "integrationUpdateSuccess": "网络集成已更新",
+    "integrationEditTitle": "编辑网络集成"
   },
   "storage": {
     "title": "存储池",
@@ -734,7 +740,11 @@
     "volumeSnapshotDeleteConfirmTitle": "删除卷快照",
     "volumeSnapshotDeleteConfirmDesc": "确定要删除快照 “{{name}}” 吗？",
     "volumeSnapshotDeleteSuccess": "卷快照已删除",
-    "volumeSnapshotEmpty": "暂无快照"
+    "volumeSnapshotEmpty": "暂无快照",
+    "poolUpdateSuccess": "存储池已更新",
+    "poolEditTitle": "编辑存储池",
+    "bucketUpdateSuccess": "存储桶已更新",
+    "bucketEditTitle": "编辑存储桶"
   },
   "images": {
     "title": "镜像",
@@ -964,7 +974,9 @@
     "downloadConcurrencyHint": "同时进行的远程镜像下载任务上限（1-10），默认 3",
     "downloadConcurrencyInvalid": "请输入 1-10 之间的整数",
     "saveImageSettings": "保存设置",
-    "imageSettingsSaved": "镜像设置已保存"
+    "imageSettingsSaved": "镜像设置已保存",
+    "serverConfigUpdateSuccess": "服务器配置已更新",
+    "serverConfigEditTitle": "编辑服务器配置"
   },
   "users": {
     "title": "用户管理",

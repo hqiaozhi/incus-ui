@@ -1,16 +1,22 @@
-import { DeleteOutlined } from '@ant-design/icons';
-import { App, Button, Card, Popconfirm } from 'antd';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
+import { App, Button, Card, Popconfirm, Space } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
 import { KeyValueGrid } from '@/components/ui/KeyValueGrid';
+import { ConfigMapModal } from '@/components/ui/ConfigMapModal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { PoolResourcesCard } from '@/features/storage/components/PoolCapacity';
 import { VolumeTableCard } from '@/features/storage/components/VolumeTableCard';
-import { useDeleteStoragePool, useStoragePool } from '@/features/storage/queries';
+import {
+  useDeleteStoragePool,
+  useStoragePool,
+  useUpdateStoragePool,
+} from '@/features/storage/queries';
 import { describeError } from '@/lib/errors';
 
 export function StoragePoolDetailPage() {
@@ -19,6 +25,22 @@ export function StoragePoolDetailPage() {
   const navigate = useNavigate();
   const { pool = '' } = useParams();
   const { project } = useProjectContext();
+  const updatePoolMutation = useUpdateStoragePool();
+  const [configOpen, setConfigOpen] = useState(false);
+
+  const handlePoolUpdate = async (values: { description?: string; config: Record<string, string> }) => {
+    try {
+      await updatePoolMutation.mutateAsync({
+        name: pool,
+        input: { description: values.description, config: values.config },
+      });
+      message.success(t('storage.poolUpdateSuccess'));
+      setConfigOpen(false);
+    } catch (error) {
+      message.error(describeError(error, t, 'common.operationFailed'));
+      throw error;
+    }
+  };
   const poolQuery = useStoragePool(project, pool);
   const deletePoolMutation = useDeleteStoragePool();
   const poolData = poolQuery.data;
@@ -42,18 +64,23 @@ export function StoragePoolDetailPage() {
         subtitle={poolData ? `${poolData.driver} · ${t('storage.detailTitle')}` : undefined}
         extra={
           poolData ? (
-            <Popconfirm
-              title={t('storage.poolDeleteConfirmTitle')}
-              description={t('storage.poolDeleteConfirmDesc', { name: pool })}
-              okText={t('common.delete')}
-              cancelText={t('common.cancel')}
-              okButtonProps={{ danger: true, loading: deletePoolMutation.isPending }}
-              onConfirm={handleDeletePool}
-            >
-              <Button danger icon={<DeleteOutlined />}>
-                {t('storage.poolDelete')}
+            <Space>
+              <Button icon={<EditOutlined />} onClick={() => setConfigOpen(true)}>
+                {t('common.edit')}
               </Button>
-            </Popconfirm>
+              <Popconfirm
+                title={t('storage.poolDeleteConfirmTitle')}
+                description={t('storage.poolDeleteConfirmDesc', { name: pool })}
+                okText={t('common.delete')}
+                cancelText={t('common.cancel')}
+                okButtonProps={{ danger: true, loading: deletePoolMutation.isPending }}
+                onConfirm={handleDeletePool}
+              >
+                <Button danger icon={<DeleteOutlined />}>
+                  {t('storage.poolDelete')}
+                </Button>
+              </Popconfirm>
+            </Space>
           ) : null
         }
       />
@@ -89,6 +116,18 @@ export function StoragePoolDetailPage() {
           </div>
         ) : null}
       </QueryBoundary>
+      {poolData ? (
+        <ConfigMapModal
+          open={configOpen}
+          title={t('storage.poolEditTitle')}
+          description={poolData.description ?? ''}
+          showDescription
+          config={poolData.config}
+          saving={updatePoolMutation.isPending}
+          onCancel={() => setConfigOpen(false)}
+          onSubmit={handlePoolUpdate}
+        />
+      ) : null}
     </>
   );
 }

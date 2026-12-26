@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
 
-import { fetchResources, fetchServerInfo, fetchSystemInfo } from './api';
+import { fetchResources, fetchServerInfo, fetchSystemInfo, updateServerConfig } from './api';
 
 export function useServerInfo() {
   return useQuery({
@@ -25,5 +25,13 @@ export function useSystemInfo() {
     queryKey: queryKeys.system.info,
     queryFn: fetchSystemInfo,
     staleTime: 60_000,
+  });
+}
+
+export function useUpdateServerConfig() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (config: Record<string, string>) => updateServerConfig(config),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'server'] }),
   });
 }

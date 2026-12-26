@@ -89,3 +89,21 @@ export async function deleteZoneRecord(
   );
   await settleOperation(response);
 }
+
+export interface UpdateZoneInput {
+  description?: string;
+  config: Record<string, string>;
+}
+
+export async function updateZone(
+  project: string,
+  name: string,
+  input: UpdateZoneInput,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/network-zones/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    project,
+    body: { description: input.description ?? '', config: input.config },
+  });
+  await settleOperation(response);
+}

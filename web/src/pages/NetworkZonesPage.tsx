@@ -1,13 +1,14 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Popconfirm, Table, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConfigMapModal } from '@/components/ui/ConfigMapModal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { CreateZoneModal } from '@/features/networks/components/CreateZoneModal';
 import { ZoneRecordsModal } from '@/features/networks/components/ZoneRecordsModal';
-import { useDeleteZone, useZones } from '@/features/networks/zonesQueries';
+import { useDeleteZone, useUpdateZone, useZones } from '@/features/networks/zonesQueries';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
 import type { LxdNetworkZone } from '@/shared/types/network';
@@ -20,6 +21,25 @@ export function NetworkZonesPage() {
   const deleteMutation = useDeleteZone(project);
   const [createOpen, setCreateOpen] = useState(false);
   const [recordsZone, setRecordsZone] = useState<string | null>(null);
+  const [editingZone, setEditingZone] = useState<LxdNetworkZone | null>(null);
+  const updateMutation = useUpdateZone(project);
+
+  const handleEdit = async (values: { description?: string; config: Record<string, string> }) => {
+    if (!editingZone) {
+      return;
+    }
+    try {
+      await updateMutation.mutateAsync({
+        name: editingZone.name,
+        input: { description: values.description, config: values.config },
+      });
+      message.success(t('networks.zoneUpdateSuccess'));
+      setEditingZone(null);
+    } catch (error) {
+      message.error(describeError(error, t, 'common.operationFailed'));
+      throw error;
+    }
+  };
 
   const handleDelete = (name: string) => {
     deleteMutation.mutate(name, {
@@ -54,9 +74,17 @@ export function NetworkZonesPage() {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 160,
+      width: 220,
       render: (_, record) => (
         <div className="inline-actions">
+          <Button
+            size="small"
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => setEditingZone(record)}
+          >
+            {t('common.edit')}
+          </Button>
           <Button size="small" type="link" onClick={() => setRecordsZone(record.name)}>
             {t('networks.zoneRecords')}
           </Button>
@@ -112,6 +140,16 @@ export function NetworkZonesPage() {
       </Card>
       <CreateZoneModal open={createOpen} onClose={() => setCreateOpen(false)} />
       <ZoneRecordsModal zone={recordsZone} onClose={() => setRecordsZone(null)} />
+      <ConfigMapModal
+        open={Boolean(editingZone)}
+        title={t('networks.zoneEditTitle')}
+        description={editingZone?.description ?? ''}
+        showDescription
+        config={editingZone?.config}
+        saving={updateMutation.isPending}
+        onCancel={() => setEditingZone(null)}
+        onSubmit={handleEdit}
+      />
     </>
   );
 }

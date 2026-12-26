@@ -625,7 +625,13 @@
     "parent": "Parent interface",
     "parentHint": "Select or enter a host interface, for example eth0",
     "parentPlaceholder": "e.g. eth0",
-    "parentRequired": "Select or enter a parent interface"
+    "parentRequired": "Select or enter a parent interface",
+    "updateSuccess": "Network updated",
+    "editTitle": "Edit network",
+    "zoneUpdateSuccess": "Network zone updated",
+    "zoneEditTitle": "Edit network zone",
+    "integrationUpdateSuccess": "Network integration updated",
+    "integrationEditTitle": "Edit network integration"
   },
   "storage": {
     "title": "Storage pools",
@@ -734,7 +740,11 @@
     "volumeSnapshotDeleteConfirmTitle": "Delete volume snapshot",
     "volumeSnapshotDeleteConfirmDesc": "Are you sure you want to delete snapshot \"{{name}}\"?",
     "volumeSnapshotDeleteSuccess": "Volume snapshot deleted",
-    "volumeSnapshotEmpty": "No snapshots"
+    "volumeSnapshotEmpty": "No snapshots",
+    "poolUpdateSuccess": "Storage pool updated",
+    "poolEditTitle": "Edit storage pool",
+    "bucketUpdateSuccess": "Bucket updated",
+    "bucketEditTitle": "Edit bucket"
   },
   "images": {
     "title": "Images",
@@ -964,7 +974,9 @@
     "downloadConcurrencyHint": "Maximum simultaneous remote image downloads (1-10). Default 3.",
     "downloadConcurrencyInvalid": "Enter an integer between 1 and 10",
     "saveImageSettings": "Save settings",
-    "imageSettingsSaved": "Image settings saved"
+    "imageSettingsSaved": "Image settings saved",
+    "serverConfigUpdateSuccess": "Server config updated",
+    "serverConfigEditTitle": "Edit server config"
   },
   "users": {
     "title": "Users",
