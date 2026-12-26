@@ -57,6 +57,8 @@ export const queryKeys = {
   storage: {
     pools: (project: string) => ['incus', 'storage', 'pools', project] as const,
     pool: (project: string, pool: string) => ['incus', 'storage', 'pool', project, pool] as const,
+    poolResources: (project: string, pool: string) =>
+      ['incus', 'storage', 'poolResources', project, pool] as const,
     volumes: (project: string, pool: string) =>
       ['incus', 'storage', 'volumes', project, pool] as const,
     volumeSnapshots: (project: string, pool: string, volume: string) =>

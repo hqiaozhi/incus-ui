@@ -4,6 +4,7 @@ import type {
   LxdStorageBucket,
   LxdStorageBucketKey,
   LxdStoragePool,
+  LxdStoragePoolResources,
   LxdStorageVolume,
   LxdVolumeSnapshot,
 } from '@/shared/types/storage';
@@ -45,6 +46,34 @@ export async function fetchStoragePool(project: string, pool: string): Promise<L
     { project },
   );
   return response.metadata;
+}
+
+/**
+ * 读取存储池的空间与索引节点用量。
+ * 单节点返回单个资源对象；集群按成员名返回映射，这里统一归一化为数组。
+ */
+export async function fetchStoragePoolResources(
+  project: string,
+  pool: string,
+): Promise<LxdStoragePoolResources[]> {
+  const response = await incusRequest<
+    | LxdStoragePoolResources
+    | LxdStoragePoolResources[]
+    | Record<string, LxdStoragePoolResources>
+  >(`/1.0/storage-pools/${encodeURIComponent(pool)}/resources`, { project });
+  const metadata = response.metadata;
+  if (!metadata) {
+    return [];
+  }
+  if (Array.isArray(metadata)) {
+    return metadata;
+  }
+  if ('space' in metadata || 'inodes' in metadata) {
+    return [metadata as LxdStoragePoolResources];
+  }
+  return Object.entries(metadata as Record<string, LxdStoragePoolResources>).map(
+    ([memberName, resources]) => ({ ...resources, memberName }),
+  );
 }
 
 export async function createStoragePool(input: CreatePoolInput): Promise<void> {
@@ -210,7 +239,7 @@ export async function fetchVolumeSnapshots(
 ): Promise<LxdVolumeSnapshot[]> {
   const response = await incusRequest<LxdVolumeSnapshot[]>(
     `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(volume)}/snapshots`,
-    { project, params: { recursion: 2 } },
+    { project, params: { recursion: 1 } },
   );
   return (response.metadata ?? []).map((snapshot) => ({
     ...snapshot,
@@ -240,6 +269,72 @@ export async function deleteVolumeSnapshot(
   const response = await incusRequest(
     `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(volume)}/snapshots/${encodeURIComponent(snapshotName)}`,
     { method: 'DELETE', project },
+  );
+  await settleOperation(response, 120_000);
+}
+
+export interface UpdateVolumeInput {
+  description?: string;
+  /** 容量上限（如 10GiB）；留空表示移除限制。 */
+  size?: string;
+}
+
+/** 更新自定义卷的描述与容量上限，保留其余已有配置项。 */
+export async function updateVolume(
+  project: string,
+  pool: string,
+  name: string,
+  currentConfig: Record<string, string | number | boolean | undefined> | undefined,
+  input: UpdateVolumeInput,
+): Promise<void> {
+  const config: Record<string, string> = {};
+  for (const [key, value] of Object.entries(currentConfig ?? {})) {
+    if (value !== undefined && value !== null) {
+      config[key] = String(value);
+    }
+  }
+  const size = input.size?.trim();
+  if (size) {
+    config.size = size;
+  } else {
+    delete config.size;
+  }
+  const response = await incusRequest(
+    `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(name)}`,
+    {
+      method: 'PUT',
+      project,
+      body: { description: input.description?.trim() ?? '', config },
+    },
+  );
+  await settleOperation(response, 120_000);
+}
+
+/** 将卷内容恢复为指定快照。 */
+export async function restoreVolumeSnapshot(
+  project: string,
+  pool: string,
+  volume: string,
+  snapshotName: string,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(volume)}`,
+    { method: 'PUT', project, body: { restore: snapshotName } },
+  );
+  await settleOperation(response, 120_000);
+}
+
+/** 重命名卷快照。 */
+export async function renameVolumeSnapshot(
+  project: string,
+  pool: string,
+  volume: string,
+  snapshotName: string,
+  newName: string,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom/${encodeURIComponent(volume)}/snapshots/${encodeURIComponent(snapshotName)}`,
+    { method: 'POST', project, body: { name: newName } },
   );
   await settleOperation(response, 120_000);
 }

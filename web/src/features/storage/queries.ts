@@ -16,7 +16,11 @@ import {
   fetchAllBuckets,
   fetchBucketKeys,
   fetchStoragePool,
+  fetchStoragePoolResources,
   fetchStoragePools,
+  renameVolumeSnapshot,
+  restoreVolumeSnapshot,
+  updateVolume,
   fetchVolumeSnapshots,
   fetchVolumes,
   type CreateBucketInput,
@@ -36,6 +40,14 @@ export function useStoragePool(project: string, pool?: string) {
   return useQuery({
     queryKey: queryKeys.storage.pool(project, pool ?? ''),
     queryFn: () => fetchStoragePool(project, pool ?? ''),
+    enabled: Boolean(pool),
+  });
+}
+
+export function useStoragePoolResources(project: string, pool?: string) {
+  return useQuery({
+    queryKey: queryKeys.storage.poolResources(project, pool ?? ''),
+    queryFn: () => fetchStoragePoolResources(project, pool ?? ''),
     enabled: Boolean(pool),
   });
 }
@@ -155,6 +167,46 @@ export function useDeleteVolumeSnapshot(project: string) {
   return useMutation({
     mutationFn: (params: { pool: string; volume: string; snapshotName: string }) =>
       deleteVolumeSnapshot(project, params.pool, params.volume, params.snapshotName),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
+  });
+}
+
+export function useUpdateVolume(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      pool: string;
+      name: string;
+      config?: Record<string, string | number | boolean | undefined>;
+      description?: string;
+      size?: string;
+    }) =>
+      updateVolume(project, params.pool, params.name, params.config, {
+        description: params.description,
+        size: params.size,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
+  });
+}
+
+export function useRestoreVolumeSnapshot(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { pool: string; volume: string; snapshotName: string }) =>
+      restoreVolumeSnapshot(project, params.pool, params.volume, params.snapshotName),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
+  });
+}
+
+export function useRenameVolumeSnapshot(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      pool: string;
+      volume: string;
+      snapshotName: string;
+      newName: string;
+    }) => renameVolumeSnapshot(project, params.pool, params.volume, params.snapshotName, params.newName),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'storage'] }),
   });
 }

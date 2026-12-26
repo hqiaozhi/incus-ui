@@ -974,3 +974,66 @@ a {
   font-size: 12px;
   color: var(--text-tertiary);
 }
+
+/* ---------- 存储容量 ---------- */
+.usage-cell {
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.usage-cell-head,
+.usage-line-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.usage-cell-value,
+.usage-line-value {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-cell-percent,
+.usage-line-percent {
+  margin-inline-start: 8px;
+  color: var(--text-secondary);
+}
+
+.usage-cell .ant-progress,
+.usage-line .ant-progress {
+  margin: 0;
+  line-height: 1;
+}
+
+.usage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.usage-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.usage-member {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.usage-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.usage-empty {
+  color: var(--text-tertiary);
+}

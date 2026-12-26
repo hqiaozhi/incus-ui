@@ -22,6 +22,7 @@ import { formatDate } from '@/lib/format';
 import type { LxdStorageVolume } from '@/shared/types/storage';
 
 import { useCreateVolume, useDeleteVolume, useVolumes } from '../queries';
+import { EditVolumeModal } from './EditVolumeModal';
 import { VolumeSnapshotsModal } from './VolumeSnapshotsModal';
 
 interface VolumeFormValues {
@@ -42,6 +43,7 @@ export function VolumeTableCard({ pool }: { pool: string }) {
     pool: string;
     name: string;
   } | null>(null);
+  const [editingVolume, setEditingVolume] = useState<LxdStorageVolume | null>(null);
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -78,6 +80,12 @@ export function VolumeTableCard({ pool }: { pool: string }) {
     },
     { title: t('storage.contentTypeLabel'), dataIndex: 'content_type', width: 120 },
     {
+      title: t('storage.volumeSize'),
+      key: 'size',
+      width: 110,
+      render: (_, record) => record.config?.size ?? '—',
+    },
+    {
       title: t('common.created'),
       dataIndex: 'created_at',
       width: 150,
@@ -92,9 +100,12 @@ export function VolumeTableCard({ pool }: { pool: string }) {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 150,
+      width: 190,
       render: (_, record) => (
         <div className="inline-actions">
+          <Button size="small" type="link" onClick={() => setEditingVolume(record)}>
+            {t('common.edit')}
+          </Button>
           <Button
             size="small"
             type="link"
@@ -190,6 +201,13 @@ export function VolumeTableCard({ pool }: { pool: string }) {
         </Form>
       </Modal>
       <VolumeSnapshotsModal volume={snapshotsVolume} onClose={() => setSnapshotsVolume(null)} />
+      {editingVolume ? (
+        <EditVolumeModal
+          pool={pool}
+          volume={editingVolume}
+          onClose={() => setEditingVolume(null)}
+        />
+      ) : null}
     </>
   );
 }

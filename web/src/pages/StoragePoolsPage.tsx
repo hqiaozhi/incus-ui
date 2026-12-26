@@ -18,6 +18,7 @@ import { Link } from 'react-router-dom';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { PoolCapacityCell } from '@/features/storage/components/PoolCapacity';
 import { useProjectContext } from '@/features/projects/projectContext';
 import {
   useCreateStoragePool,
@@ -79,6 +80,12 @@ export function StoragePoolsPage() {
       dataIndex: 'driver',
       width: 120,
       render: (driver: string) => <Tag variant="filled">{driver}</Tag>,
+    },
+    {
+      title: t('storage.capacity'),
+      key: 'capacity',
+      width: 250,
+      render: (_, record) => <PoolCapacityCell pool={record.name} />,
     },
     {
       title: t('storage.poolSource'),

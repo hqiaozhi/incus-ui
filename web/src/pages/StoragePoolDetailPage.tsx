@@ -8,6 +8,7 @@ import { KeyValueGrid } from '@/components/ui/KeyValueGrid';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
+import { PoolResourcesCard } from '@/features/storage/components/PoolCapacity';
 import { VolumeTableCard } from '@/features/storage/components/VolumeTableCard';
 import { useDeleteStoragePool, useStoragePool } from '@/features/storage/queries';
 import { describeError } from '@/lib/errors';
@@ -83,6 +84,7 @@ export function StoragePoolDetailPage() {
                 <ConfigKeyValues config={poolData.config} emptyText={t('storage.noConfig')} />
               </Card>
             </div>
+            <PoolResourcesCard pool={pool} />
             <VolumeTableCard pool={pool} />
           </div>
         ) : null}
