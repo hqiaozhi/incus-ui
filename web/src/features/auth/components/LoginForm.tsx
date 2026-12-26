@@ -96,7 +96,11 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     <Form<LoginFormValues>
       form={form}
       className="login-form"
-      layout="vertical"
+      layout="horizontal"
+      labelAlign="start"
+      labelCol={{ flex: '76px' }}
+      wrapperCol={{ flex: '1' }}
+      colon={false}
       requiredMark={false}
       size="large"
       onFinish={(values) => void handleFinish(values)}
