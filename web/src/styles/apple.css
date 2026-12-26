@@ -912,20 +912,62 @@ a {
 
 .terminal-command-input {
   width: 240px;
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 
+/* 终端外壳：圆角由外壳统一包裹，内边距放在外壳上，内部 xterm 铺满且同色，避免内层直角露边 */
 .terminal-screen {
   width: 100%;
   height: 480px;
+  padding: 12px 14px;
   border-radius: 12px;
   background: #1c1d21;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.terminal-screen:focus-within {
+  border-color: rgba(10, 132, 255, 0.55);
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.18),
+    0 0 0 3px rgba(10, 132, 255, 0.14);
 }
 
 .terminal-screen .xterm {
   height: 100%;
-  padding: 10px;
+  padding: 0;
+}
+
+.terminal-screen .xterm .xterm-viewport {
+  background-color: #1c1d21 !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.terminal-screen .xterm .xterm-viewport::-webkit-scrollbar {
+  width: 8px;
+}
+
+.terminal-screen .xterm .xterm-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.terminal-screen .xterm .xterm-viewport::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  background-clip: padding-box;
+}
+
+.terminal-screen .xterm .xterm-viewport::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+  background-clip: padding-box;
 }
 
 .terminal-hint {

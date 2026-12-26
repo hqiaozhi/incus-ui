@@ -23,12 +23,17 @@ interface XtermTerminalProps {
 const DEFAULT_OPTIONS: ITerminalOptions = {
   fontFamily: "'SF Mono', ui-monospace, Menlo, Consolas, monospace",
   fontSize: 13,
+  fontWeight: '400',
+  fontWeightBold: '600',
+  lineHeight: 1.25,
+  letterSpacing: 0,
   cursorBlink: true,
   scrollback: 5000,
   theme: {
     background: '#1c1d21',
     foreground: '#f5f5f7',
     cursor: '#0a84ff',
+    cursorAccent: '#1c1d21',
     selectionBackground: 'rgba(10, 132, 255, 0.35)',
   },
 };
