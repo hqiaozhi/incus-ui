@@ -17,6 +17,7 @@ import {
   fetchInstances,
   fetchSnapshots,
   instanceAction,
+  renameBackup,
   renameSnapshot,
   restoreSnapshot,
   updateInstance,
@@ -54,11 +55,17 @@ export function useSnapshots(project: string, name?: string) {
   });
 }
 
+export interface InstanceActionVariables {
+  name: string;
+  action: LxdInstanceAction;
+  force?: boolean;
+}
+
 export function useInstanceAction(project: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (params: { name: string; action: LxdInstanceAction }) =>
-      instanceAction(project, params.name, params.action),
+    mutationFn: (params: InstanceActionVariables) =>
+      instanceAction(project, params.name, params.action, { force: params.force }),
     onSuccess: () => refreshInstances(queryClient),
   });
 }
@@ -147,6 +154,15 @@ export function useDeleteBackup(project: string, instanceName: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (backupName: string) => deleteBackup(project, instanceName, backupName),
+    onSuccess: () => refreshInstances(queryClient),
+  });
+}
+
+export function useRenameBackup(project: string, instanceName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { backupName: string; newName: string }) =>
+      renameBackup(project, instanceName, params.backupName, params.newName),
     onSuccess: () => refreshInstances(queryClient),
   });
 }

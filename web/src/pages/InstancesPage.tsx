@@ -47,9 +47,13 @@ export function InstancesPage() {
     (actionMutation.isPending ? actionMutation.variables?.name : undefined) ??
     (deleteMutation.isPending ? deleteMutation.variables : undefined);
 
-  const runAction = (name: string, action: LxdInstanceAction) => {
+  const runAction = (
+    name: string,
+    action: LxdInstanceAction,
+    options?: { force?: boolean },
+  ) => {
     actionMutation.mutate(
-      { name, action },
+      { name, action, force: options?.force },
       {
         onSuccess: () => message.success(t('instances.actionSuccess')),
         onError: (error) => message.error(describeError(error, t, 'instances.actionFailed')),

@@ -8,7 +8,8 @@ import { describeError } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import type { LxdInstanceBackup } from '@/shared/types/instance';
 
-import { useBackups, useCreateBackup, useDeleteBackup } from '../queries';
+import { buildBackupExportUrl } from '../api';
+import { useBackups, useCreateBackup, useDeleteBackup, useRenameBackup } from '../queries';
 
 interface BackupsPanelProps {
   project: string;
@@ -25,10 +26,13 @@ export function BackupsPanel({ project, instanceName }: BackupsPanelProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const [form] = Form.useForm<BackupFormValues>();
+  const [renameForm] = Form.useForm<{ name: string }>();
   const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const backupsQuery = useBackups(project, instanceName);
   const createMutation = useCreateBackup(project, instanceName);
   const deleteMutation = useDeleteBackup(project, instanceName);
+  const renameMutation = useRenameBackup(project, instanceName);
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -51,6 +55,26 @@ export function BackupsPanel({ project, instanceName }: BackupsPanelProps) {
       onSuccess: () => message.success(t('instances.backupsDeleteSuccess')),
       onError: (error) => message.error(describeError(error, t, 'instances.actionFailed')),
     });
+  };
+
+  const openRename = (name: string) => {
+    setRenaming(name);
+    renameForm.setFieldsValue({ name });
+  };
+
+  const handleRename = async () => {
+    if (!renaming) {
+      return;
+    }
+    const values = await renameForm.validateFields();
+    try {
+      await renameMutation.mutateAsync({ backupName: renaming, newName: values.name.trim() });
+      message.success(t('instances.backupsRenameSuccess'));
+      setRenaming(null);
+      renameForm.resetFields();
+    } catch (error) {
+      message.error(describeError(error, t, 'instances.actionFailed'));
+    }
   };
 
   const columns: TableProps<LxdInstanceBackup>['columns'] = [
@@ -82,20 +106,34 @@ export function BackupsPanel({ project, instanceName }: BackupsPanelProps) {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 90,
+      width: 210,
       render: (_, record) => (
-        <Popconfirm
-          title={t('instances.backupsDeleteConfirmTitle')}
-          description={t('instances.backupsDeleteConfirmDesc', { name: record.name })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record.name)}
-        >
-          <Button size="small" danger type="link">
-            {t('common.delete')}
+        <div className="inline-actions">
+          <Button
+            size="small"
+            type="link"
+            href={buildBackupExportUrl(project, instanceName, record.name)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t('instances.backupsExport')}
           </Button>
-        </Popconfirm>
+          <Button size="small" type="link" onClick={() => openRename(record.name)}>
+            {t('instances.backupsRename')}
+          </Button>
+          <Popconfirm
+            title={t('instances.backupsDeleteConfirmTitle')}
+            description={t('instances.backupsDeleteConfirmDesc', { name: record.name })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.name)}
+          >
+            <Button size="small" danger type="link">
+              {t('common.delete')}
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];
@@ -168,6 +206,38 @@ export function BackupsPanel({ project, instanceName }: BackupsPanelProps) {
             valuePropName="checked"
           >
             <Switch />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <Modal
+        open={Boolean(renaming)}
+        title={t('instances.backupsRenameTitle')}
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
+        confirmLoading={renameMutation.isPending}
+        onOk={() => void handleRename()}
+        onCancel={() => {
+          setRenaming(null);
+          renameForm.resetFields();
+        }}
+        destroyOnHidden
+      >
+        <Form<{ name: string }>
+          form={renameForm}
+          layout="vertical"
+          requiredMark={false}
+          className="modal-form"
+        >
+          <Form.Item
+            name="name"
+            label={t('instances.backupsNewName')}
+            rules={[
+              { required: true, message: t('instances.backupsNameRequired') },
+              { pattern: /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/, message: t('instances.nameInvalid') },
+            ]}
+            style={{ marginBottom: 0 }}
+          >
+            <Input placeholder={t('instances.backupsNewNamePlaceholder')} />
           </Form.Item>
         </Form>
       </Modal>

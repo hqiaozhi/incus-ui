@@ -76,15 +76,28 @@ export async function updateInstance(
   await settleOperation(response, 120_000);
 }
 
+export interface InstanceActionOptions {
+  force?: boolean;
+  stateful?: boolean;
+  timeout?: number;
+}
+
 export async function instanceAction(
   project: string,
   name: string,
   action: LxdInstanceAction,
+  options: InstanceActionOptions = {},
 ): Promise<void> {
+  // Incus 的实例状态变更接口只接受 PUT，POST 会返回 501 Not Implemented。
   const response = await incusRequest(`/1.0/instances/${encodeURIComponent(name)}/state`, {
-    method: 'POST',
+    method: 'PUT',
     project,
-    body: { action, stateful: false, force: false },
+    body: {
+      action,
+      timeout: options.timeout ?? 30,
+      stateful: options.stateful ?? false,
+      force: options.force ?? false,
+    },
   });
   await settleOperation(response, 120_000);
 }
@@ -200,6 +213,31 @@ export async function deleteBackup(
     { method: 'DELETE', project },
   );
   await settleOperation(response, 120_000);
+}
+
+export async function renameBackup(
+  project: string,
+  instanceName: string,
+  backupName: string,
+  newName: string,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/backups/${encodeURIComponent(backupName)}`,
+    { method: 'POST', project, body: { name: newName } },
+  );
+  await settleOperation(response, 120_000);
+}
+
+/** 生成备份导出下载地址（GET /1.0/instances/{name}/backups/{backup}/export）。 */
+export function buildBackupExportUrl(
+  project: string,
+  instanceName: string,
+  backupName: string,
+): string {
+  return buildIncusUrl(
+    `/1.0/instances/${encodeURIComponent(instanceName)}/backups/${encodeURIComponent(backupName)}/export`,
+    { project },
+  );
 }
 
 export interface OperationSocketInfo {

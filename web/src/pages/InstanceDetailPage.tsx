@@ -31,9 +31,9 @@ export function InstanceDetailPage() {
   const deleteMutation = useDeleteInstance(project);
   const instance = instanceQuery.data;
 
-  const runAction = (action: LxdInstanceAction) => {
+  const runAction = (action: LxdInstanceAction, options?: { force?: boolean }) => {
     actionMutation.mutate(
-      { name, action },
+      { name, action, force: options?.force },
       {
         onSuccess: () => message.success(t('instances.actionSuccess')),
         onError: (error) => message.error(describeError(error, t, 'instances.actionFailed')),
@@ -137,6 +137,7 @@ export function InstanceDetailPage() {
                 {t('instanceForm.editButton')}
               </Button>
               <InstanceActionButtons
+                instanceName={instance.name}
                 status={instance.status}
                 busy={actionMutation.isPending || deleteMutation.isPending}
                 showLabels

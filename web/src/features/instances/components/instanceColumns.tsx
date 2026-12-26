@@ -12,11 +12,14 @@ import {
 } from '@/lib/format';
 import type { LxdInstance, LxdInstanceAction } from '@/shared/types/instance';
 
-import { InstanceActionButtons } from './InstanceActionButtons';
+import {
+  InstanceActionButtons,
+  type InstanceActionOptions,
+} from './InstanceActionButtons';
 
 interface InstanceColumnOptions {
   busyName?: string;
-  onAction: (name: string, action: LxdInstanceAction) => void;
+  onAction: (name: string, action: LxdInstanceAction, options?: InstanceActionOptions) => void;
   onDelete: (name: string) => void;
 }
 
@@ -88,11 +91,12 @@ export function useInstanceColumns({
       width: 170,
       render: (_, record) => (
         <InstanceActionButtons
+          instanceName={record.name}
           status={record.status}
           busy={busyName === record.name}
           deleteTitle={t('instances.deleteConfirmTitle')}
           deleteDescription={t('instances.deleteConfirmDesc', { name: record.name })}
-          onAction={(action) => onAction(record.name, action)}
+          onAction={(action, options) => onAction(record.name, action, options)}
           onDelete={() => onDelete(record.name)}
         />
       ),

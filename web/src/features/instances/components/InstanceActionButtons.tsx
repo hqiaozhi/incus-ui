@@ -6,26 +6,34 @@ import {
   StopOutlined,
   UndoOutlined,
 } from '@ant-design/icons';
-import { Button, Popconfirm, Space, Tooltip } from 'antd';
+import { App, Button, Space, Tooltip } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LxdInstanceAction, LxdInstanceStatus } from '@/shared/types/instance';
 
+export interface InstanceActionOptions {
+  force?: boolean;
+}
+
 interface InstanceActionButtonsProps {
+  instanceName: string;
   status: LxdInstanceStatus;
   busy?: boolean;
   showLabels?: boolean;
   deleteTitle: string;
   deleteDescription: string;
-  onAction: (action: LxdInstanceAction) => void;
+  onAction: (action: LxdInstanceAction, options?: InstanceActionOptions) => void;
   onDelete: () => void;
 }
+
+const CONFIRM_ACTIONS: LxdInstanceAction[] = ['stop', 'restart', 'freeze'];
 
 interface ActionEntry {
   action: LxdInstanceAction;
   label: string;
   icon: ReactNode;
+  force?: boolean;
 }
 
 function actionsForStatus(status: LxdInstanceStatus): ActionEntry[] {
@@ -45,10 +53,18 @@ function actionsForStatus(status: LxdInstanceStatus): ActionEntry[] {
   if (status === 'Stopped') {
     return [{ action: 'start', label: 'start', icon: <CaretRightOutlined /> }];
   }
-  return [];
+  if (status === 'Error') {
+    return [
+      { action: 'start', label: 'start', icon: <CaretRightOutlined /> },
+      { action: 'stop', label: 'forceStop', icon: <StopOutlined />, force: true },
+    ];
+  }
+  // 过渡态（Starting / Stopping / Restarting / Freezing / Rebuilding / Migrating）提供强制停止
+  return [{ action: 'stop', label: 'forceStop', icon: <StopOutlined />, force: true }];
 }
 
 export function InstanceActionButtons({
+  instanceName,
   status,
   busy,
   showLabels = false,
@@ -58,22 +74,48 @@ export function InstanceActionButtons({
   onDelete,
 }: InstanceActionButtonsProps) {
   const { t } = useTranslation();
+  const { modal } = App.useApp();
   const actions = actionsForStatus(status);
+
+  const runEntry = (entry: ActionEntry, label: string) => {
+    const exec = () => {
+      if (entry.force) {
+        onAction(entry.action, { force: true });
+      } else {
+        onAction(entry.action);
+      }
+    };
+    if (!CONFIRM_ACTIONS.includes(entry.action)) {
+      exec();
+      return;
+    }
+    const key = entry.force ? 'forceStop' : entry.action;
+    modal.confirm({
+      title: t(`instances.${key}ConfirmTitle`),
+      content: t(`instances.${key}ConfirmDesc`, { name: instanceName }),
+      okText: label,
+      cancelText: t('common.cancel'),
+      okButtonProps: { danger: entry.force || entry.action === 'stop' },
+      onOk: exec,
+    });
+  };
 
   return (
     <Space size={4} wrap>
       {actions.map((entry) => {
         const label = t(`instances.${entry.label}`);
+        const buttonKey = `${entry.action}-${entry.label}`;
         const button = (
           <Button
-            key={entry.action}
+            key={buttonKey}
             size="small"
             icon={entry.icon}
             aria-label={label}
             disabled={busy}
+            danger={entry.force}
             onClick={(event) => {
               event.stopPropagation();
-              onAction(entry.action);
+              runEntry(entry, label);
             }}
           >
             {showLabels ? label : null}
@@ -82,33 +124,31 @@ export function InstanceActionButtons({
         return showLabels ? (
           button
         ) : (
-          <Tooltip key={entry.action} title={label}>
+          <Tooltip key={buttonKey} title={label}>
             {button}
           </Tooltip>
         );
       })}
-      <Popconfirm
-        title={deleteTitle}
-        description={deleteDescription}
-        okText={t('common.delete')}
-        cancelText={t('common.cancel')}
-        okButtonProps={{ danger: true, loading: busy }}
-        onConfirm={(event) => {
-          event?.stopPropagation();
-          onDelete();
+      <Button
+        size="small"
+        danger
+        icon={<DeleteOutlined />}
+        aria-label={t('instances.delete')}
+        disabled={busy}
+        onClick={(event) => {
+          event.stopPropagation();
+          modal.confirm({
+            title: deleteTitle,
+            content: deleteDescription,
+            okText: t('common.delete'),
+            cancelText: t('common.cancel'),
+            okButtonProps: { danger: true },
+            onOk: onDelete,
+          });
         }}
       >
-        <Button
-          size="small"
-          danger
-          icon={<DeleteOutlined />}
-          aria-label={t('instances.delete')}
-          disabled={busy}
-          onClick={(event) => event.stopPropagation()}
-        >
-          {showLabels ? t('instances.delete') : null}
-        </Button>
-      </Popconfirm>
+        {showLabels ? t('instances.delete') : null}
+      </Button>
     </Space>
   );
 }
