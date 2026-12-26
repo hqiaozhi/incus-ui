@@ -45,10 +45,7 @@ pub async fn test_pool() -> SqlitePool {
         .connect_with(options)
         .await
         .expect("memory db");
-    sqlx::migrate!("./migrations")
-        .run(&pool)
-        .await
-        .expect("migrate");
+    crate::infra::migrations::run(&pool).await.expect("migrate");
     ensure_default_admin(&pool).await.expect("seed");
     pool
 }
