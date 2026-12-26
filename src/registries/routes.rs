@@ -30,8 +30,7 @@ pub async fn create_registry(
 ) -> AppResult<(StatusCode, Json<ImageRegistry>)> {
     user.require_admin()?;
     let name = validate_name(&payload.name)?;
-    let builtin = repo::builtin_registry();
-    if name == builtin.name {
+    if repo::is_builtin_name(&name) {
         return Err(AppError::BadRequest(format!(
             "registry name '{name}' is reserved"
         )));
@@ -94,8 +93,7 @@ pub async fn delete_registry(
     Path(name): Path<String>,
 ) -> AppResult<StatusCode> {
     user.require_admin()?;
-    let builtin = repo::builtin_registry();
-    if name == builtin.name {
+    if repo::is_builtin_name(&name) {
         return Err(AppError::BadRequest(
             "builtin registry cannot be deleted".into(),
         ));

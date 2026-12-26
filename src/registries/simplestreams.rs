@@ -168,7 +168,20 @@ fn resolve_products_urls(
     // 标准 simplestreams 的 path 相对于仓库根地址
     let root = registry_root(registry_url, index_url);
     let direct = format!("{root}/{}", path.trim_start_matches('/'));
-    Ok(vec![direct])
+    let mut candidates = vec![direct];
+
+    // 兼容元数据位于 /meta/simplestreams/v1/ 且不重写 /streams/ 路径的镜像站
+    if index_url.ends_with("/index.json")
+        && let Some((dir, _)) = index_url.rsplit_once('/')
+    {
+        let file = path.rsplit('/').next().unwrap_or(path);
+        let mirror_candidate = format!("{dir}/{file}");
+        if !candidates.contains(&mirror_candidate) {
+            candidates.push(mirror_candidate);
+        }
+    }
+
+    Ok(candidates)
 }
 
 /// 计算 simplestreams 根地址；用户直接填写索引地址时从索引路径反推根地址。
@@ -617,6 +630,24 @@ mod tests {
         assert_eq!(
             urls,
             vec!["https://cdn.example.com/images.json".to_string()]
+        );
+
+        // 国内镜像站：索引位于 /meta/simplestreams/v1/，产品索引回退到同目录
+        let mirror_index =
+            "https://mirrors.iscas.ac.cn/lxc-images/meta/simplestreams/v1/index.json";
+        let urls = resolve_products_urls(
+            "https://mirrors.iscas.ac.cn/lxc-images",
+            mirror_index,
+            &index,
+        )
+        .expect("url");
+        assert_eq!(
+            urls,
+            vec![
+                "https://mirrors.iscas.ac.cn/lxc-images/streams/v1/images.json".to_string(),
+                "https://mirrors.iscas.ac.cn/lxc-images/meta/simplestreams/v1/images.json"
+                    .to_string(),
+            ]
         );
     }
 }

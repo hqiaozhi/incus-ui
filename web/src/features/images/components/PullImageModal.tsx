@@ -16,7 +16,7 @@ interface PullFormValues {
   alias: string;
 }
 
-const DEFAULT_SERVER = 'https://images.linuxcontainers.org';
+const DEFAULT_SERVER = 'https://mirrors.iscas.ac.cn/lxc-images';
 
 export function PullImageModal({ open, onClose }: PullImageModalProps) {
   const { t } = useTranslation();
