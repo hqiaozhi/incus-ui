@@ -19,6 +19,7 @@ export interface LxdClusterMember {
   architecture: string;
   database: boolean;
   description: string;
+  config?: Record<string, string>;
   failure_domain: string;
   groups?: string[];
   message: string;

@@ -1053,7 +1053,21 @@
     "groupDeleteConfirmTitle": "Delete cluster group",
     "groupDeleteConfirmDesc": "Are you sure you want to delete cluster group \"{{name}}\"?",
     "groupDeleteSuccess": "Cluster group deleted",
-    "groupEmpty": "No cluster groups"
+    "groupEmpty": "No cluster groups",
+    "groupEditTitle": "Edit group {{name}}",
+    "groupUpdateSuccess": "Group updated",
+    "memberEditTitle": "Edit member {{name}}",
+    "memberUpdateSuccess": "Member updated",
+    "memberFailureDomain": "Failure domain",
+    "memberFailureDomainPlaceholder": "Optional, e.g. rack1",
+    "memberEvacuate": "Evacuate",
+    "memberRestore": "Restore",
+    "memberEvacuateConfirmTitle": "Evacuate cluster member",
+    "memberEvacuateConfirmDesc": "Evacuate workloads from member {{name}}?",
+    "memberRestoreConfirmTitle": "Restore cluster member",
+    "memberRestoreConfirmDesc": "Restore member {{name}}?",
+    "memberEvacuateSuccess": "Evacuation completed",
+    "memberRestoreSuccess": "Restore completed"
   },
   "operations": {
     "title": "Operations",

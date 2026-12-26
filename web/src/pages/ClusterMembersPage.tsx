@@ -1,14 +1,17 @@
-import { ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, Table, Tag, type TableProps } from 'antd';
+import { EditOutlined, ReloadOutlined } from '@ant-design/icons';
+import { App, Button, Card, Popconfirm, Space, Table, Tag, type TableProps } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { KeyValueGrid } from '@/components/ui/KeyValueGrid';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { EditMemberModal } from '@/features/cluster/components/EditMemberModal';
 import { NotClusteredNotice } from '@/features/cluster/components/NotClusteredNotice';
-import { useClusterMembers } from '@/features/cluster/queries';
+import { useClusterMembers, useUpdateClusterMemberState } from '@/features/cluster/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { useServerInfo } from '@/features/server/queries';
+import { describeError } from '@/lib/errors';
 import type { LxdClusterMember } from '@/shared/types/cluster';
 
 const STATUS_COLOR: Record<string, string> = {
@@ -22,11 +25,27 @@ const STATUS_COLOR: Record<string, string> = {
 
 export function ClusterMembersPage() {
   const { t } = useTranslation();
+  const { message } = App.useApp();
   const { project } = useProjectContext();
   const serverQuery = useServerInfo();
   const clustered = serverQuery.data?.environment?.server_clustered ?? false;
   const membersQuery = useClusterMembers(clustered);
+  const memberStateMutation = useUpdateClusterMemberState();
+  const [editingMember, setEditingMember] = useState<LxdClusterMember | null>(null);
   const environment = serverQuery.data?.environment;
+
+  const handleMemberAction = (name: string, action: 'evacuate' | 'restore') => {
+    memberStateMutation.mutate(
+      { name, action },
+      {
+        onSuccess: () =>
+          message.success(
+            t(action === 'evacuate' ? 'cluster.memberEvacuateSuccess' : 'cluster.memberRestoreSuccess'),
+          ),
+        onError: (error) => message.error(describeError(error, t, 'common.operationFailed')),
+      },
+    );
+  };
 
   const columns: TableProps<LxdClusterMember>['columns'] = [
     { title: t('cluster.memberName'), dataIndex: 'server_name' },
@@ -66,6 +85,49 @@ export function ClusterMembersPage() {
       render: (value?: boolean) => (value ? t('common.yes') : t('common.no')),
     },
     { title: t('cluster.memberUrl'), dataIndex: 'url' },
+    {
+      title: t('common.actions'),
+      key: 'actions',
+      width: 220,
+      render: (_, record) => (
+        <Space size={4}>
+          <Button
+            size="small"
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => setEditingMember(record)}
+          >
+            {t('common.edit')}
+          </Button>
+          {record.status === 'Evacuated' ? (
+            <Popconfirm
+              title={t('cluster.memberRestoreConfirmTitle')}
+              description={t('cluster.memberRestoreConfirmDesc', { name: record.server_name })}
+              okText={t('cluster.memberRestore')}
+              cancelText={t('common.cancel')}
+              onConfirm={() => handleMemberAction(record.server_name, 'restore')}
+            >
+              <Button size="small" type="link">
+                {t('cluster.memberRestore')}
+              </Button>
+            </Popconfirm>
+          ) : (
+            <Popconfirm
+              title={t('cluster.memberEvacuateConfirmTitle')}
+              description={t('cluster.memberEvacuateConfirmDesc', { name: record.server_name })}
+              okText={t('cluster.memberEvacuate')}
+              cancelText={t('common.cancel')}
+              okButtonProps={{ danger: true }}
+              onConfirm={() => handleMemberAction(record.server_name, 'evacuate')}
+            >
+              <Button size="small" type="link" danger>
+                {t('cluster.memberEvacuate')}
+              </Button>
+            </Popconfirm>
+          )}
+        </Space>
+      ),
+    },
   ];
 
   return (
@@ -149,6 +211,11 @@ export function ClusterMembersPage() {
           </div>
         )}
       </QueryBoundary>
+      <EditMemberModal
+        open={Boolean(editingMember)}
+        member={editingMember}
+        onClose={() => setEditingMember(null)}
+      />
     </>
   );
 }

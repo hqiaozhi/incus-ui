@@ -1,11 +1,12 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { App, Button, Card, Popconfirm, Table, Tag, type TableProps } from 'antd';
+import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { App, Button, Card, Popconfirm, Space, Table, Tag, type TableProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { CreateGroupModal } from '@/features/cluster/components/CreateGroupModal';
+import { EditGroupModal } from '@/features/cluster/components/EditGroupModal';
 import { NotClusteredNotice } from '@/features/cluster/components/NotClusteredNotice';
 import {
   useClusterGroups,
@@ -25,6 +26,7 @@ export function ClusterGroupsPage() {
   const membersQuery = useClusterMembers(clustered);
   const deleteMutation = useDeleteClusterGroup();
   const [open, setOpen] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<LxdClusterGroup | null>(null);
 
   const handleDelete = (name: string) => {
     deleteMutation.mutate(name, {
@@ -59,20 +61,30 @@ export function ClusterGroupsPage() {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 100,
+      width: 160,
       render: (_, record) => (
-        <Popconfirm
-          title={t('cluster.groupDeleteConfirmTitle')}
-          description={t('cluster.groupDeleteConfirmDesc', { name: record.name })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record.name)}
-        >
-          <Button size="small" danger type="link">
-            {t('cluster.groupDelete')}
+        <Space size={4}>
+          <Button
+            size="small"
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => setEditingGroup(record)}
+          >
+            {t('common.edit')}
           </Button>
-        </Popconfirm>
+          <Popconfirm
+            title={t('cluster.groupDeleteConfirmTitle')}
+            description={t('cluster.groupDeleteConfirmDesc', { name: record.name })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.name)}
+          >
+            <Button size="small" danger type="link">
+              {t('cluster.groupDelete')}
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
@@ -129,6 +141,12 @@ export function ClusterGroupsPage() {
         )}
       </QueryBoundary>
       <CreateGroupModal open={open} memberNames={memberNames} onClose={() => setOpen(false)} />
+      <EditGroupModal
+        open={Boolean(editingGroup)}
+        group={editingGroup}
+        memberNames={memberNames}
+        onClose={() => setEditingGroup(null)}
+      />
     </>
   );
 }

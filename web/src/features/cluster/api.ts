@@ -45,3 +45,51 @@ export async function deleteClusterGroup(name: string): Promise<void> {
   });
   await settleOperation(response);
 }
+
+export interface UpdateClusterGroupInput {
+  description: string;
+  members: string[];
+}
+
+export async function updateClusterGroup(name: string, input: UpdateClusterGroupInput): Promise<void> {
+  const response = await incusRequest(`/1.0/cluster/groups/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    body: input,
+  });
+  await settleOperation(response);
+}
+
+export type ClusterMemberAction = 'evacuate' | 'restore';
+
+export async function updateClusterMemberState(
+  name: string,
+  action: ClusterMemberAction,
+): Promise<void> {
+  const response = await incusRequest(
+    `/1.0/cluster/members/${encodeURIComponent(name)}/state`,
+    {
+      method: 'POST',
+      body: { action },
+    },
+  );
+  await settleOperation(response, 600_000);
+}
+
+export interface UpdateClusterMemberInput {
+  roles: string[];
+  failure_domain: string;
+  description: string;
+  config: Record<string, string>;
+  groups: string[];
+}
+
+export async function updateClusterMember(
+  name: string,
+  input: UpdateClusterMemberInput,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/cluster/members/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    body: input,
+  });
+  await settleOperation(response);
+}

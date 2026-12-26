@@ -1053,7 +1053,21 @@
     "groupDeleteConfirmTitle": "删除集群分组",
     "groupDeleteConfirmDesc": "确定要删除集群分组 “{{name}}” 吗？",
     "groupDeleteSuccess": "集群分组已删除",
-    "groupEmpty": "暂无集群分组"
+    "groupEmpty": "暂无集群分组",
+    "groupEditTitle": "编辑分组 {{name}}",
+    "groupUpdateSuccess": "分组已更新",
+    "memberEditTitle": "编辑成员 {{name}}",
+    "memberUpdateSuccess": "成员已更新",
+    "memberFailureDomain": "故障域",
+    "memberFailureDomainPlaceholder": "可选，例如 rack1",
+    "memberEvacuate": "疏散",
+    "memberRestore": "恢复",
+    "memberEvacuateConfirmTitle": "疏散集群成员",
+    "memberEvacuateConfirmDesc": "确定疏散成员 {{name}} 上的工作负载吗？",
+    "memberRestoreConfirmTitle": "恢复集群成员",
+    "memberRestoreConfirmDesc": "确定恢复成员 {{name}} 吗？",
+    "memberEvacuateSuccess": "疏散操作已完成",
+    "memberRestoreSuccess": "恢复操作已完成"
   },
   "operations": {
     "title": "操作记录",

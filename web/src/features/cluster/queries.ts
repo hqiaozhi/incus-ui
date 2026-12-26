@@ -8,7 +8,13 @@ import {
   fetchClusterGroups,
   fetchClusterInfo,
   fetchClusterMembers,
+  updateClusterGroup,
+  updateClusterMember,
+  updateClusterMemberState,
+  type ClusterMemberAction,
   type CreateClusterGroupInput,
+  type UpdateClusterGroupInput,
+  type UpdateClusterMemberInput,
 } from './api';
 
 export function useClusterInfo(enabled = true) {
@@ -49,6 +55,33 @@ export function useDeleteClusterGroup() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: string) => deleteClusterGroup(name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'cluster'] }),
+  });
+}
+
+export function useUpdateClusterGroup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: UpdateClusterGroupInput }) =>
+      updateClusterGroup(params.name, params.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'cluster'] }),
+  });
+}
+
+export function useUpdateClusterMemberState() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; action: ClusterMemberAction }) =>
+      updateClusterMemberState(params.name, params.action),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'cluster'] }),
+  });
+}
+
+export function useUpdateClusterMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { name: string; input: UpdateClusterMemberInput }) =>
+      updateClusterMember(params.name, params.input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['incus', 'cluster'] }),
   });
 }
