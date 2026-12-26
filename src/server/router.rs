@@ -1,0 +1,56 @@
+use axum::Json;
+use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::http::StatusCode;
+use axum::routing::{any, get, post, put};
+use serde_json::{Value, json};
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::trace::TraceLayer;
+
+use crate::auth::routes as auth_routes;
+use crate::incus::proxy;
+use crate::infra::state::AppState;
+use crate::system::routes as system_routes;
+use crate::users::routes as user_routes;
+
+const MAX_PROXY_BODY_BYTES: usize = 64 * 1024 * 1024;
+
+pub fn build_router(state: AppState) -> Router {
+    let api = Router::new()
+        .route("/health", get(health))
+        .route("/auth/login", post(auth_routes::login))
+        .route("/auth/logout", post(auth_routes::logout))
+        .route("/auth/me", get(auth_routes::me))
+        .route("/auth/change-password", post(auth_routes::change_password))
+        .route(
+            "/users",
+            get(user_routes::list_users).post(user_routes::create_user),
+        )
+        .route(
+            "/users/{id}",
+            put(user_routes::update_user).delete(user_routes::delete_user),
+        )
+        .route("/system/info", get(system_routes::info))
+        .route(
+            "/incus/{*path}",
+            any(proxy::proxy).layer(DefaultBodyLimit::max(MAX_PROXY_BODY_BYTES)),
+        )
+        .fallback(api_not_found)
+        .with_state(state.clone());
+
+    let index_file = state.config.web_dir.join("index.html");
+    let static_service = ServeDir::new(&state.config.web_dir).fallback(ServeFile::new(index_file));
+
+    Router::new()
+        .nest("/api", api)
+        .fallback_service(static_service)
+        .layer(TraceLayer::new_for_http())
+}
+
+async fn health() -> Json<Value> {
+    Json(json!({ "status": "ok" }))
+}
+
+async fn api_not_found() -> (StatusCode, Json<Value>) {
+    (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" })))
+}

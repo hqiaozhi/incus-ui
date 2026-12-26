@@ -1,0 +1,12 @@
+#![forbid(unsafe_code)]
+
+pub mod auth;
+pub mod config;
+pub mod errors;
+pub mod incus;
+pub mod infra;
+pub mod logger;
+pub mod server;
+pub mod shared;
+pub mod system;
+pub mod users;

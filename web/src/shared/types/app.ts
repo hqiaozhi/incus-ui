@@ -1,0 +1,42 @@
+export type UserRole = 'admin' | 'user';
+
+export interface AppUser {
+  id: number;
+  username: string;
+  display_name: string;
+  role: UserRole;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+  last_login_at: string | null;
+}
+
+export interface SystemInfo {
+  version: string;
+  backend_url: string;
+  server_cert_fingerprint: string;
+  client_cert_fingerprint: string;
+  session_ttl_secs: number;
+}
+
+export interface UserListResponse {
+  users: AppUser[];
+}
+
+export interface UserResponse {
+  user: AppUser;
+}
+
+export interface CreateUserPayload {
+  username: string;
+  password: string;
+  display_name?: string;
+  role: UserRole;
+}
+
+export interface UpdateUserPayload {
+  display_name?: string;
+  role?: UserRole;
+  active?: boolean;
+  password?: string;
+}
