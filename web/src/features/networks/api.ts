@@ -1,6 +1,11 @@
 import { incusRequest } from '@/lib/http';
 import { settleOperation } from '@/lib/operation';
-import type { LxdNetwork, LxdNetworkAcl, LxdNetworkAllocation } from '@/shared/types/network';
+import type {
+  LxdNetwork,
+  LxdNetworkAcl,
+  LxdNetworkAclRule,
+  LxdNetworkAllocation,
+} from '@/shared/types/network';
 
 export interface CreateNetworkInput {
   name: string;
@@ -12,8 +17,13 @@ export interface CreateNetworkInput {
 export interface CreateNetworkAclInput {
   name: string;
   description?: string;
-  defaultIngressAction?: 'allow' | 'reject' | 'drop';
-  defaultEgressAction?: 'allow' | 'reject' | 'drop';
+}
+
+export interface UpdateNetworkAclInput {
+  description?: string;
+  config?: Record<string, string>;
+  ingress: LxdNetworkAclRule[];
+  egress: LxdNetworkAclRule[];
 }
 
 export async function fetchNetworks(project: string): Promise<LxdNetwork[]> {
@@ -61,22 +71,33 @@ export async function createNetworkAcl(
   project: string,
   input: CreateNetworkAclInput,
 ): Promise<void> {
-  const config: Record<string, string> = {};
-  if (input.defaultIngressAction) {
-    config['security.acls.default.ingress.action'] = input.defaultIngressAction;
-  }
-  if (input.defaultEgressAction) {
-    config['security.acls.default.egress.action'] = input.defaultEgressAction;
-  }
   const response = await incusRequest('/1.0/network-acls', {
     method: 'POST',
     project,
     body: {
       name: input.name,
       description: input.description?.trim() ?? '',
-      config,
+      config: {},
       ingress: [],
       egress: [],
+    },
+  });
+  await settleOperation(response);
+}
+
+export async function updateNetworkAcl(
+  project: string,
+  name: string,
+  input: UpdateNetworkAclInput,
+): Promise<void> {
+  const response = await incusRequest(`/1.0/network-acls/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    project,
+    body: {
+      description: input.description?.trim() ?? '',
+      config: input.config ?? {},
+      ingress: input.ingress,
+      egress: input.egress,
     },
   });
   await settleOperation(response);

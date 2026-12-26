@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { AclDetails } from '@/features/networks/components/AclDetails';
 import { CreateNetworkAclModal } from '@/features/networks/components/CreateNetworkAclModal';
+import { EditNetworkAclModal } from '@/features/networks/components/EditNetworkAclModal';
 import { useDeleteNetworkAcl, useNetworkAcls } from '@/features/networks/queries';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
@@ -19,6 +20,7 @@ export function NetworkAclsPage() {
   const aclsQuery = useNetworkAcls(project);
   const deleteMutation = useDeleteNetworkAcl(project);
   const [open, setOpen] = useState(false);
+  const [editingAcl, setEditingAcl] = useState<LxdNetworkAcl | null>(null);
 
   const handleDelete = (name: string) => {
     deleteMutation.mutate(name, {
@@ -55,20 +57,25 @@ export function NetworkAclsPage() {
     {
       title: t('common.actions'),
       key: 'actions',
-      width: 100,
+      width: 140,
       render: (_, record) => (
-        <Popconfirm
-          title={t('networks.aclDeleteConfirmTitle')}
-          description={t('networks.aclDeleteConfirmDesc', { name: record.name })}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => handleDelete(record.name)}
-        >
-          <Button size="small" danger type="link">
-            {t('networks.aclDelete')}
+        <div className="inline-actions">
+          <Button size="small" type="link" onClick={() => setEditingAcl(record)}>
+            {t('common.edit')}
           </Button>
-        </Popconfirm>
+          <Popconfirm
+            title={t('networks.aclDeleteConfirmTitle')}
+            description={t('networks.aclDeleteConfirmDesc', { name: record.name })}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => handleDelete(record.name)}
+          >
+            <Button size="small" danger type="link">
+              {t('networks.aclDelete')}
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];
@@ -109,6 +116,9 @@ export function NetworkAclsPage() {
         </QueryBoundary>
       </Card>
       <CreateNetworkAclModal open={open} onClose={() => setOpen(false)} />
+      {editingAcl ? (
+        <EditNetworkAclModal acl={editingAcl} onClose={() => setEditingAcl(null)} />
+      ) : null}
     </>
   );
 }

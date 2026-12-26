@@ -1037,3 +1037,51 @@ a {
 .usage-empty {
   color: var(--text-tertiary);
 }
+
+/* ---------- 网络 ACL 规则编辑 ---------- */
+.acl-rule-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.acl-rule-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.acl-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.acl-rule-item {
+  width: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.acl-rule-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acl-rule-spacer {
+  flex: 1;
+}
+
+.acl-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
