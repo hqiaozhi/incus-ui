@@ -1,0 +1,17 @@
+[Unit]
+Description=Incus UI Web Console
+Documentation=https://gitcode.com/xingzjz/incus-ui
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/incus-ui
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+# 可选：在 /etc/default/incus-ui 中覆盖监听地址、证书路径等环境变量
+EnvironmentFile=-/etc/default/incus-ui
+
+[Install]
+WantedBy=multi-user.target

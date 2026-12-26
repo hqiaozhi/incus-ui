@@ -79,6 +79,15 @@ dist: web-build
 			"    dst: /usr/bin/$(NAME)" \
 			"    file_info:" \
 			"      mode: 0755" \
+			"  - src: $(CURDIR)/packaging/systemd/$(NAME).service" \
+			"    dst: /usr/lib/systemd/system/$(NAME).service" \
+			"    file_info:" \
+			"      mode: 0644" \
+			"scripts:" \
+			"  preinstall: $(CURDIR)/packaging/scripts/preinstall.sh" \
+			"  postinstall: $(CURDIR)/packaging/scripts/postinstall.sh" \
+			"  preremove: $(CURDIR)/packaging/scripts/preremove.sh" \
+			"  postremove: $(CURDIR)/packaging/scripts/postremove.sh" \
 			> "$$cfg"; \
 		nfpm package --config "$$cfg" --packager deb --target "$(DIST)/$(NAME)_$(VERSION)_$$arch.deb"; \
 		nfpm package --config "$$cfg" --packager rpm --target "$(DIST)/$(NAME)-$(VERSION)-$(RELEASE).$$rpm_arch.rpm"; \
