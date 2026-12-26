@@ -65,7 +65,8 @@
     "certificates": "证书管理",
     "imagesLocal": "本地镜像",
     "imagesRemote": "远程镜像",
-    "imagesIso": "光盘镜像"
+    "imagesIso": "光盘镜像",
+    "imageSettings": "镜像设置"
   },
   "auth": {
     "title": "登录 Incus 控制台",
@@ -768,10 +769,30 @@
     "remoteVersion": "版本",
     "remoteDownload": "下载",
     "remoteDownloading": "下载中…",
+    "remoteDownloadingPercent": "下载中 {{percent}}%",
+    "activeDownloads": "正在下载 ({{count}})",
+    "downloadTaskLabel": "镜像下载 {{id}}",
+    "downloadPreparing": "准备下载…",
+    "downloadStarted": "已开始下载 {{alias}}",
+    "downloadCancel": "取消下载",
+    "downloadCancelConfirm": "确定要取消这个下载任务吗？",
+    "downloadCancelSuccess": "已取消下载",
     "remoteDownloadSuccess": "镜像已下载",
     "remoteDownloadFailed": "镜像下载失败",
     "remoteTypeBoth": "容器 / 虚拟机",
-    "remoteEmpty": "暂无远程镜像"
+    "remoteEmpty": "暂无远程镜像",
+    "status": "状态",
+    "downloadTasks": "下载任务",
+    "downloadTasksTitle": "下载任务",
+    "downloadTasksEmpty": "暂无下载任务",
+    "downloadStatusRunning": "下载中",
+    "downloadStatusSuccess": "已完成",
+    "downloadStatusFailed": "失败",
+    "downloadLimitInfo": "当前 {{active}} 个下载任务，最多允许 {{max}} 个并发下载",
+    "downloadLimitReached": "最多同时下载 {{max}} 个镜像，请等待现有任务完成或取消任务",
+    "activeDownloadsLimit": "正在下载 ({{count}}/{{max}})",
+    "downloadProgress": "进度",
+    "downloadCreatedAt": "创建时间"
   },
   "warnings": {
     "title": "告警",
@@ -850,7 +871,14 @@
     "saveSuccess": "后端配置已保存",
     "testConnection": "测试连接",
     "testSuccess": "连接正常，服务器版本：{{version}}",
-    "testFailed": "连接失败：{{error}}"
+    "testFailed": "连接失败：{{error}}",
+    "imageTitle": "镜像设置",
+    "imageSubtitle": "管理镜像仓库与远程下载并发限制",
+    "downloadConcurrency": "最大并发下载数",
+    "downloadConcurrencyHint": "同时进行的远程镜像下载任务上限（1-10），默认 3",
+    "downloadConcurrencyInvalid": "请输入 1-10 之间的整数",
+    "saveImageSettings": "保存设置",
+    "imageSettingsSaved": "镜像设置已保存"
   },
   "users": {
     "title": "用户管理",

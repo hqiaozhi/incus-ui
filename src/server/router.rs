@@ -40,6 +40,10 @@ pub fn build_router(state: AppState) -> Router {
             post(settings_routes::test_backend),
         )
         .route(
+            "/settings/images",
+            get(settings_routes::get_image_settings).put(settings_routes::update_image_settings),
+        )
+        .route(
             "/image-registries",
             get(registry_routes::list_registries).post(registry_routes::create_registry),
         )

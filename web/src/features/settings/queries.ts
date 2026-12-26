@@ -1,9 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
-import type { UpdateBackendPayload } from '@/shared/types/app';
+import type { UpdateBackendPayload, UpdateImageSettingsPayload } from '@/shared/types/app';
 
-import { fetchBackendSettings, testBackendConnection, updateBackendSettings } from './api';
+import {
+  fetchBackendSettings,
+  fetchImageSettings,
+  testBackendConnection,
+  updateBackendSettings,
+  updateImageSettings,
+} from './api';
 
 export function useBackendSettings() {
   return useQuery({
@@ -27,5 +33,22 @@ export function useUpdateBackendSettings() {
 export function useTestBackendConnection() {
   return useMutation({
     mutationFn: testBackendConnection,
+  });
+}
+
+export function useImageSettings() {
+  return useQuery({
+    queryKey: queryKeys.settings.images,
+    queryFn: fetchImageSettings,
+  });
+}
+
+export function useUpdateImageSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateImageSettingsPayload) => updateImageSettings(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.images });
+    },
   });
 }

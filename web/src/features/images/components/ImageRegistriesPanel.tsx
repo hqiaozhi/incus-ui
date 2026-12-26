@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Form, Input, Modal, Popconfirm, Table, Tag, type TableProps } from 'antd';
+import { Alert, App, Button, Form, Input, Popconfirm, Table, Tag, type TableProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
@@ -9,18 +9,13 @@ import { describeError } from '@/lib/errors';
 import type { ImageRegistry } from '../registries';
 import { useCreateRegistry, useDeleteRegistry, useRegistries } from '../queries';
 
-interface ImageRegistriesModalProps {
-  open: boolean;
-  onClose: () => void;
-}
-
 interface RegistryFormValues {
   name: string;
   url: string;
   description?: string;
 }
 
-export function ImageRegistriesModal({ open, onClose }: ImageRegistriesModalProps) {
+export function ImageRegistriesPanel() {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const { user } = useAuth();
@@ -98,14 +93,7 @@ export function ImageRegistriesModal({ open, onClose }: ImageRegistriesModalProp
   ];
 
   return (
-    <Modal
-      open={open}
-      title={t('images.registryTitle')}
-      footer={null}
-      width={820}
-      onCancel={onClose}
-      destroyOnHidden
-    >
+    <div className="registry-manager">
       {!isAdmin ? (
         <Alert
           type="info"
@@ -166,6 +154,6 @@ export function ImageRegistriesModal({ open, onClose }: ImageRegistriesModalProp
           locale={{ emptyText: t('images.registryEmpty') }}
         />
       </QueryBoundary>
-    </Modal>
+    </div>
   );
 }

@@ -32,7 +32,7 @@ export async function deleteImage(project: string, fingerprint: string): Promise
   await settleOperation(response);
 }
 
-export async function pullImage(project: string, input: PullImageInput): Promise<void> {
+export async function startPullImage(project: string, input: PullImageInput): Promise<string> {
   const response = await incusRequest('/1.0/images', {
     method: 'POST',
     project,
@@ -47,7 +47,14 @@ export async function pullImage(project: string, input: PullImageInput): Promise
       },
     },
   });
-  await settleOperation(response, 600_000);
+  return response.operation ?? '';
+}
+
+export async function pullImage(project: string, input: PullImageInput): Promise<void> {
+  const operationUrl = await startPullImage(project, input);
+  if (operationUrl) {
+    await waitForOperation(operationUrl, 600_000);
+  }
 }
 
 export async function fetchImageAliases(project: string): Promise<LxdImageAliasEntry[]> {

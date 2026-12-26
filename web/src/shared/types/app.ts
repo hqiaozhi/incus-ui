@@ -41,6 +41,14 @@ export interface BackendTestResult {
   error: string | null;
 }
 
+export interface ImageSettings {
+  max_concurrent_downloads: number;
+}
+
+export interface UpdateImageSettingsPayload {
+  max_concurrent_downloads: number;
+}
+
 export interface UserListResponse {
   users: AppUser[];
 }

@@ -4,10 +4,11 @@ import { queryKeys } from '@/lib/queryKeys';
 
 import { cancelOperation, fetchOperations } from './api';
 
-export function useOperations(project: string) {
+export function useOperations(project: string, refetchInterval?: number | false) {
   return useQuery({
     queryKey: queryKeys.operations.list(project),
     queryFn: () => fetchOperations(project),
+    refetchInterval,
   });
 }
 

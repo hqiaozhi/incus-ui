@@ -10,6 +10,7 @@ export const queryKeys = {
   },
   settings: {
     backend: ['settings', 'backend'] as const,
+    images: ['settings', 'images'] as const,
   },
   server: {
     info: ['incus', 'server'] as const,

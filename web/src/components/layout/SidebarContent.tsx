@@ -91,13 +91,16 @@ export function SidebarContent({ collapsed = false, onNavigate }: SidebarContent
       '/warnings',
       '/settings/system',
     ];
-    return isAdmin ? [...base, '/settings/backend', '/settings/certs', '/settings/users'] : base;
+    return isAdmin
+      ? [...base, '/settings/backend', '/settings/images', '/settings/certs', '/settings/users']
+      : base;
   }, [isAdmin]);
 
   const items = useMemo<MenuProps['items']>(() => {
     const settingsChildren: NonNullable<MenuProps['items']> = [];
     if (isAdmin) {
       settingsChildren.push({ key: '/settings/backend', label: t('nav.settingsBackend') });
+      settingsChildren.push({ key: '/settings/images', label: t('nav.imageSettings') });
       settingsChildren.push({ key: '/settings/certs', label: t('nav.certificates') });
     }
     settingsChildren.push({ key: '/settings/system', label: t('nav.settingsSystem') });

@@ -30,3 +30,15 @@ pub struct BackendTestResult {
     pub server_version: Option<String>,
     pub error: Option<String>,
 }
+
+/// 镜像设置视图。
+#[derive(Debug, Clone, Serialize)]
+pub struct ImageSettings {
+    pub max_concurrent_downloads: u32,
+}
+
+/// 更新镜像设置的请求体。
+#[derive(Debug, Deserialize)]
+pub struct UpdateImageSettingsRequest {
+    pub max_concurrent_downloads: u32,
+}

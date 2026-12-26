@@ -8,11 +8,15 @@ use crate::errors::{AppError, AppResult};
 use crate::incus::IncusClient;
 use crate::infra::state::AppState;
 
-use super::model::{BackendSettings, BackendTestResult, UpdateBackendRequest};
+use super::model::{
+    BackendSettings, BackendTestResult, ImageSettings, UpdateBackendRequest,
+    UpdateImageSettingsRequest,
+};
 use super::repo;
 use super::{
-    backend_url_key, certs_configured_key, merge_pem, runtime_cert_dir, validate_backend_url,
-    write_runtime_certs,
+    backend_url_key, certs_configured_key, image_max_concurrent_downloads_key, merge_pem,
+    parse_image_max_concurrent_downloads, runtime_cert_dir, validate_backend_url,
+    validate_image_max_concurrent_downloads, write_runtime_certs,
 };
 
 const TEST_TIMEOUT_SECS: u64 = 10;
@@ -104,6 +108,37 @@ pub async fn test_backend(
         }
     };
     Ok(Json(result))
+}
+
+/// 获取镜像设置（登录用户均可读取，用于下载并发限制）。
+pub async fn get_image_settings(
+    State(state): State<AppState>,
+    _auth: AuthUser,
+) -> AppResult<Json<ImageSettings>> {
+    let raw = repo::get(&state.db, image_max_concurrent_downloads_key()).await?;
+    Ok(Json(ImageSettings {
+        max_concurrent_downloads: parse_image_max_concurrent_downloads(raw.as_deref()),
+    }))
+}
+
+/// 更新镜像设置（仅管理员）。
+pub async fn update_image_settings(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Json(payload): Json<UpdateImageSettingsRequest>,
+) -> AppResult<Json<ImageSettings>> {
+    auth.require_admin()?;
+    let value = validate_image_max_concurrent_downloads(payload.max_concurrent_downloads)?;
+    repo::upsert(
+        &state.db,
+        image_max_concurrent_downloads_key(),
+        &value.to_string(),
+    )
+    .await?;
+    tracing::info!(max_concurrent_downloads = value, "image settings updated");
+    Ok(Json(ImageSettings {
+        max_concurrent_downloads: value,
+    }))
 }
 
 async fn build_view(state: &AppState, client: &IncusClient) -> AppResult<BackendSettings> {

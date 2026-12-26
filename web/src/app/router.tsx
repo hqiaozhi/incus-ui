@@ -91,6 +91,9 @@ const SettingsIndexPage = lazy(() =>
 const BackendSettingsPage = lazy(() =>
   import('@/pages/BackendSettingsPage').then((m) => ({ default: m.BackendSettingsPage })),
 );
+const ImageSettingsPage = lazy(() =>
+  import('@/pages/ImageSettingsPage').then((m) => ({ default: m.ImageSettingsPage })),
+);
 const SystemInfoPage = lazy(() =>
   import('@/pages/SystemInfoPage').then((m) => ({ default: m.SystemInfoPage })),
 );
@@ -161,6 +164,10 @@ export const router = createBrowserRouter([
           {
             path: '/settings/backend',
             element: <RequireAdmin>{renderLazy(BackendSettingsPage)}</RequireAdmin>,
+          },
+          {
+            path: '/settings/images',
+            element: <RequireAdmin>{renderLazy(ImageSettingsPage)}</RequireAdmin>,
           },
           { path: '/settings/system', element: renderLazy(SystemInfoPage) },
           {

@@ -65,7 +65,8 @@
     "certificates": "Certificates",
     "imagesLocal": "Local images",
     "imagesRemote": "Remote images",
-    "imagesIso": "ISO images"
+    "imagesIso": "ISO images",
+    "imageSettings": "Image settings"
   },
   "auth": {
     "title": "Sign in to Incus Console",
@@ -768,10 +769,30 @@
     "remoteVersion": "Version",
     "remoteDownload": "Download",
     "remoteDownloading": "Downloading…",
+    "remoteDownloadingPercent": "Downloading {{percent}}%",
+    "activeDownloads": "Downloading ({{count}})",
+    "downloadTaskLabel": "Image download {{id}}",
+    "downloadPreparing": "Preparing…",
+    "downloadStarted": "Started downloading {{alias}}",
+    "downloadCancel": "Cancel download",
+    "downloadCancelConfirm": "Cancel this download task?",
+    "downloadCancelSuccess": "Download cancelled",
     "remoteDownloadSuccess": "Image downloaded",
     "remoteDownloadFailed": "Image download failed",
     "remoteTypeBoth": "Container / VM",
-    "remoteEmpty": "No remote images"
+    "remoteEmpty": "No remote images",
+    "status": "Status",
+    "downloadTasks": "Download tasks",
+    "downloadTasksTitle": "Download tasks",
+    "downloadTasksEmpty": "No download tasks",
+    "downloadStatusRunning": "Downloading",
+    "downloadStatusSuccess": "Completed",
+    "downloadStatusFailed": "Failed",
+    "downloadLimitInfo": "{{active}} download tasks, up to {{max}} concurrent downloads allowed",
+    "downloadLimitReached": "At most {{max}} images can be downloaded at once. Wait for a task to finish or cancel one.",
+    "activeDownloadsLimit": "Downloading ({{count}}/{{max}})",
+    "downloadProgress": "Progress",
+    "downloadCreatedAt": "Created"
   },
   "warnings": {
     "title": "Warnings",
@@ -850,7 +871,14 @@
     "saveSuccess": "Backend configuration saved",
     "testConnection": "Test connection",
     "testSuccess": "Connection OK, server version: {{version}}",
-    "testFailed": "Connection failed: {{error}}"
+    "testFailed": "Connection failed: {{error}}",
+    "imageTitle": "Image settings",
+    "imageSubtitle": "Manage image registries and remote download concurrency",
+    "downloadConcurrency": "Max concurrent downloads",
+    "downloadConcurrencyHint": "Maximum simultaneous remote image downloads (1-10). Default 3.",
+    "downloadConcurrencyInvalid": "Enter an integer between 1 and 10",
+    "saveImageSettings": "Save settings",
+    "imageSettingsSaved": "Image settings saved"
   },
   "users": {
     "title": "Users",
