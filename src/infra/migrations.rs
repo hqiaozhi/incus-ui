@@ -50,6 +50,34 @@ CREATE TABLE IF NOT EXISTS backend_profiles (
 );
 "#####;
 
+/// 版本 4：审计日志表。
+const MIGRATION_0004_AUDIT_LOGS: &str = r#####"CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    user_id INTEGER,
+    username TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL DEFAULT '',
+    module TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL DEFAULT '',
+    resource TEXT NOT NULL DEFAULT '',
+    project TEXT NOT NULL DEFAULT '',
+    http_method TEXT NOT NULL DEFAULT '',
+    request_path TEXT NOT NULL DEFAULT '',
+    query_string TEXT NOT NULL DEFAULT '',
+    ip TEXT NOT NULL DEFAULT '',
+    user_agent TEXT NOT NULL DEFAULT '',
+    status_code INTEGER NOT NULL DEFAULT 0,
+    success INTEGER NOT NULL DEFAULT 1,
+    error TEXT NOT NULL DEFAULT '',
+    duration_ms INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_username ON audit_logs(username);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_module ON audit_logs(module);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_success ON audit_logs(success);
+"#####;
+
 /// 以 Rust 代码内嵌的迁移集合执行 SQLite 迁移。
 ///
 /// 迁移 SQL 直接保存在本文件中，校验和与历史 `.sql` 迁移保持一致，
@@ -78,6 +106,13 @@ pub async fn run(pool: &SqlitePool) -> Result<(), MigrateError> {
                 Cow::Borrowed(MIGRATION_0003_BACKEND_PROFILES),
                 false,
             ),
+            Migration::new(
+                4,
+                Cow::Borrowed("audit logs"),
+                MigrationType::Simple,
+                Cow::Borrowed(MIGRATION_0004_AUDIT_LOGS),
+                false,
+            ),
         ]),
         ignore_missing: false,
         locking: true,
@@ -102,7 +137,13 @@ mod tests {
         run(&pool).await.expect("migrate");
         run(&pool).await.expect("migrate idempotent");
 
-        for table in ["users", "sessions", "app_settings", "backend_profiles"] {
+        for table in [
+            "users",
+            "sessions",
+            "app_settings",
+            "backend_profiles",
+            "audit_logs",
+        ] {
             let count: i64 = sqlx::query_scalar(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
             )
@@ -118,6 +159,6 @@ mod tests {
                 .fetch_all(&pool)
                 .await
                 .expect("query migrations");
-        assert_eq!(versions, vec![1, 2, 3]);
+        assert_eq!(versions, vec![1, 2, 3, 4]);
     }
 }

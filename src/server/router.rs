@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
+use crate::audit::routes as audit_routes;
 use crate::auth::routes as auth_routes;
 use crate::incus::{proxy, ws_proxy};
 use crate::infra::state::AppState;
@@ -62,6 +63,8 @@ pub fn build_router(state: AppState) -> Router {
             get(settings_routes::get_security_settings)
                 .put(settings_routes::update_security_settings),
         )
+        .route("/audit-logs", get(audit_routes::list_logs))
+        .route("/audit-logs/export", get(audit_routes::export_logs))
         .route(
             "/image-registries",
             get(registry_routes::list_registries).post(registry_routes::create_registry),
@@ -87,7 +90,11 @@ pub fn build_router(state: AppState) -> Router {
         }
         None => app.fallback(assets::serve_embedded),
     };
-    app.layer(TraceLayer::new_for_http())
+    app.layer(axum::middleware::from_fn_with_state(
+        state,
+        crate::audit::audit_middleware,
+    ))
+    .layer(TraceLayer::new_for_http())
 }
 
 async fn health() -> Json<Value> {

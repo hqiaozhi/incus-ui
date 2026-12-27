@@ -62,6 +62,7 @@
     "settingsBackend": "后端配置",
     "settingsSystem": "系统信息",
     "users": "用户管理",
+    "auditLogs": "审计日志",
     "menu": "导航菜单",
     "collapse": "收起菜单",
     "expand": "展开菜单",
@@ -1081,6 +1082,219 @@
     "passwordMismatch": "两次输入的新密码不一致",
     "oldPasswordIncorrect": "旧密码不正确",
     "selfPasswordHint": "修改当前登录账号的密码，请使用右上角用户菜单中的「修改密码」。"
+  },
+  "audit": {
+    "title": "审计日志",
+    "subtitle": "记录登录认证、配置变更与资源操作，支持筛选追溯与导出",
+    "export": "导出 CSV",
+    "exportSuccess": "审计日志已导出",
+    "exportFailed": "审计日志导出失败",
+    "usernamePlaceholder": "按用户名筛选",
+    "keywordPlaceholder": "搜索动作、资源、路径、IP…",
+    "module": "模块",
+    "result": "结果",
+    "success": "成功",
+    "failed": "失败",
+    "search": "查询",
+    "reset": "重置",
+    "total": "共 {{total}} 条",
+    "startDate": "开始日期",
+    "endDate": "结束日期",
+    "time": "时间",
+    "user": "用户",
+    "role": "角色",
+    "roleAdmin": "管理员",
+    "roleUser": "普通用户",
+    "anonymous": "匿名",
+    "action": "动作",
+    "resource": "资源",
+    "project": "项目",
+    "ip": "来源 IP",
+    "duration": "耗时",
+    "method": "请求方法",
+    "path": "请求路径",
+    "queryString": "查询参数",
+    "userAgent": "User-Agent",
+    "error": "错误信息",
+    "details": "详情",
+    "detailTitle": "审计日志详情",
+    "empty": "暂无审计日志",
+    "modules": {
+      "auth": "登录认证",
+      "users": "用户管理",
+      "settings": "系统设置",
+      "registries": "镜像仓库",
+      "instances": "实例",
+      "profiles": "实例模板",
+      "projects": "项目",
+      "networks": "网络",
+      "storage": "存储",
+      "images": "镜像",
+      "cluster": "集群",
+      "operations": "操作",
+      "warnings": "告警",
+      "certificates": "证书",
+      "server": "服务器",
+      "terminal": "终端",
+      "system": "系统",
+      "other": "其他"
+    },
+    "actions": {
+      "auth": {
+        "login": "登录",
+        "logout": "退出登录",
+        "change_password": "修改密码"
+      },
+      "user": {
+        "create": "创建用户",
+        "update": "更新用户",
+        "delete": "删除用户"
+      },
+      "backend": {
+        "create": "添加后端",
+        "update": "修改后端配置",
+        "delete": "删除后端",
+        "activate": "激活后端",
+        "test": "测试后端连接"
+      },
+      "settings": {
+        "create": "新增设置",
+        "update": "更新设置",
+        "delete": "删除设置",
+        "image_update": "更新镜像设置",
+        "security_update": "更新安全设置"
+      },
+      "registry": {
+        "create": "添加镜像仓库",
+        "update": "更新镜像仓库",
+        "delete": "删除镜像仓库"
+      },
+      "instance": {
+        "create": "创建实例",
+        "update": "更新实例",
+        "delete": "删除实例",
+        "state": "实例状态操作",
+        "exec": "执行命令",
+        "file_write": "写入文件",
+        "file_delete": "删除文件",
+        "rename": "重命名实例",
+        "metadata": "更新实例元数据",
+        "migrate": "迁移实例",
+        "action": "实例操作"
+      },
+      "snapshot": {
+        "create": "创建快照",
+        "update": "更新快照",
+        "delete": "删除快照"
+      },
+      "backup": {
+        "create": "创建备份",
+        "update": "更新备份",
+        "delete": "删除备份",
+        "restore": "恢复备份",
+        "export": "导出备份"
+      },
+      "profile": {
+        "create": "创建实例模板",
+        "update": "更新实例模板",
+        "delete": "删除实例模板"
+      },
+      "project": {
+        "create": "创建项目",
+        "update": "更新项目",
+        "delete": "删除项目"
+      },
+      "network": {
+        "create": "创建网络",
+        "update": "更新网络",
+        "delete": "删除网络",
+        "forward_create": "创建端口转发",
+        "forward_update": "更新端口转发",
+        "forward_delete": "删除端口转发"
+      },
+      "acl": {
+        "create": "创建访问控制",
+        "update": "更新访问控制",
+        "delete": "删除访问控制"
+      },
+      "zone": {
+        "create": "创建网络区域",
+        "update": "更新网络区域",
+        "delete": "删除网络区域"
+      },
+      "integration": {
+        "create": "创建网络集成",
+        "update": "更新网络集成",
+        "delete": "删除网络集成"
+      },
+      "ipam": {
+        "allocate": "分配地址",
+        "release": "释放地址",
+        "update": "更新地址配置"
+      },
+      "storage": {
+        "pool_create": "创建存储池",
+        "pool_update": "更新存储池",
+        "pool_delete": "删除存储池",
+        "volume_create": "创建存储卷",
+        "volume_update": "更新存储卷",
+        "volume_delete": "删除存储卷",
+        "volume_snapshot_create": "创建卷快照",
+        "volume_snapshot_update": "更新卷快照",
+        "volume_snapshot_delete": "删除卷快照",
+        "bucket_create": "创建存储桶",
+        "bucket_update": "更新存储桶",
+        "bucket_delete": "删除存储桶",
+        "bucket_key_create": "创建存储桶密钥",
+        "bucket_key_update": "更新存储桶密钥",
+        "bucket_key_delete": "删除存储桶密钥"
+      },
+      "image": {
+        "create": "创建镜像",
+        "update": "更新镜像",
+        "delete": "删除镜像",
+        "alias_create": "创建镜像别名",
+        "alias_delete": "删除镜像别名",
+        "export": "导出镜像"
+      },
+      "cluster": {
+        "update": "更新集群配置",
+        "member_create": "添加集群节点",
+        "member_update": "更新集群节点",
+        "member_delete": "删除集群节点",
+        "group_create": "创建集群分组",
+        "group_update": "更新集群分组",
+        "group_delete": "删除集群分组"
+      },
+      "operation": {
+        "cancel": "取消操作"
+      },
+      "warning": {
+        "acknowledge": "确认告警",
+        "delete": "删除告警"
+      },
+      "certificate": {
+        "create": "创建证书",
+        "update": "更新证书",
+        "delete": "删除证书"
+      },
+      "terminal": {
+        "open": "打开终端会话",
+        "close": "关闭终端会话"
+      },
+      "server": {
+        "update": "更新服务器配置"
+      },
+      "other": {
+        "mutation": "其他变更操作"
+      },
+      "system": {
+        "create": "新增",
+        "update": "更新",
+        "delete": "删除",
+        "mutation": "变更操作"
+      }
+    }
   },
   "notFound": {
     "title": "页面不存在",

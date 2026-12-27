@@ -10,6 +10,7 @@ pub struct AppConfig {
     pub web_dir: Option<PathBuf>,
     pub session_ttl_secs: i64,
     pub cookie_secure: bool,
+    pub audit_retention_days: i64,
     pub log_level: String,
 }
 
@@ -42,6 +43,7 @@ impl AppConfig {
                 Some(value) => value,
                 None => parse_bool("INCUS_UI_COOKIE_SECURE", false)?,
             },
+            audit_retention_days: parse_i64("INCUS_UI_AUDIT_RETENTION_DAYS", 180)?.max(1),
             log_level: cli
                 .log_level
                 .filter(|value| !value.trim().is_empty())

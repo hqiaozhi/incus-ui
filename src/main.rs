@@ -3,7 +3,7 @@ use std::sync::Arc;
 use clap::Parser;
 use incus_ui::cli::Cli;
 use incus_ui::infra::state::AppState;
-use incus_ui::{auth, config::AppConfig, infra, logger, server, settings};
+use incus_ui::{audit, auth, config::AppConfig, infra, logger, server, settings};
 use tokio::sync::RwLock;
 
 #[tokio::main]
@@ -25,6 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config: Arc::new(config.clone()),
         incus: Arc::new(RwLock::new(incus)),
     };
+    spawn_audit_cleanup(state.clone(), config.audit_retention_days);
     let app = server::build_router(state);
 
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
@@ -40,6 +41,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_graceful_shutdown(shutdown_signal())
     .await?;
     Ok(())
+}
+
+fn spawn_audit_cleanup(state: AppState, retention_days: i64) {
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(6 * 60 * 60));
+        loop {
+            interval.tick().await;
+            match audit::repo::cleanup_expired(&state.db, retention_days).await {
+                Ok(removed) if removed > 0 => {
+                    tracing::info!(removed, retention_days, "expired audit logs purged");
+                }
+                Ok(_) => {}
+                Err(err) => {
+                    tracing::warn!(error = %err, "failed to purge expired audit logs");
+                }
+            }
+        }
+    });
 }
 
 async fn shutdown_signal() {

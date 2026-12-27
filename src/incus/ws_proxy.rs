@@ -1,9 +1,12 @@
+use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Instant;
 
 use axum::extract::ws::{
     CloseFrame as ServerCloseFrame, Message as ServerMessage, WebSocket, WebSocketUpgrade,
 };
-use axum::extract::{OriginalUri, State};
+use axum::extract::{ConnectInfo, OriginalUri, State};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use futures_util::{SinkExt, StreamExt};
 use tokio_tungstenite::Connector;
@@ -11,6 +14,8 @@ use tokio_tungstenite::tungstenite::Message as UpstreamMessage;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame as UpstreamCloseFrame;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 
+use crate::audit::describe::describe_terminal_resource;
+use crate::audit::{AuditActor, AuditEvent, header_user_agent, record};
 use crate::auth::AuthUser;
 use crate::errors::{AppError, AppResult};
 use crate::infra::state::AppState;
@@ -20,18 +25,119 @@ const WS_PREFIX: &str = "/api/incus-ws";
 /// 将 /api/incus-ws/* 的 WebSocket 连接代理到 Incus 后端（用于实例终端与控制台）。
 pub async fn proxy(
     State(state): State<AppState>,
-    _user: AuthUser,
+    user: AuthUser,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     ws: WebSocketUpgrade,
     OriginalUri(uri): OriginalUri,
 ) -> AppResult<Response> {
-    let incus = state.require_incus_client().await?;
-    let target = ws_upstream_url(incus.base_url(), uri.path(), uri.query())?;
-    let tls_config = incus.ws_tls_config().clone();
-    Ok(ws.on_upgrade(move |socket| async move {
-        if let Err(err) = bridge(socket, target, tls_config).await {
-            tracing::warn!(error = %err, "websocket proxy closed with error");
+    let started = Instant::now();
+    let path = uri.path().to_string();
+    let query = uri.query().unwrap_or_default().to_string();
+    let resource = describe_terminal_resource(&path);
+    let actor = AuditActor::from_user(&user.0, peer.ip().to_string(), header_user_agent(&headers));
+
+    let incus = match state.require_incus_client().await {
+        Ok(client) => client,
+        Err(err) => {
+            record_terminal_event(
+                &state,
+                &actor,
+                "terminal.open",
+                &resource,
+                &path,
+                &query,
+                err.status().as_u16(),
+                false,
+                &err.to_string(),
+                started,
+            )
+            .await;
+            return Err(err);
         }
+    };
+    let target = match ws_upstream_url(incus.base_url(), uri.path(), uri.query()) {
+        Ok(target) => target,
+        Err(err) => {
+            record_terminal_event(
+                &state,
+                &actor,
+                "terminal.open",
+                &resource,
+                &path,
+                &query,
+                err.status().as_u16(),
+                false,
+                &err.to_string(),
+                started,
+            )
+            .await;
+            return Err(err);
+        }
+    };
+    record_terminal_event(
+        &state,
+        &actor,
+        "terminal.open",
+        &resource,
+        &path,
+        &query,
+        101,
+        true,
+        "",
+        started,
+    )
+    .await;
+
+    let tls_config = incus.ws_tls_config().clone();
+    let close_state = state.clone();
+    let close_actor = actor;
+    let close_resource = resource;
+    let close_query = query;
+    Ok(ws.on_upgrade(move |socket| async move {
+        let bridge_result = bridge(socket, target, tls_config).await;
+        let (status, success, error) = match &bridge_result {
+            Ok(()) => (200, true, String::new()),
+            Err(err) => {
+                tracing::warn!(error = %err, "websocket proxy closed with error");
+                (500, false, err.clone())
+            }
+        };
+        record_terminal_event(
+            &close_state,
+            &close_actor,
+            "terminal.close",
+            &close_resource,
+            &path,
+            &close_query,
+            status,
+            success,
+            &error,
+            started,
+        )
+        .await;
     }))
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn record_terminal_event(
+    state: &AppState,
+    actor: &AuditActor,
+    action: &str,
+    resource: &str,
+    path: &str,
+    query: &str,
+    status_code: u16,
+    success: bool,
+    error: &str,
+    started: Instant,
+) {
+    let event = AuditEvent::new(actor.clone(), "terminal", action, "GET", path)
+        .resource(resource)
+        .query_string(query)
+        .outcome(status_code, success, error)
+        .duration_ms(started.elapsed().as_millis().try_into().unwrap_or(u64::MAX));
+    record(&state.db, &event).await;
 }
 
 /// 将浏览器侧 WebSocket 与后端 WebSocket 双向透传。

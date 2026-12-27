@@ -98,6 +98,9 @@ const SystemInfoPage = lazy(() =>
   import('@/pages/SystemInfoPage').then((m) => ({ default: m.SystemInfoPage })),
 );
 const UsersPage = lazy(() => import('@/pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const AuditLogsPage = lazy(() =>
+  import('@/pages/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
+);
 const CertificatesPage = lazy(() =>
   import('@/pages/CertificatesPage').then((m) => ({ default: m.CertificatesPage })),
 );
@@ -177,6 +180,10 @@ export const router = createBrowserRouter([
           {
             path: '/settings/users',
             element: <RequireAdmin>{renderLazy(UsersPage)}</RequireAdmin>,
+          },
+          {
+            path: '/settings/audit',
+            element: <RequireAdmin>{renderLazy(AuditLogsPage)}</RequireAdmin>,
           },
           { path: '/users', element: <Navigate to="/settings/users" replace /> },
           { path: '*', element: renderLazy(NotFoundPage) },

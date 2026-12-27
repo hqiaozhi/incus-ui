@@ -92,7 +92,14 @@ export function SidebarContent({ collapsed = false, onNavigate }: SidebarContent
       '/settings/system',
     ];
     return isAdmin
-      ? [...base, '/settings/backend', '/settings/images', '/settings/certs', '/settings/users']
+      ? [
+          ...base,
+          '/settings/backend',
+          '/settings/images',
+          '/settings/certs',
+          '/settings/users',
+          '/settings/audit',
+        ]
       : base;
   }, [isAdmin]);
 
@@ -106,6 +113,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: SidebarContent
     settingsChildren.push({ key: '/settings/system', label: t('nav.settingsSystem') });
     if (isAdmin) {
       settingsChildren.push({ key: '/settings/users', label: t('nav.users') });
+      settingsChildren.push({ key: '/settings/audit', label: t('nav.auditLogs') });
     }
     return [
       { key: '/', icon: <DashboardOutlined />, label: t('nav.overview') },

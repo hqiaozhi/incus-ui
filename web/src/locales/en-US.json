@@ -62,6 +62,7 @@
     "settingsBackend": "Backend",
     "settingsSystem": "System",
     "users": "Users",
+    "auditLogs": "Audit logs",
     "menu": "Navigation menu",
     "collapse": "Collapse menu",
     "expand": "Expand menu",
@@ -1081,6 +1082,219 @@
     "passwordMismatch": "The two new passwords do not match",
     "oldPasswordIncorrect": "Old password is incorrect",
     "selfPasswordHint": "To change your own password, use \"Change password\" in the top-right user menu."
+  },
+  "audit": {
+    "title": "Audit logs",
+    "subtitle": "Records sign-in, configuration changes and resource operations with filtering and export",
+    "export": "Export CSV",
+    "exportSuccess": "Audit logs exported",
+    "exportFailed": "Failed to export audit logs",
+    "usernamePlaceholder": "Filter by username",
+    "keywordPlaceholder": "Search action, resource, path, IP…",
+    "module": "Module",
+    "result": "Result",
+    "success": "Success",
+    "failed": "Failed",
+    "search": "Search",
+    "reset": "Reset",
+    "total": "{{total}} records",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "time": "Time",
+    "user": "User",
+    "role": "Role",
+    "roleAdmin": "Administrator",
+    "roleUser": "User",
+    "anonymous": "Anonymous",
+    "action": "Action",
+    "resource": "Resource",
+    "project": "Project",
+    "ip": "Client IP",
+    "duration": "Duration",
+    "method": "Method",
+    "path": "Request path",
+    "queryString": "Query string",
+    "userAgent": "User-Agent",
+    "error": "Error",
+    "details": "Details",
+    "detailTitle": "Audit log details",
+    "empty": "No audit logs",
+    "modules": {
+      "auth": "Authentication",
+      "users": "Users",
+      "settings": "Settings",
+      "registries": "Image registries",
+      "instances": "Instances",
+      "profiles": "Profiles",
+      "projects": "Projects",
+      "networks": "Networks",
+      "storage": "Storage",
+      "images": "Images",
+      "cluster": "Cluster",
+      "operations": "Operations",
+      "warnings": "Warnings",
+      "certificates": "Certificates",
+      "server": "Server",
+      "terminal": "Terminal",
+      "system": "System",
+      "other": "Other"
+    },
+    "actions": {
+      "auth": {
+        "login": "Sign in",
+        "logout": "Sign out",
+        "change_password": "Change password"
+      },
+      "user": {
+        "create": "Create user",
+        "update": "Update user",
+        "delete": "Delete user"
+      },
+      "backend": {
+        "create": "Add backend",
+        "update": "Update backend",
+        "delete": "Delete backend",
+        "activate": "Activate backend",
+        "test": "Test backend connection"
+      },
+      "settings": {
+        "create": "Create setting",
+        "update": "Update setting",
+        "delete": "Delete setting",
+        "image_update": "Update image settings",
+        "security_update": "Update security settings"
+      },
+      "registry": {
+        "create": "Add image registry",
+        "update": "Update image registry",
+        "delete": "Delete image registry"
+      },
+      "instance": {
+        "create": "Create instance",
+        "update": "Update instance",
+        "delete": "Delete instance",
+        "state": "Change instance state",
+        "exec": "Execute command",
+        "file_write": "Write file",
+        "file_delete": "Delete file",
+        "rename": "Rename instance",
+        "metadata": "Update instance metadata",
+        "migrate": "Migrate instance",
+        "action": "Instance action"
+      },
+      "snapshot": {
+        "create": "Create snapshot",
+        "update": "Update snapshot",
+        "delete": "Delete snapshot"
+      },
+      "backup": {
+        "create": "Create backup",
+        "update": "Update backup",
+        "delete": "Delete backup",
+        "restore": "Restore backup",
+        "export": "Export backup"
+      },
+      "profile": {
+        "create": "Create profile",
+        "update": "Update profile",
+        "delete": "Delete profile"
+      },
+      "project": {
+        "create": "Create project",
+        "update": "Update project",
+        "delete": "Delete project"
+      },
+      "network": {
+        "create": "Create network",
+        "update": "Update network",
+        "delete": "Delete network",
+        "forward_create": "Create port forward",
+        "forward_update": "Update port forward",
+        "forward_delete": "Delete port forward"
+      },
+      "acl": {
+        "create": "Create ACL",
+        "update": "Update ACL",
+        "delete": "Delete ACL"
+      },
+      "zone": {
+        "create": "Create network zone",
+        "update": "Update network zone",
+        "delete": "Delete network zone"
+      },
+      "integration": {
+        "create": "Create network integration",
+        "update": "Update network integration",
+        "delete": "Delete network integration"
+      },
+      "ipam": {
+        "allocate": "Allocate address",
+        "release": "Release address",
+        "update": "Update IPAM"
+      },
+      "storage": {
+        "pool_create": "Create storage pool",
+        "pool_update": "Update storage pool",
+        "pool_delete": "Delete storage pool",
+        "volume_create": "Create volume",
+        "volume_update": "Update volume",
+        "volume_delete": "Delete volume",
+        "volume_snapshot_create": "Create volume snapshot",
+        "volume_snapshot_update": "Update volume snapshot",
+        "volume_snapshot_delete": "Delete volume snapshot",
+        "bucket_create": "Create bucket",
+        "bucket_update": "Update bucket",
+        "bucket_delete": "Delete bucket",
+        "bucket_key_create": "Create bucket key",
+        "bucket_key_update": "Update bucket key",
+        "bucket_key_delete": "Delete bucket key"
+      },
+      "image": {
+        "create": "Create image",
+        "update": "Update image",
+        "delete": "Delete image",
+        "alias_create": "Create image alias",
+        "alias_delete": "Delete image alias",
+        "export": "Export image"
+      },
+      "cluster": {
+        "update": "Update cluster configuration",
+        "member_create": "Add cluster member",
+        "member_update": "Update cluster member",
+        "member_delete": "Delete cluster member",
+        "group_create": "Create cluster group",
+        "group_update": "Update cluster group",
+        "group_delete": "Delete cluster group"
+      },
+      "operation": {
+        "cancel": "Cancel operation"
+      },
+      "warning": {
+        "acknowledge": "Acknowledge warning",
+        "delete": "Delete warning"
+      },
+      "certificate": {
+        "create": "Create certificate",
+        "update": "Update certificate",
+        "delete": "Delete certificate"
+      },
+      "terminal": {
+        "open": "Open terminal session",
+        "close": "Close terminal session"
+      },
+      "server": {
+        "update": "Update server configuration"
+      },
+      "other": {
+        "mutation": "Other mutation"
+      },
+      "system": {
+        "create": "Create",
+        "update": "Update",
+        "delete": "Delete",
+        "mutation": "Mutation"
+      }
+    }
   },
   "notFound": {
     "title": "Page not found",
