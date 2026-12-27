@@ -168,8 +168,8 @@ fn render_svg(code: &str) -> String {
     let seed = rng.gen_range(1..=9999u32);
     let freq_x = rng.gen_range(14..=24) as f32 / 1000.0;
     let freq_y = rng.gen_range(45..=85) as f32 / 1000.0;
-    let displace = rng.gen_range(18..=28) as f32 / 10.0;
-    let blur = rng.gen_range(12..=24) as f32 / 100.0;
+    let displace = rng.gen_range(24..=40) as f32 / 10.0;
+    let blur = rng.gen_range(55..=95) as f32 / 100.0;
     let mut parts = vec![
         format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="captcha">"#
@@ -206,8 +206,8 @@ fn render_svg(code: &str) -> String {
         let cx = rng.gen_range(-20..width + 20);
         let cy = rng.gen_range(0..height);
         let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
-        let opacity = rng.gen_range(15..=28) as f32 / 100.0;
-        let stroke_width = rng.gen_range(10..=16) as f32 / 10.0;
+        let opacity = rng.gen_range(32..=52) as f32 / 100.0;
+        let stroke_width = rng.gen_range(14..=22) as f32 / 10.0;
         parts.push(format!(
             r##"<path d="M{x1} {y1} Q {cx} {cy} {x2} {y2}" stroke="{color}" stroke-opacity="{opacity:.2}" stroke-width="{stroke_width:.1}" fill="none"/>"##
         ));
@@ -224,7 +224,7 @@ fn render_svg(code: &str) -> String {
         ));
     }
 
-    parts.push(r##"<g filter="url(#warp)" fill-opacity="0.95">"##.to_string());
+    parts.push(r##"<g filter="url(#warp)" fill-opacity="0.86">"##.to_string());
     let step: i32 = 26;
     let start_x: i32 = 20;
     for (index, ch) in code.chars().enumerate() {
@@ -250,8 +250,8 @@ fn render_svg(code: &str) -> String {
         let cx = rng.gen_range(0..width);
         let cy = rng.gen_range(0..height);
         let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
-        let opacity = rng.gen_range(12..=22) as f32 / 100.0;
-        let stroke_width = rng.gen_range(9..=14) as f32 / 10.0;
+        let opacity = rng.gen_range(48..=72) as f32 / 100.0;
+        let stroke_width = rng.gen_range(15..=24) as f32 / 10.0;
         parts.push(format!(
             r##"<path d="M{x1} {y1} Q {cx} {cy} {x2} {y2}" stroke="{color}" stroke-opacity="{opacity:.2}" stroke-width="{stroke_width:.1}" fill="none"/>"##
         ));

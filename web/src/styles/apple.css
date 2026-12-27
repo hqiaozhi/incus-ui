@@ -677,7 +677,9 @@ a {
 }
 
 .login-field:focus-within .ant-form-item-label,
-.login-field:has(input:not(:placeholder-shown)) .ant-form-item-label {
+.login-field:has(input:not(:placeholder-shown)) .ant-form-item-label,
+.login-field:has(input:-webkit-autofill) .ant-form-item-label,
+.login-field:has(input:autofill) .ant-form-item-label {
   opacity: 0;
 }
 
@@ -761,6 +763,19 @@ a {
 .login-field .ant-input-affix-wrapper > input.ant-input::placeholder {
   color: transparent;
   user-select: none;
+}
+
+.login-field .ant-input-affix-wrapper:has(input:-webkit-autofill) {
+  background: var(--surface-elevated);
+}
+
+.login-field .ant-input-affix-wrapper > input.ant-input:-webkit-autofill,
+.login-field .ant-input-affix-wrapper > input.ant-input:-webkit-autofill:hover,
+.login-field .ant-input-affix-wrapper > input.ant-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  box-shadow: 0 0 0 1000px var(--surface-elevated) inset;
+  transition: background-color 9999s ease-out 0s;
 }
 
 .login-field .ant-input-clear-icon,
