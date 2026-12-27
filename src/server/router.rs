@@ -57,6 +57,11 @@ pub fn build_router(state: AppState) -> Router {
             get(settings_routes::get_image_settings).put(settings_routes::update_image_settings),
         )
         .route(
+            "/settings/security",
+            get(settings_routes::get_security_settings)
+                .put(settings_routes::update_security_settings),
+        )
+        .route(
             "/image-registries",
             get(registry_routes::list_registries).post(registry_routes::create_registry),
         )

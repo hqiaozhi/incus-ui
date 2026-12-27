@@ -19,6 +19,16 @@ interface LoginFormProps {
   onSuccess?: () => void;
 }
 
+type CaptchaError = { kind: 'rateLimited'; seconds: number } | { kind: 'loadFailed' };
+
+function toCaptchaError(error: unknown): CaptchaError {
+  if (error instanceof ApiError && error.status === 429) {
+    const seconds = error.retryAfter && error.retryAfter > 0 ? error.retryAfter : 60;
+    return { kind: 'rateLimited', seconds };
+  }
+  return { kind: 'loadFailed' };
+}
+
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
@@ -27,13 +37,22 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [captcha, setCaptcha] = useState<CaptchaChallenge | null>(null);
   const [captchaLoading, setCaptchaLoading] = useState(true);
+  const [captchaError, setCaptchaError] = useState<CaptchaError | null>(null);
+  const [captchaCooldown, setCaptchaCooldown] = useState(0);
 
-  const refreshCaptcha = useCallback(async () => {
+  const loadCaptcha = useCallback(async () => {
     setCaptchaLoading(true);
     try {
-      setCaptcha(await fetchCaptcha());
-    } catch {
-      setCaptcha(null);
+      const challenge = await fetchCaptcha();
+      setCaptcha(challenge);
+      setCaptchaError(null);
+      setCaptchaCooldown(0);
+    } catch (error) {
+      const parsed = toCaptchaError(error);
+      setCaptchaError(parsed);
+      if (parsed.kind === 'rateLimited') {
+        setCaptchaCooldown(parsed.seconds);
+      }
     } finally {
       setCaptchaLoading(false);
     }
@@ -43,13 +62,21 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     let active = true;
     fetchCaptcha()
       .then((challenge) => {
-        if (active) {
-          setCaptcha(challenge);
+        if (!active) {
+          return;
         }
+        setCaptcha(challenge);
+        setCaptchaError(null);
+        setCaptchaCooldown(0);
       })
-      .catch(() => {
-        if (active) {
-          setCaptcha(null);
+      .catch((error: unknown) => {
+        if (!active) {
+          return;
+        }
+        const parsed = toCaptchaError(error);
+        setCaptchaError(parsed);
+        if (parsed.kind === 'rateLimited') {
+          setCaptchaCooldown(parsed.seconds);
         }
       })
       .finally(() => {
@@ -62,10 +89,40 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (captchaCooldown <= 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setCaptchaCooldown((value) => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [captchaCooldown]);
+
+  const refreshCaptcha = useCallback(() => {
+    if (captchaLoading || captchaCooldown > 0) {
+      return;
+    }
+    void loadCaptcha();
+  }, [captchaCooldown, captchaLoading, loadCaptcha]);
+
+  const captchaErrorMessage =
+    captchaError?.kind === 'rateLimited'
+      ? captchaCooldown > 0
+        ? t('auth.captchaRateLimitedSeconds', { seconds: captchaCooldown })
+        : t('auth.captchaRateLimited')
+      : captchaError?.kind === 'loadFailed'
+        ? t('auth.captchaLoadFailed')
+        : null;
+
   const handleFinish = async (values: LoginFormValues) => {
     if (!captcha) {
-      message.error(t('auth.captchaLoadFailed'));
-      void refreshCaptcha();
+      if (captchaCooldown > 0) {
+        message.error(t('auth.captchaRateLimitedSeconds', { seconds: captchaCooldown }));
+      } else {
+        message.error(t('auth.captchaLoadFailed'));
+        refreshCaptcha();
+      }
       return;
     }
     setSubmitting(true);
@@ -85,8 +142,11 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       } else {
         message.error(describeError(error, t, 'auth.invalidCredentials'));
       }
+      setCaptcha(null);
       form.setFieldValue('captcha', '');
-      void refreshCaptcha();
+      if (captchaCooldown <= 0) {
+        void loadCaptcha();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -96,16 +156,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     <Form<LoginFormValues>
       form={form}
       className="login-form"
-      layout="horizontal"
-      labelAlign="start"
-      labelCol={{ flex: '76px' }}
-      wrapperCol={{ flex: '1' }}
-      colon={false}
+      layout="vertical"
       requiredMark={false}
+      colon={false}
       size="large"
       onFinish={(values) => void handleFinish(values)}
     >
       <Form.Item
+        className="login-field"
         name="username"
         label={t('auth.username')}
         rules={[{ required: true, message: t('auth.usernameRequired') }]}
@@ -118,6 +176,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         />
       </Form.Item>
       <Form.Item
+        className="login-field"
         name="password"
         label={t('auth.password')}
         rules={[{ required: true, message: t('auth.passwordRequired') }]}
@@ -129,6 +188,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         />
       </Form.Item>
       <Form.Item
+        className="login-field login-field-captcha"
         name="captcha"
         label={t('auth.captcha')}
         rules={[{ required: true, message: t('auth.captchaRequired') }]}
@@ -143,10 +203,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             <button
               type="button"
               className="captcha-refresh"
-              onClick={() => void refreshCaptcha()}
+              onClick={refreshCaptcha}
               aria-label={t('auth.captchaRefresh')}
-              title={t('auth.captchaRefresh')}
-              disabled={captchaLoading}
+              title={
+                captchaCooldown > 0
+                  ? t('auth.captchaRateLimitedSeconds', { seconds: captchaCooldown })
+                  : t('auth.captchaRefresh')
+              }
+              disabled={captchaLoading || captchaCooldown > 0}
             >
               {captcha ? (
                 <img
@@ -156,6 +220,8 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
                 />
               ) : captchaLoading ? (
                 <Spin size="small" />
+              ) : captchaCooldown > 0 ? (
+                <span className="captcha-cooldown">{captchaCooldown}s</span>
               ) : (
                 <ReloadOutlined />
               )}
@@ -163,8 +229,19 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           }
         />
       </Form.Item>
-      <Form.Item>
-        <Button type="primary" htmlType="submit" block loading={submitting}>
+      {captchaErrorMessage ? (
+        <div className="login-captcha-error" role="alert">
+          {captchaErrorMessage}
+        </div>
+      ) : null}
+      <Form.Item className="login-submit-item">
+        <Button
+          className="login-submit"
+          type="primary"
+          htmlType="submit"
+          block
+          loading={submitting}
+        >
           {submitting ? t('auth.loggingIn') : t('auth.login')}
         </Button>
       </Form.Item>

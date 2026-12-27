@@ -61,6 +61,14 @@ export interface UpdateImageSettingsPayload {
   max_concurrent_downloads: number;
 }
 
+export interface SecuritySettings {
+  captcha_rate_limit_per_minute: number;
+}
+
+export interface UpdateSecuritySettingsPayload {
+  captcha_rate_limit_per_minute: number;
+}
+
 export interface UserListResponse {
   users: AppUser[];
 }

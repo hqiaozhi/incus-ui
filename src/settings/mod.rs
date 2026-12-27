@@ -17,10 +17,15 @@ use repo::BackendProfileRow;
 const LEGACY_KEY_BACKEND_URL: &str = "backend_url";
 const KEY_ACTIVE_BACKEND_ID: &str = "active_backend_id";
 const KEY_IMAGE_MAX_CONCURRENT_DOWNLOADS: &str = "image_max_concurrent_downloads";
+const KEY_CAPTCHA_RATE_LIMIT_PER_MINUTE: &str = "captcha_rate_limit_per_minute";
 
 pub const DEFAULT_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 3;
 pub const MIN_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 1;
 pub const MAX_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 10;
+
+pub const DEFAULT_CAPTCHA_RATE_LIMIT_PER_MINUTE: u32 = 30;
+pub const MIN_CAPTCHA_RATE_LIMIT_PER_MINUTE: u32 = 1;
+pub const MAX_CAPTCHA_RATE_LIMIT_PER_MINUTE: u32 = 600;
 
 fn data_base_dir(config: &AppConfig) -> PathBuf {
     config
@@ -50,6 +55,10 @@ pub fn active_backend_id_key() -> &'static str {
 
 pub fn image_max_concurrent_downloads_key() -> &'static str {
     KEY_IMAGE_MAX_CONCURRENT_DOWNLOADS
+}
+
+pub fn captcha_rate_limit_per_minute_key() -> &'static str {
+    KEY_CAPTCHA_RATE_LIMIT_PER_MINUTE
 }
 
 /// 生成 API 服务配置 ID。
@@ -195,6 +204,31 @@ pub fn validate_image_max_concurrent_downloads(value: u32) -> AppResult<u32> {
     Ok(value)
 }
 
+/// 读取图形验证码请求频率限制，未配置或值非法时回退到默认值。
+pub fn parse_captcha_rate_limit_per_minute(raw: Option<&str>) -> u32 {
+    raw.and_then(|value| value.trim().parse::<u32>().ok())
+        .filter(|value| {
+            (MIN_CAPTCHA_RATE_LIMIT_PER_MINUTE..=MAX_CAPTCHA_RATE_LIMIT_PER_MINUTE).contains(value)
+        })
+        .unwrap_or(DEFAULT_CAPTCHA_RATE_LIMIT_PER_MINUTE)
+}
+
+/// 校验图形验证码请求频率限制。
+pub fn validate_captcha_rate_limit_per_minute(value: u32) -> AppResult<u32> {
+    if !(MIN_CAPTCHA_RATE_LIMIT_PER_MINUTE..=MAX_CAPTCHA_RATE_LIMIT_PER_MINUTE).contains(&value) {
+        return Err(AppError::BadRequest(format!(
+            "captcha_rate_limit_per_minute must be between {MIN_CAPTCHA_RATE_LIMIT_PER_MINUTE} and {MAX_CAPTCHA_RATE_LIMIT_PER_MINUTE}"
+        )));
+    }
+    Ok(value)
+}
+
+/// 获取当前生效的图形验证码请求频率限制（次/分钟/客户端 IP）。
+pub async fn captcha_rate_limit_per_minute(pool: &SqlitePool) -> AppResult<u32> {
+    let raw = repo::get(pool, captcha_rate_limit_per_minute_key()).await?;
+    Ok(parse_captcha_rate_limit_per_minute(raw.as_deref()))
+}
+
 /// 校验后端地址：必须为 http/https 且包含主机名。
 pub fn validate_backend_url(raw: &str) -> AppResult<String> {
     let trimmed = raw.trim();
@@ -309,5 +343,25 @@ mod tests {
         );
         assert!(validate_image_max_concurrent_downloads(0).is_err());
         assert!(validate_image_max_concurrent_downloads(11).is_err());
+    }
+
+    #[test]
+    fn parses_captcha_rate_limit_with_default_fallback() {
+        assert_eq!(parse_captcha_rate_limit_per_minute(None), 30);
+        assert_eq!(parse_captcha_rate_limit_per_minute(Some("12")), 12);
+        assert_eq!(parse_captcha_rate_limit_per_minute(Some("0")), 30);
+        assert_eq!(parse_captcha_rate_limit_per_minute(Some("601")), 30);
+        assert_eq!(parse_captcha_rate_limit_per_minute(Some("abc")), 30);
+    }
+
+    #[test]
+    fn validates_captcha_rate_limit_range() {
+        assert_eq!(validate_captcha_rate_limit_per_minute(1).expect("min"), 1);
+        assert_eq!(
+            validate_captcha_rate_limit_per_minute(600).expect("max"),
+            600
+        );
+        assert!(validate_captcha_rate_limit_per_minute(0).is_err());
+        assert!(validate_captcha_rate_limit_per_minute(601).is_err());
     }
 }

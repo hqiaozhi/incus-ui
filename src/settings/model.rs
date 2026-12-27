@@ -58,3 +58,15 @@ pub struct ImageSettings {
 pub struct UpdateImageSettingsRequest {
     pub max_concurrent_downloads: u32,
 }
+
+/// 登录安全设置视图。
+#[derive(Debug, Clone, Serialize)]
+pub struct SecuritySettings {
+    pub captcha_rate_limit_per_minute: u32,
+}
+
+/// 更新登录安全设置的请求体。
+#[derive(Debug, Deserialize)]
+pub struct UpdateSecuritySettingsRequest {
+    pub captcha_rate_limit_per_minute: u32,
+}

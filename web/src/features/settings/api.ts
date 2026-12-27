@@ -6,7 +6,9 @@ import type {
   BackendProfilePayload,
   BackendTestResult,
   ImageSettings,
+  SecuritySettings,
   UpdateImageSettingsPayload,
+  UpdateSecuritySettingsPayload,
 } from '@/shared/types/app';
 
 export async function fetchBackendProfiles(): Promise<BackendProfile[]> {
@@ -67,6 +69,19 @@ export async function updateImageSettings(
   payload: UpdateImageSettingsPayload,
 ): Promise<ImageSettings> {
   return apiRequest<ImageSettings>('/settings/images', {
+    method: 'PUT',
+    body: payload,
+  });
+}
+
+export async function fetchSecuritySettings(): Promise<SecuritySettings> {
+  return apiRequest<SecuritySettings>('/settings/security');
+}
+
+export async function updateSecuritySettings(
+  payload: UpdateSecuritySettingsPayload,
+): Promise<SecuritySettings> {
+  return apiRequest<SecuritySettings>('/settings/security', {
     method: 'PUT',
     body: payload,
   });

@@ -7,6 +7,7 @@ use rand::{Rng, RngCore};
 
 const CAPTCHA_TTL_SECS: u64 = 300;
 const MAX_CAPTCHAS: usize = 2048;
+const RATE_WINDOW: Duration = Duration::from_secs(60);
 const CODE_LENGTH: usize = 4;
 const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TEXT_COLORS: [&str; 6] = [
@@ -17,6 +18,12 @@ const TEXT_COLORS: [&str; 6] = [
 struct CaptchaEntry {
     code: String,
     expires_at: Instant,
+}
+
+#[derive(Debug)]
+struct RateWindow {
+    window_start: Instant,
+    count: u32,
 }
 
 /// 一次性图形验证码：返回验证码 ID、SVG 图像与有效期（秒）。
@@ -30,6 +37,42 @@ pub struct CaptchaChallenge {
 fn store() -> &'static Mutex<HashMap<String, CaptchaEntry>> {
     static CAPTCHAS: OnceLock<Mutex<HashMap<String, CaptchaEntry>>> = OnceLock::new();
     CAPTCHAS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn rate_store() -> &'static Mutex<HashMap<String, RateWindow>> {
+    static RATE_LIMITS: OnceLock<Mutex<HashMap<String, RateWindow>>> = OnceLock::new();
+    RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 按客户端键执行固定窗口频率限制（默认 60 秒）；超限时返回建议重试等待秒数。
+pub fn check_rate_limit(client_key: &str, limit_per_minute: u32) -> Result<(), u64> {
+    check_rate_limit_at(client_key, limit_per_minute, Instant::now())
+}
+
+fn check_rate_limit_at(client_key: &str, limit_per_minute: u32, now: Instant) -> Result<(), u64> {
+    if limit_per_minute == 0 {
+        return Ok(());
+    }
+    let mut map = rate_store().lock().unwrap_or_else(|err| err.into_inner());
+    map.retain(|_, entry| now.saturating_duration_since(entry.window_start) < RATE_WINDOW);
+
+    let entry = map.entry(client_key.to_string()).or_insert(RateWindow {
+        window_start: now,
+        count: 0,
+    });
+    let elapsed = now.saturating_duration_since(entry.window_start);
+    if elapsed >= RATE_WINDOW {
+        entry.window_start = now;
+        entry.count = 0;
+    }
+    if entry.count >= limit_per_minute {
+        let remaining =
+            RATE_WINDOW.saturating_sub(now.saturating_duration_since(entry.window_start));
+        let retry_after = remaining.as_secs().max(1);
+        return Err(retry_after);
+    }
+    entry.count += 1;
+    Ok(())
 }
 
 pub fn create() -> CaptchaChallenge {
@@ -86,45 +129,106 @@ fn render_svg(code: &str) -> String {
     let mut rng = rand::thread_rng();
     let width = 132;
     let height = 44;
+    let seed = rng.gen_range(1..=9999u32);
+    let freq_x = rng.gen_range(14..=24) as f32 / 1000.0;
+    let freq_y = rng.gen_range(45..=85) as f32 / 1000.0;
+    let displace = rng.gen_range(18..=28) as f32 / 10.0;
+    let blur = rng.gen_range(12..=24) as f32 / 100.0;
     let mut parts = vec![
         format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="captcha">"#
         ),
-        r##"<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eef4ff"/><stop offset="100%" stop-color="#f6efff"/></linearGradient></defs>"##.to_string(),
+        format!(
+            r##"<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e8efff"/><stop offset="100%" stop-color="#f3ebff"/></linearGradient>
+<filter id="warp" x="-15%" y="-20%" width="130%" height="140%">
+<feTurbulence type="fractalNoise" baseFrequency="{freq_x:.3} {freq_y:.3}" numOctaves="2" seed="{seed}" result="noise"/>
+<feDisplacementMap in="SourceGraphic" in2="noise" scale="{displace:.1}" xChannelSelector="R" yChannelSelector="G"/>
+<feGaussianBlur stdDeviation="{blur:.2}"/>
+</filter>
+</defs>"##
+        ),
         format!(r##"<rect width="{width}" height="{height}" rx="8" fill="url(#bg)"/>"##),
     ];
 
+    for _ in 0..6 {
+        let cx = rng.gen_range(0..width);
+        let cy = rng.gen_range(0..height);
+        let r = rng.gen_range(8..22);
+        let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
+        let opacity = rng.gen_range(4..=7) as f32 / 100.0;
+        parts.push(format!(
+            r##"<circle cx="{cx}" cy="{cy}" r="{r}" fill="{color}" fill-opacity="{opacity:.2}"/>"##
+        ));
+    }
+
     for _ in 0..4 {
+        let x1 = rng.gen_range(0..width);
+        let y1 = rng.gen_range(2..height - 2);
+        let x2 = rng.gen_range(0..width);
+        let y2 = rng.gen_range(2..height - 2);
+        let cx = rng.gen_range(-20..width + 20);
+        let cy = rng.gen_range(0..height);
+        let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
+        let opacity = rng.gen_range(15..=28) as f32 / 100.0;
+        let stroke_width = rng.gen_range(10..=16) as f32 / 10.0;
+        parts.push(format!(
+            r##"<path d="M{x1} {y1} Q {cx} {cy} {x2} {y2}" stroke="{color}" stroke-opacity="{opacity:.2}" stroke-width="{stroke_width:.1}" fill="none"/>"##
+        ));
+    }
+
+    for _ in 0..24 {
+        let cx = rng.gen_range(0..width);
+        let cy = rng.gen_range(0..height);
+        let r = rng.gen_range(1..4) as f32 / 2.0;
+        let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
+        let opacity = rng.gen_range(14..=36) as f32 / 100.0;
+        parts.push(format!(
+            r##"<circle cx="{cx}" cy="{cy}" r="{r:.1}" fill="{color}" fill-opacity="{opacity:.2}"/>"##
+        ));
+    }
+
+    parts.push(r##"<g filter="url(#warp)" fill-opacity="0.95">"##.to_string());
+    let step: i32 = 26;
+    let start_x: i32 = 20;
+    for (index, ch) in code.chars().enumerate() {
+        let x = start_x + index as i32 * step + rng.gen_range(-3..=3);
+        let y = 32 + rng.gen_range(-3..=3);
+        let angle = rng.gen_range(-20..=20);
+        let skew = rng.gen_range(-8..=8);
+        let font_size = rng.gen_range(24..=28);
+        let scale_x = rng.gen_range(90..=108) as f32 / 100.0;
+        let weight = [600, 700, 800][rng.gen_range(0..3)];
+        let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
+        parts.push(format!(
+            r#"<text x="0" y="0" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="{font_size}" font-weight="{weight}" fill="{color}" transform="translate({x} {y}) rotate({angle}) skewX({skew}) scale({scale_x:.2} 1)">{ch}</text>"#
+        ));
+    }
+    parts.push("</g>".to_string());
+
+    for _ in 0..2 {
         let x1 = rng.gen_range(0..width);
         let y1 = rng.gen_range(4..height - 4);
         let x2 = rng.gen_range(0..width);
         let y2 = rng.gen_range(4..height - 4);
-        let cx = rng.gen_range(0..height);
-        let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
-        parts.push(format!(
-            r##"<path d="M{x1} {y1} Q {cx} {y2} {x2} {y2}" stroke="{color}" stroke-opacity="0.28" stroke-width="1.4" fill="none"/>"##
-        ));
-    }
-
-    for _ in 0..18 {
         let cx = rng.gen_range(0..width);
         let cy = rng.gen_range(0..height);
-        let r = rng.gen_range(1..3);
         let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
+        let opacity = rng.gen_range(12..=22) as f32 / 100.0;
+        let stroke_width = rng.gen_range(9..=14) as f32 / 10.0;
         parts.push(format!(
-            r##"<circle cx="{cx}" cy="{cy}" r="{r}" fill="{color}" fill-opacity="0.35"/>"##
+            r##"<path d="M{x1} {y1} Q {cx} {cy} {x2} {y2}" stroke="{color}" stroke-opacity="{opacity:.2}" stroke-width="{stroke_width:.1}" fill="none"/>"##
         ));
     }
 
-    let step = 27;
-    let start_x = 16;
-    for (index, ch) in code.chars().enumerate() {
-        let x = start_x + index * step + rng.gen_range(0..5);
-        let y = 31 + rng.gen_range(-3..4);
-        let angle = rng.gen_range(-22..23);
+    for _ in 0..12 {
+        let cx = rng.gen_range(0..width);
+        let cy = rng.gen_range(0..height);
+        let r = rng.gen_range(1..5) as f32 / 2.0;
         let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
+        let opacity = rng.gen_range(10..=28) as f32 / 100.0;
         parts.push(format!(
-            r#"<text x="{x}" y="{y}" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="25" font-weight="700" fill="{color}" transform="rotate({angle} {x} {y})">{ch}</text>"#
+            r##"<circle cx="{cx}" cy="{cy}" r="{r:.1}" fill="{color}" fill-opacity="{opacity:.2}"/>"##
         ));
     }
 
@@ -170,5 +274,19 @@ mod tests {
         assert!(!verify(&challenge.id, "XY7"));
         assert!(!verify(&challenge.id, "XY78"));
         assert!(!verify("", "XY78"));
+    }
+
+    #[test]
+    fn rate_limit_blocks_and_resets_after_window() {
+        let start = Instant::now();
+        assert!(check_rate_limit_at("rate-test-1", 2, start).is_ok());
+        assert!(check_rate_limit_at("rate-test-1", 2, start).is_ok());
+        let retry_after = check_rate_limit_at("rate-test-1", 2, start)
+            .expect_err("third request should be limited");
+        assert!((1..=60).contains(&retry_after));
+        assert!(check_rate_limit_at("rate-test-2", 2, start).is_ok());
+
+        let after_window = start + RATE_WINDOW;
+        assert!(check_rate_limit_at("rate-test-1", 2, after_window).is_ok());
     }
 }

@@ -576,14 +576,22 @@ a {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 420px;
-  padding: 32px 30px 28px;
+  max-width: 432px;
+  padding: 36px 34px 30px;
   border: 1px solid var(--hairline);
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--surface-glass-strong);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+  box-shadow:
+    0 28px 70px rgba(15, 23, 42, 0.16),
+    0 2px 6px rgba(15, 23, 42, 0.05);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
+}
+
+:root[data-theme='dark'] .login-card {
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .login-brand {
@@ -591,82 +599,294 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 22px;
+  gap: 12px;
+  margin-bottom: 26px;
   text-align: center;
 }
 
 .login-brand .brand-mark {
-  width: 46px;
-  height: 46px;
-  font-size: 22px;
-  border-radius: 11px;
+  width: 50px;
+  height: 50px;
+  font-size: 24px;
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(0, 122, 255, 0.24);
 }
 
 .login-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
 }
 
 .login-subtitle {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: 13.5px;
   color: var(--text-secondary);
 }
 
 .login-hint {
-  margin-top: 16px;
-  padding: 10px 12px;
+  margin-top: 18px;
+  padding: 11px 13px;
   font-size: 12.5px;
+  line-height: 1.5;
   color: var(--text-secondary);
-  border-radius: 10px;
-  background: rgba(0, 122, 255, 0.08);
+  border: 1px solid rgba(0, 122, 255, 0.1);
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.09), rgba(88, 86, 214, 0.06));
 }
 
-.login-form .ant-form-item:last-child {
-  margin-bottom: 0;
+.login-form .ant-form-item {
+  margin-bottom: 16px;
 }
 
-.login-form .ant-form-item .ant-form-item-label > label {
-  font-size: 13.5px;
+.login-field .ant-form-item-row {
+  position: relative;
+}
+
+.login-field .ant-form-item-label {
+  position: absolute;
+  top: 30px;
+  left: 44px;
+  z-index: 2;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease;
+}
+
+.login-field .ant-form-item-label > label {
+  height: auto !important;
+  min-height: 0 !important;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.2 !important;
   color: var(--text-secondary);
+  transition:
+    font-size 0.18s ease,
+    color 0.18s ease;
 }
 
-.login-form .ant-form-item .ant-form-item-control {
+.login-field .ant-form-item-label > label::after {
+  display: none;
+}
+
+.login-field:focus-within .ant-form-item-label,
+.login-field:has(input:not(:placeholder-shown)) .ant-form-item-label {
+  opacity: 0;
+}
+
+.login-field .ant-form-item-control {
   min-width: 0;
 }
 
-.captcha-input .ant-input-affix-wrapper {
-  padding-inline-end: 4px;
+.login-field .ant-form-item-control-input {
+  min-height: 60px;
+}
+
+.login-field .ant-input-affix-wrapper {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+
+:root[data-theme='dark'] .login-field .ant-input-affix-wrapper {
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.login-field .ant-input-affix-wrapper:hover {
+  border-color: rgba(0, 122, 255, 0.35);
+  background: var(--surface-elevated);
+}
+
+.login-field .ant-input-affix-wrapper:focus-within,
+.login-field .ant-input-affix-wrapper-focused {
+  border-color: var(--accent-blue);
+  background: var(--surface-elevated);
+  outline: none;
+  box-shadow:
+    0 0 0 4px rgba(0, 122, 255, 0.14),
+    0 6px 18px rgba(0, 122, 255, 0.1);
+}
+
+.login-field .ant-input-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-end: 10px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-tertiary);
+  transition:
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.login-field .ant-input-suffix {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.login-field .ant-input-affix-wrapper:focus-within .ant-input-prefix {
+  color: var(--accent-blue);
+  transform: scale(1.06);
+}
+
+.login-field .ant-input-affix-wrapper > input.ant-input {
+  height: 40px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 40px;
+  color: var(--text-primary);
+  background: transparent;
+  box-shadow: none;
+}
+
+.login-field .ant-input-affix-wrapper > input.ant-input::placeholder {
+  color: transparent;
+  user-select: none;
+}
+
+.login-field .ant-input-clear-icon,
+.login-field .ant-input-password-icon {
+  color: var(--text-tertiary);
+  transition: color 0.18s ease;
+}
+
+.login-field .ant-input-clear-icon:hover,
+.login-field .ant-input-password-icon:hover {
+  color: var(--accent-blue);
+}
+
+.login-field .ant-form-item-explain {
+  margin-top: 6px;
+  padding-left: 4px;
+  font-size: 12px;
+}
+
+.login-field .ant-input-affix-wrapper-status-error,
+.login-field .ant-input-affix-wrapper-status-error:hover {
+  border-color: var(--accent-red);
+}
+
+.login-field .ant-input-affix-wrapper-status-error:focus-within {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.14);
+}
+
+.login-field:has(.ant-input-affix-wrapper-status-error) .ant-form-item-label > label {
+  color: var(--accent-red);
+}
+
+.login-field-captcha .ant-input-affix-wrapper {
+  padding-inline-end: 8px;
 }
 
 .captcha-refresh {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 102px;
-  height: 28px;
+  width: 108px;
+  height: 40px;
   padding: 0;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
+  border: 1px solid rgba(0, 122, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(0, 122, 255, 0.06);
   color: var(--text-secondary);
   cursor: pointer;
   overflow: hidden;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.captcha-refresh:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.4);
+  background: rgba(0, 122, 255, 0.1);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.15);
+}
+
+.captcha-refresh:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.captcha-refresh:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
 }
 
 .captcha-refresh:disabled {
-  cursor: progress;
+  cursor: not-allowed;
+  opacity: 0.72;
 }
 
 .captcha-image {
   display: block;
-  width: 102px;
-  height: 28px;
+  width: 104px;
+  height: 36px;
+  border-radius: 8px;
   object-fit: cover;
+}
+
+.captcha-cooldown {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.login-captcha-error {
+  margin: -8px 0 14px 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--accent-red);
+}
+
+.login-form .ant-form-item.login-submit-item {
+  margin-top: 6px;
+  margin-bottom: 0;
+}
+
+.login-submit {
+  height: 50px !important;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px rgba(0, 122, 255, 0.26);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.login-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(0, 122, 255, 0.32);
+  filter: brightness(1.02);
+}
+
+.login-submit:active:not(:disabled) {
+  transform: translateY(0) scale(0.995);
 }
 
 /* ---------- 表单弹窗 ---------- */

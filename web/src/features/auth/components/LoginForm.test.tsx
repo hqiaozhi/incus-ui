@@ -3,6 +3,8 @@ import '@/lib/i18n';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App as AntdApp } from 'antd';
 
+import { ApiError } from '@/lib/http';
+
 import { LoginForm } from './LoginForm';
 
 const { loginMock, fetchCaptchaMock } = vi.hoisted(() => ({
@@ -63,5 +65,18 @@ describe('LoginForm', () => {
     expect(await screen.findByText('请输入密码')).toBeInTheDocument();
     expect(await screen.findByText('请输入验证码')).toBeInTheDocument();
     expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it('shows countdown and disables refresh when captcha requests are rate limited', async () => {
+    fetchCaptchaMock.mockRejectedValueOnce(new ApiError('too many captcha requests', 429, 42));
+    render(
+      <AntdApp>
+        <LoginForm />
+      </AntdApp>,
+    );
+
+    expect(await screen.findByText('验证码请求过于频繁，请 42 秒后再试')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '点击刷新验证码' })).toBeDisabled();
+    expect(fetchCaptchaMock).toHaveBeenCalledTimes(1);
   });
 });

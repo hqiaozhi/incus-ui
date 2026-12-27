@@ -7,11 +7,13 @@ export const UNAUTHORIZED_EVENT = 'incus-ui:unauthorized';
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly retryAfter: number | null;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, retryAfter: number | null = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -47,15 +49,30 @@ function notifyUnauthorized(path: string): void {
 
 async function toApiError(response: Response): Promise<ApiError> {
   let message = response.statusText || `HTTP ${response.status}`;
+  let retryAfter: number | null = null;
+  const headerRetry = Number(response.headers.get('Retry-After'));
+  if (Number.isFinite(headerRetry) && headerRetry > 0) {
+    retryAfter = Math.ceil(headerRetry);
+  }
   try {
-    const payload = (await response.json()) as { error?: unknown };
+    const payload = (await response.json()) as {
+      error?: unknown;
+      retry_after_secs?: unknown;
+    };
     if (typeof payload.error === 'string' && payload.error) {
       message = payload.error;
+    }
+    if (
+      typeof payload.retry_after_secs === 'number' &&
+      Number.isFinite(payload.retry_after_secs) &&
+      payload.retry_after_secs > 0
+    ) {
+      retryAfter = Math.ceil(payload.retry_after_secs);
     }
   } catch {
     // 响应体不是 JSON 时保留 HTTP 状态文案
   }
-  return new ApiError(message, response.status);
+  return new ApiError(message, response.status, retryAfter);
 }
 
 function buildInit(options: ApiRequestOptions): RequestInit {

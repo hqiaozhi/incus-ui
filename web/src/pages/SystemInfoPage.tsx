@@ -1,6 +1,6 @@
 import { CopyOutlined, EditOutlined } from '@ant-design/icons';
-import { App, Button, Card } from 'antd';
-import { useState } from 'react';
+import { App, Button, Card, Form, InputNumber } from 'antd';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigKeyValues } from '@/components/ui/ConfigKeyValues';
@@ -8,21 +8,51 @@ import { ConfigMapModal } from '@/components/ui/ConfigMapModal';
 import { KeyValueGrid, type KeyValueItem } from '@/components/ui/KeyValueGrid';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
+import { useAuth } from '@/features/auth/authContext';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { useServerInfo, useSystemInfo, useUpdateServerConfig } from '@/features/server/queries';
+import { useSecuritySettings, useUpdateSecuritySettings } from '@/features/settings/queries';
 import { describeError } from '@/lib/errors';
 import { formatDuration } from '@/lib/format';
+
+interface SecuritySettingsFormValues {
+  captcha_rate_limit_per_minute: number;
+}
 
 export function SystemInfoPage() {
   const { t } = useTranslation();
   const { message } = App.useApp();
+  const { user } = useAuth();
   const { project } = useProjectContext();
   const systemQuery = useSystemInfo();
   const serverQuery = useServerInfo();
   const updateConfigMutation = useUpdateServerConfig();
+  const [securityForm] = Form.useForm<SecuritySettingsFormValues>();
+  const isAdmin = user?.role === 'admin';
+  const securityQuery = useSecuritySettings(isAdmin);
+  const updateSecurityMutation = useUpdateSecuritySettings();
   const [configOpen, setConfigOpen] = useState(false);
   const system = systemQuery.data;
   const server = serverQuery.data;
+  const security = securityQuery.data;
+
+  useEffect(() => {
+    if (security) {
+      securityForm.setFieldsValue({
+        captcha_rate_limit_per_minute: security.captcha_rate_limit_per_minute,
+      });
+    }
+  }, [security, securityForm]);
+
+  const handleSecuritySubmit = async (values: SecuritySettingsFormValues) => {
+    try {
+      await updateSecurityMutation.mutateAsync(values);
+      message.success(t('settings.securitySettingsSaved'));
+    } catch (error) {
+      message.error(describeError(error, t, 'common.operationFailed'));
+      throw error;
+    }
+  };
 
   const handleConfigSubmit = async (values: { config: Record<string, string> }) => {
     try {
@@ -147,6 +177,53 @@ export function SystemInfoPage() {
             <KeyValueGrid items={connectionItems} />
           </QueryBoundary>
         </Card>
+        {isAdmin ? (
+          <Card className="apple-card" title={t('settings.securityTitle')}>
+            <QueryBoundary
+              isLoading={securityQuery.isLoading}
+              isError={securityQuery.isError}
+              error={securityQuery.error}
+              onRetry={() => void securityQuery.refetch()}
+            >
+              <Form<SecuritySettingsFormValues>
+                form={securityForm}
+                layout="horizontal"
+                labelCol={{ flex: '220px' }}
+                wrapperCol={{ flex: 1 }}
+                initialValues={{
+                  captcha_rate_limit_per_minute: security?.captcha_rate_limit_per_minute ?? 30,
+                }}
+                onFinish={(values) => void handleSecuritySubmit(values)}
+              >
+                <Form.Item
+                  name="captcha_rate_limit_per_minute"
+                  label={t('settings.captchaRateLimit')}
+                  extra={t('settings.captchaRateLimitHint')}
+                  rules={[
+                    { required: true, message: t('settings.captchaRateLimitInvalid') },
+                    {
+                      type: 'number',
+                      min: 1,
+                      max: 600,
+                      message: t('settings.captchaRateLimitInvalid'),
+                    },
+                  ]}
+                >
+                  <InputNumber min={1} max={600} precision={0} style={{ width: 160 }} />
+                </Form.Item>
+                <Form.Item label={null}>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    loading={updateSecurityMutation.isPending}
+                  >
+                    {t('settings.saveSecuritySettings')}
+                  </Button>
+                </Form.Item>
+              </Form>
+            </QueryBoundary>
+          </Card>
+        ) : null}
         <Card className="apple-card" title={t('settings.server')}>
           <QueryBoundary
             isLoading={serverQuery.isLoading}

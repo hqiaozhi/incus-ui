@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/queryKeys';
-import type { BackendProfilePayload, UpdateImageSettingsPayload } from '@/shared/types/app';
+import type {
+  BackendProfilePayload,
+  UpdateImageSettingsPayload,
+  UpdateSecuritySettingsPayload,
+} from '@/shared/types/app';
 
 import {
   activateBackendProfile,
@@ -10,9 +14,11 @@ import {
   fetchBackendProfileCertificates,
   fetchBackendProfiles,
   fetchImageSettings,
+  fetchSecuritySettings,
   testBackendProfile,
   updateBackendProfile,
   updateImageSettings,
+  updateSecuritySettings,
 } from './api';
 
 function invalidateBackendQueries(queryClient: ReturnType<typeof useQueryClient>) {
@@ -94,6 +100,24 @@ export function useUpdateImageSettings() {
     mutationFn: (payload: UpdateImageSettingsPayload) => updateImageSettings(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.settings.images });
+    },
+  });
+}
+
+export function useSecuritySettings(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.settings.security,
+    queryFn: fetchSecuritySettings,
+    enabled,
+  });
+}
+
+export function useUpdateSecuritySettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateSecuritySettingsPayload) => updateSecuritySettings(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.security });
     },
   });
 }

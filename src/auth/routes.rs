@@ -1,25 +1,57 @@
+use std::net::SocketAddr;
+
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
 use axum::http::StatusCode;
-use axum::http::header::{HeaderMap, HeaderValue, SET_COOKIE};
+use axum::http::header::{HeaderMap, HeaderValue, RETRY_AFTER, SET_COOKIE};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 
 use crate::errors::{AppError, AppResult};
 use crate::infra::state::AppState;
+use crate::settings;
 use crate::shared::http::{SESSION_COOKIE, clear_session_cookie, extract_cookie, session_cookie};
 
 use super::extractor::AuthUser;
 use super::model::{ChangePasswordRequest, LoginRequest};
 use super::{captcha, password, repo, session};
 
-pub async fn captcha() -> Json<Value> {
+pub async fn captcha(
+    State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+) -> AppResult<Response> {
+    let client_key = peer.ip().to_string();
+    let limit = settings::captcha_rate_limit_per_minute(&state.db).await?;
+    if let Err(retry_after_secs) = captcha::check_rate_limit(&client_key, limit) {
+        tracing::warn!(
+            client_ip = %client_key,
+            limit_per_minute = limit,
+            retry_after_secs,
+            "captcha request rate limit exceeded"
+        );
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            RETRY_AFTER,
+            HeaderValue::from_str(&retry_after_secs.to_string())
+                .unwrap_or_else(|_| HeaderValue::from_static("60")),
+        );
+        return Ok((
+            StatusCode::TOO_MANY_REQUESTS,
+            headers,
+            Json(json!({
+                "error": "too many captcha requests",
+                "retry_after_secs": retry_after_secs,
+            })),
+        )
+            .into_response());
+    }
     let challenge = captcha::create();
-    Json(json!({
+    Ok(Json(json!({
         "captcha_id": challenge.id,
         "image": challenge.svg,
         "expires_in": challenge.expires_in,
     }))
+    .into_response())
 }
 
 pub async fn login(

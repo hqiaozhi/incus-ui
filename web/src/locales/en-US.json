@@ -106,7 +106,9 @@
     "captchaInvalid": "Invalid or expired captcha",
     "captchaRefresh": "Click to refresh captcha",
     "captchaAlt": "Captcha image",
-    "captchaLoadFailed": "Failed to load captcha, click to retry"
+    "captchaLoadFailed": "Failed to load captcha, click to retry",
+    "captchaRateLimited": "Too many captcha requests, please try again later",
+    "captchaRateLimitedSeconds": "Too many captcha requests, retry in {{seconds}}s"
   },
   "theme": {
     "light": "Light mode",
@@ -991,6 +993,12 @@
     "downloadConcurrencyInvalid": "Enter an integer between 1 and 10",
     "saveImageSettings": "Save settings",
     "imageSettingsSaved": "Image settings saved",
+    "securityTitle": "Login security",
+    "captchaRateLimit": "Captcha request rate limit",
+    "captchaRateLimitHint": "Maximum captcha requests per client IP per minute (1-600). Default 30.",
+    "captchaRateLimitInvalid": "Enter an integer between 1 and 600",
+    "saveSecuritySettings": "Save settings",
+    "securitySettingsSaved": "Security settings saved",
     "serverConfigUpdateSuccess": "Server config updated",
     "serverConfigEditTitle": "Edit server config",
     "apiProfilesTitle": "API services",

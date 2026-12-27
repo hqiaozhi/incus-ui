@@ -12,13 +12,15 @@ use crate::infra::state::AppState;
 
 use super::model::{
     BackendProfile, BackendProfileCertificates, BackendProfileList, BackendProfileRequest,
-    BackendTestResult, ImageSettings, UpdateImageSettingsRequest,
+    BackendTestResult, ImageSettings, SecuritySettings, UpdateImageSettingsRequest,
+    UpdateSecuritySettingsRequest,
 };
 use super::repo::{self, BackendProfileRow};
 use super::{
-    active_backend_id, active_backend_id_key, generate_profile_id,
-    image_max_concurrent_downloads_key, parse_image_max_concurrent_downloads, profile_cert_dir,
-    read_profile_certs, remove_profile_certs, validate_backend_url,
+    active_backend_id, active_backend_id_key, captcha_rate_limit_per_minute_key,
+    generate_profile_id, image_max_concurrent_downloads_key, parse_captcha_rate_limit_per_minute,
+    parse_image_max_concurrent_downloads, profile_cert_dir, read_profile_certs,
+    remove_profile_certs, validate_backend_url, validate_captcha_rate_limit_per_minute,
     validate_image_max_concurrent_downloads, write_profile_certs,
 };
 
@@ -336,6 +338,41 @@ pub async fn update_image_settings(
     tracing::info!(max_concurrent_downloads = value, "image settings updated");
     Ok(Json(ImageSettings {
         max_concurrent_downloads: value,
+    }))
+}
+
+/// 获取登录安全设置（仅管理员）。
+pub async fn get_security_settings(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> AppResult<Json<SecuritySettings>> {
+    auth.require_admin()?;
+    let raw = repo::get(&state.db, captcha_rate_limit_per_minute_key()).await?;
+    Ok(Json(SecuritySettings {
+        captcha_rate_limit_per_minute: parse_captcha_rate_limit_per_minute(raw.as_deref()),
+    }))
+}
+
+/// 更新登录安全设置（仅管理员）。
+pub async fn update_security_settings(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Json(payload): Json<UpdateSecuritySettingsRequest>,
+) -> AppResult<Json<SecuritySettings>> {
+    auth.require_admin()?;
+    let value = validate_captcha_rate_limit_per_minute(payload.captcha_rate_limit_per_minute)?;
+    repo::upsert(
+        &state.db,
+        captcha_rate_limit_per_minute_key(),
+        &value.to_string(),
+    )
+    .await?;
+    tracing::info!(
+        captcha_rate_limit_per_minute = value,
+        "security settings updated"
+    );
+    Ok(Json(SecuritySettings {
+        captcha_rate_limit_per_minute: value,
     }))
 }
 

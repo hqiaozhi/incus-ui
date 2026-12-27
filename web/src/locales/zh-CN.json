@@ -106,7 +106,9 @@
     "captchaInvalid": "验证码错误或已过期",
     "captchaRefresh": "点击刷新验证码",
     "captchaAlt": "图形验证码",
-    "captchaLoadFailed": "验证码加载失败，请点击刷新"
+    "captchaLoadFailed": "验证码加载失败，请点击刷新",
+    "captchaRateLimited": "验证码请求过于频繁，请稍后再试",
+    "captchaRateLimitedSeconds": "验证码请求过于频繁，请 {{seconds}} 秒后再试"
   },
   "theme": {
     "light": "浅色模式",
@@ -991,6 +993,12 @@
     "downloadConcurrencyInvalid": "请输入 1-10 之间的整数",
     "saveImageSettings": "保存设置",
     "imageSettingsSaved": "镜像设置已保存",
+    "securityTitle": "登录安全",
+    "captchaRateLimit": "验证码请求频率限制",
+    "captchaRateLimitHint": "每个客户端 IP 每分钟最多请求图形验证码的次数（1-600），默认 30",
+    "captchaRateLimitInvalid": "请输入 1-600 之间的整数",
+    "saveSecuritySettings": "保存设置",
+    "securitySettingsSaved": "安全设置已保存",
     "serverConfigUpdateSuccess": "服务器配置已更新",
     "serverConfigEditTitle": "编辑服务器配置",
     "apiProfilesTitle": "API 服务列表",
