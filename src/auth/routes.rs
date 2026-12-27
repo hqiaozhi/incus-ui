@@ -12,7 +12,10 @@ use crate::audit::{AuditActor, AuditEvent, header_user_agent, record};
 use crate::errors::{AppError, AppResult};
 use crate::infra::state::AppState;
 use crate::settings;
-use crate::shared::http::{SESSION_COOKIE, clear_session_cookie, extract_cookie, session_cookie};
+use crate::shared::http::{
+    ACCESS_COOKIE, LEGACY_SESSION_COOKIE, REFRESH_COOKIE, access_cookie, clear_all_auth_cookies,
+    extract_cookie, refresh_cookie,
+};
 
 use super::extractor::AuthUser;
 use super::model::{CaptchaVerifyRequest, ChangePasswordRequest, LoginRequest, User};
@@ -183,7 +186,16 @@ pub async fn login(
         return Err(AppError::Unauthorized);
     }
 
-    let token = session::create_session(&state.db, user.id, state.config.session_ttl_secs).await?;
+    let session_ttl_secs =
+        settings::session_ttl_secs(&state.db, state.config.session_ttl_secs).await?;
+    let tokens = session::create_session(
+        &state.db,
+        &user,
+        state.jwt_secret.as_slice(),
+        session_ttl_secs,
+        state.config.access_token_ttl_secs,
+    )
+    .await?;
     repo::update_last_login(&state.db, user.id).await?;
     user.last_login_at = Some(chrono::Utc::now().to_rfc3339());
 
@@ -200,12 +212,30 @@ pub async fn login(
     )
     .await;
 
-    let response = json_with_cookie(
-        &token_cookie(&state, &token),
-        json!({ "user": user }),
+    let cookies = session_cookies(&state, &tokens);
+    json_with_cookies(&cookies, json!({ "user": user }), StatusCode::OK)
+}
+
+pub async fn refresh(State(state): State<AppState>, headers: HeaderMap) -> AppResult<Response> {
+    let Some(refresh_token) = extract_cookie(&headers, REFRESH_COOKIE).map(str::to_owned) else {
+        return unauthorized_with_cleared_cookies(&state);
+    };
+    let rotated = session::refresh_session(
+        &state.db,
+        state.jwt_secret.as_slice(),
+        &refresh_token,
+        state.config.access_token_ttl_secs,
+    )
+    .await?;
+    let Some(tokens) = rotated else {
+        return unauthorized_with_cleared_cookies(&state);
+    };
+    let cookies = session_cookies(&state, &tokens);
+    json_with_cookies(
+        &cookies,
+        json!({ "ok": true, "expires_in": tokens.access_max_age }),
         StatusCode::OK,
-    )?;
-    Ok(response)
+    )
 }
 
 pub async fn logout(
@@ -216,13 +246,33 @@ pub async fn logout(
     let started = Instant::now();
     let ip = peer.ip().to_string();
     let user_agent = header_user_agent(&headers);
+    let access_token = extract_cookie(&headers, ACCESS_COOKIE).map(str::to_owned);
+    let refresh_token = extract_cookie(&headers, REFRESH_COOKIE).map(str::to_owned);
+    let legacy_token = extract_cookie(&headers, LEGACY_SESSION_COOKIE).map(str::to_owned);
     let mut logged_user = None;
-    if let Some(token) = extract_cookie(&headers, SESSION_COOKIE).map(str::to_owned) {
-        logged_user = session::user_by_token(&state.db, &token)
+    if let Some(token) = access_token.as_deref() {
+        logged_user = session::user_by_access_token(&state.db, state.jwt_secret.as_slice(), token)
             .await
             .ok()
             .flatten();
-        session::revoke_session(&state.db, &token).await?;
+    }
+    if logged_user.is_none() {
+        if let Some(token) = refresh_token.as_deref() {
+            logged_user =
+                session::user_by_refresh_token(&state.db, state.jwt_secret.as_slice(), token)
+                    .await
+                    .ok()
+                    .flatten();
+        }
+    }
+    if let Some(token) = access_token.as_deref() {
+        session::revoke_session_from_token(&state.db, state.jwt_secret.as_slice(), token).await?;
+    }
+    if let Some(token) = refresh_token.as_deref() {
+        session::revoke_session_from_token(&state.db, state.jwt_secret.as_slice(), token).await?;
+    }
+    if let Some(token) = legacy_token.as_deref() {
+        session::revoke_legacy_token(&state.db, token).await?;
     }
     if let Some(user) = logged_user.as_ref() {
         audit_auth(
@@ -238,8 +288,8 @@ pub async fn logout(
         )
         .await;
     }
-    let cookie = clear_session_cookie(state.config.cookie_secure);
-    json_with_cookie(&cookie, json!({ "ok": true }), StatusCode::OK)
+    let cookies = clear_all_auth_cookies(state.config.cookie_secure);
+    json_with_cookies(&cookies, json!({ "ok": true }), StatusCode::OK)
 }
 
 pub async fn me(auth: AuthUser) -> AppResult<Json<Value>> {
@@ -296,10 +346,17 @@ pub async fn change_password(
     let new_hash = password::hash_password(payload.new_password).await?;
     repo::update_password(&state.db, auth.0.id, &new_hash).await?;
 
-    let current_token = extract_cookie(&headers, SESSION_COOKIE).map(str::to_owned);
-    session::revoke_user_sessions(&state.db, auth.0.id, current_token.as_deref()).await?;
-    let token =
-        session::create_session(&state.db, auth.0.id, state.config.session_ttl_secs).await?;
+    session::revoke_user_sessions(&state.db, auth.0.id).await?;
+    let session_ttl_secs =
+        settings::session_ttl_secs(&state.db, state.config.session_ttl_secs).await?;
+    let tokens = session::create_session(
+        &state.db,
+        &auth.0,
+        state.jwt_secret.as_slice(),
+        session_ttl_secs,
+        state.config.access_token_ttl_secs,
+    )
+    .await?;
 
     audit_auth(
         &state,
@@ -314,11 +371,8 @@ pub async fn change_password(
     )
     .await;
 
-    json_with_cookie(
-        &token_cookie(&state, &token),
-        json!({ "ok": true }),
-        StatusCode::OK,
-    )
+    let cookies = session_cookies(&state, &tokens);
+    json_with_cookies(&cookies, json!({ "ok": true }), StatusCode::OK)
 }
 
 fn login_actor(user: Option<&User>, username: &str, ip: &str, user_agent: &str) -> AuditActor {
@@ -347,19 +401,38 @@ async fn audit_auth(
     record(&state.db, &event).await;
 }
 
-fn token_cookie(state: &AppState, token: &str) -> String {
-    session_cookie(
-        token,
-        state.config.session_ttl_secs,
-        state.config.cookie_secure,
+fn session_cookies(state: &AppState, tokens: &session::SessionTokens) -> Vec<String> {
+    vec![
+        access_cookie(
+            &tokens.access_token,
+            tokens.access_max_age,
+            state.config.cookie_secure,
+        ),
+        refresh_cookie(
+            &tokens.refresh_token,
+            tokens.refresh_max_age,
+            state.config.cookie_secure,
+        ),
+        crate::shared::http::clear_legacy_session_cookie(state.config.cookie_secure),
+    ]
+}
+
+fn unauthorized_with_cleared_cookies(state: &AppState) -> AppResult<Response> {
+    let cookies = clear_all_auth_cookies(state.config.cookie_secure);
+    json_with_cookies(
+        &cookies,
+        json!({ "error": "unauthorized" }),
+        StatusCode::UNAUTHORIZED,
     )
 }
 
-fn json_with_cookie(cookie: &str, body: Value, status: StatusCode) -> AppResult<Response> {
+fn json_with_cookies(cookies: &[String], body: Value, status: StatusCode) -> AppResult<Response> {
     let mut headers = HeaderMap::new();
-    let value = HeaderValue::from_str(cookie)
-        .map_err(|err| AppError::Internal(format!("invalid cookie header: {err}")))?;
-    headers.insert(SET_COOKIE, value);
+    for cookie in cookies {
+        let value = HeaderValue::from_str(cookie)
+            .map_err(|err| AppError::Internal(format!("invalid cookie header: {err}")))?;
+        headers.append(SET_COOKIE, value);
+    }
     Ok((status, headers, Json(body)).into_response())
 }
 

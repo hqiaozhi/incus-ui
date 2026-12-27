@@ -5,6 +5,65 @@ const INCUS_BASE = '/api/incus';
 
 export const UNAUTHORIZED_EVENT = 'incus-ui:unauthorized';
 
+const NO_REFRESH_PATHS = [
+  '/api/auth/login',
+  '/api/auth/captcha',
+  '/api/auth/captcha/verify',
+  '/api/auth/refresh',
+  '/api/auth/logout',
+];
+
+let refreshPromise: Promise<boolean> | null = null;
+
+export async function refreshAccessToken(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+function requestPath(input: RequestInfo | URL): string {
+  const raw = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+  if (raw.startsWith('/')) {
+    return raw;
+  }
+  try {
+    return new URL(raw).pathname;
+  } catch {
+    return raw;
+  }
+}
+
+function shouldAttemptRefresh(input: RequestInfo | URL): boolean {
+  const path = requestPath(input);
+  return !NO_REFRESH_PATHS.some((item) => path === item || path.startsWith(`${item}/`));
+}
+
+/** 带自动刷新能力的 fetch：401 时尝试刷新令牌并重放一次请求。 */
+export async function authenticatedFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+): Promise<Response> {
+  const requestInit: RequestInit = { ...init, credentials: 'include' };
+  let response = await fetch(input, requestInit);
+  if (response.status === 401 && shouldAttemptRefresh(input)) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      response = await fetch(input, requestInit);
+    }
+  }
+  return response;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly retryAfter: number | null;
@@ -40,8 +99,19 @@ export interface IncusRequestOptions extends ApiRequestOptions {
   params?: Record<string, string | number | boolean | undefined>;
 }
 
+const UNAUTHORIZED_IGNORE_PATHS = [
+  '/auth/login',
+  '/auth/captcha',
+  '/auth/captcha/verify',
+  '/auth/refresh',
+  '/auth/logout',
+];
+
 function notifyUnauthorized(path: string): void {
-  if (path.startsWith('/auth/') || typeof window === 'undefined') {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  if (UNAUTHORIZED_IGNORE_PATHS.some((item) => path === item || path.startsWith(`${item}/`))) {
     return;
   }
   window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
@@ -92,7 +162,7 @@ function buildInit(options: ApiRequestOptions): RequestInit {
 
 /** 调用 Rust 服务的 /api 接口（认证、用户、系统信息）。 */
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, buildInit(options));
+  const response = await authenticatedFetch(`${API_BASE}${path}`, buildInit(options));
   if (!response.ok) {
     if (response.status === 401) {
       notifyUnauthorized(path);
@@ -127,7 +197,7 @@ export async function incusRequest<T>(
   path: string,
   options: IncusRequestOptions = {},
 ): Promise<LxdEnvelope<T>> {
-  const response = await fetch(buildIncusUrl(path, options), buildInit(options));
+  const response = await authenticatedFetch(buildIncusUrl(path, options), buildInit(options));
   if (!response.ok) {
     if (response.status === 401) {
       notifyUnauthorized(path);

@@ -17,36 +17,31 @@ import { formatDuration } from '@/lib/format';
 
 interface SecuritySettingsFormValues {
   captcha_rate_limit_per_minute: number;
+  session_ttl_hours: number;
 }
 
-interface SecurityRateLimitFieldProps {
+interface SecurityNumberFieldProps {
   value?: number;
   onChange?: (value: number | null) => void;
-  saveLabel: string;
-  loading: boolean;
+  min: number;
+  max: number;
 }
 
-function SecurityRateLimitField({
-  value,
-  onChange,
-  saveLabel,
-  loading,
-}: SecurityRateLimitFieldProps) {
+function SecurityNumberField({ value, onChange, min, max }: SecurityNumberFieldProps) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-      <InputNumber<number>
-        min={1}
-        max={600}
-        precision={0}
-        value={value}
-        onChange={onChange}
-        style={{ width: 160 }}
-      />
-      <Button type="primary" htmlType="submit" loading={loading}>
-        {saveLabel}
-      </Button>
-    </div>
+    <InputNumber<number>
+      min={min}
+      max={max}
+      precision={0}
+      value={value}
+      onChange={onChange}
+      style={{ width: 220 }}
+    />
   );
+}
+
+function sessionTtlHours(seconds: number): number {
+  return Math.min(720, Math.max(1, Math.round(seconds / 3600)));
 }
 
 export function SystemInfoPage() {
@@ -70,13 +65,17 @@ export function SystemInfoPage() {
     if (security) {
       securityForm.setFieldsValue({
         captcha_rate_limit_per_minute: security.captcha_rate_limit_per_minute,
+        session_ttl_hours: sessionTtlHours(security.session_ttl_secs),
       });
     }
   }, [security, securityForm]);
 
   const handleSecuritySubmit = async (values: SecuritySettingsFormValues) => {
     try {
-      await updateSecurityMutation.mutateAsync(values);
+      await updateSecurityMutation.mutateAsync({
+        captcha_rate_limit_per_minute: values.captcha_rate_limit_per_minute,
+        session_ttl_secs: values.session_ttl_hours * 3600,
+      });
       message.success(t('settings.securitySettingsSaved'));
     } catch (error) {
       message.error(describeError(error, t, 'common.operationFailed'));
@@ -218,10 +217,11 @@ export function SystemInfoPage() {
               <Form<SecuritySettingsFormValues>
                 form={securityForm}
                 layout="horizontal"
-                labelCol={{ flex: '220px' }}
+                labelCol={{ flex: '240px' }}
                 wrapperCol={{ flex: 1 }}
                 initialValues={{
                   captcha_rate_limit_per_minute: security?.captcha_rate_limit_per_minute ?? 30,
+                  session_ttl_hours: sessionTtlHours(security?.session_ttl_secs ?? 86_400),
                 }}
                 onFinish={(values) => void handleSecuritySubmit(values)}
               >
@@ -239,10 +239,32 @@ export function SystemInfoPage() {
                     },
                   ]}
                 >
-                  <SecurityRateLimitField
-                    saveLabel={t('settings.saveSecuritySettings')}
+                  <SecurityNumberField min={1} max={600} />
+                </Form.Item>
+                <Form.Item
+                  name="session_ttl_hours"
+                  label={t('settings.sessionTtlSetting')}
+                  extra={t('settings.sessionTtlSettingHint')}
+                  rules={[
+                    { required: true, message: t('settings.sessionTtlSettingInvalid') },
+                    {
+                      type: 'number',
+                      min: 1,
+                      max: 720,
+                      message: t('settings.sessionTtlSettingInvalid'),
+                    },
+                  ]}
+                >
+                  <SecurityNumberField min={1} max={720} />
+                </Form.Item>
+                <Form.Item label=" " colon={false}>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
                     loading={updateSecurityMutation.isPending}
-                  />
+                  >
+                    {t('settings.saveSecuritySettings')}
+                  </Button>
                 </Form.Item>
               </Form>
             </QueryBoundary>

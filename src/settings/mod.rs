@@ -18,6 +18,7 @@ const LEGACY_KEY_BACKEND_URL: &str = "backend_url";
 const KEY_ACTIVE_BACKEND_ID: &str = "active_backend_id";
 const KEY_IMAGE_MAX_CONCURRENT_DOWNLOADS: &str = "image_max_concurrent_downloads";
 const KEY_CAPTCHA_RATE_LIMIT_PER_MINUTE: &str = "captcha_rate_limit_per_minute";
+const KEY_SESSION_TTL_SECS: &str = "session_ttl_secs";
 
 pub const DEFAULT_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 3;
 pub const MIN_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 1;
@@ -26,6 +27,9 @@ pub const MAX_IMAGE_MAX_CONCURRENT_DOWNLOADS: u32 = 10;
 pub const DEFAULT_CAPTCHA_RATE_LIMIT_PER_MINUTE: u32 = 30;
 pub const MIN_CAPTCHA_RATE_LIMIT_PER_MINUTE: u32 = 1;
 pub const MAX_CAPTCHA_RATE_LIMIT_PER_MINUTE: u32 = 600;
+
+pub const MIN_SESSION_TTL_SECS: i64 = 60;
+pub const MAX_SESSION_TTL_SECS: i64 = 30 * 24 * 60 * 60;
 
 fn data_base_dir(config: &AppConfig) -> PathBuf {
     config
@@ -59,6 +63,10 @@ pub fn image_max_concurrent_downloads_key() -> &'static str {
 
 pub fn captcha_rate_limit_per_minute_key() -> &'static str {
     KEY_CAPTCHA_RATE_LIMIT_PER_MINUTE
+}
+
+pub fn session_ttl_secs_key() -> &'static str {
+    KEY_SESSION_TTL_SECS
 }
 
 /// 生成 API 服务配置 ID。
@@ -229,6 +237,29 @@ pub async fn captcha_rate_limit_per_minute(pool: &SqlitePool) -> AppResult<u32> 
     Ok(parse_captcha_rate_limit_per_minute(raw.as_deref()))
 }
 
+/// 读取会话有效期（秒）；未配置或值非法时回退到启动配置值。
+pub fn parse_session_ttl_secs(raw: Option<&str>, fallback: i64) -> i64 {
+    raw.and_then(|value| value.trim().parse::<i64>().ok())
+        .filter(|value| (MIN_SESSION_TTL_SECS..=MAX_SESSION_TTL_SECS).contains(value))
+        .unwrap_or(fallback)
+}
+
+/// 校验会话有效期（秒）。
+pub fn validate_session_ttl_secs(value: i64) -> AppResult<i64> {
+    if !(MIN_SESSION_TTL_SECS..=MAX_SESSION_TTL_SECS).contains(&value) {
+        return Err(AppError::BadRequest(format!(
+            "session_ttl_secs must be between {MIN_SESSION_TTL_SECS} and {MAX_SESSION_TTL_SECS}"
+        )));
+    }
+    Ok(value)
+}
+
+/// 获取当前生效的会话有效期（秒）：Web 设置优先，未配置时回退到启动配置。
+pub async fn session_ttl_secs(pool: &SqlitePool, fallback: i64) -> AppResult<i64> {
+    let raw = repo::get(pool, session_ttl_secs_key()).await?;
+    Ok(parse_session_ttl_secs(raw.as_deref(), fallback))
+}
+
 /// 校验后端地址：必须为 http/https 且包含主机名。
 pub fn validate_backend_url(raw: &str) -> AppResult<String> {
     let trimmed = raw.trim();
@@ -363,5 +394,28 @@ mod tests {
         );
         assert!(validate_captcha_rate_limit_per_minute(0).is_err());
         assert!(validate_captcha_rate_limit_per_minute(601).is_err());
+    }
+
+    #[test]
+    fn parses_session_ttl_with_fallback() {
+        assert_eq!(parse_session_ttl_secs(None, 86_400), 86_400);
+        assert_eq!(parse_session_ttl_secs(Some("3600"), 86_400), 3600);
+        assert_eq!(parse_session_ttl_secs(Some("30"), 86_400), 86_400);
+        assert_eq!(parse_session_ttl_secs(Some("9999999"), 86_400), 86_400);
+        assert_eq!(parse_session_ttl_secs(Some("abc"), 86_400), 86_400);
+    }
+
+    #[test]
+    fn validates_session_ttl_range() {
+        assert_eq!(
+            validate_session_ttl_secs(MIN_SESSION_TTL_SECS).expect("min"),
+            MIN_SESSION_TTL_SECS
+        );
+        assert_eq!(
+            validate_session_ttl_secs(MAX_SESSION_TTL_SECS).expect("max"),
+            MAX_SESSION_TTL_SECS
+        );
+        assert!(validate_session_ttl_secs(MIN_SESSION_TTL_SECS - 1).is_err());
+        assert!(validate_session_ttl_secs(MAX_SESSION_TTL_SECS + 1).is_err());
     }
 }

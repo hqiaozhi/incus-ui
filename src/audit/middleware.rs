@@ -7,9 +7,8 @@ use axum::http::header::HeaderMap;
 use axum::middleware::Next;
 use axum::response::Response;
 
-use crate::auth::session;
+use crate::auth::extractor::user_from_headers;
 use crate::infra::state::AppState;
-use crate::shared::http::{SESSION_COOKIE, extract_cookie};
 
 use super::describe::describe_request;
 use super::model::{AuditActor, AuditEvent, header_user_agent};
@@ -76,13 +75,7 @@ async fn resolve_actor(
     ip: String,
     user_agent: String,
 ) -> AuditActor {
-    let user = match extract_cookie(headers, SESSION_COOKIE) {
-        Some(token) => session::user_by_token(&state.db, token)
-            .await
-            .ok()
-            .flatten(),
-        None => None,
-    };
+    let user = user_from_headers(state, headers).await.ok().flatten();
     match user {
         Some(user) => AuditActor::from_user(&user, ip, user_agent),
         None => AuditActor::anonymous(ip, user_agent),

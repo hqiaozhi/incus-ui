@@ -19,9 +19,10 @@ use super::repo::{self, BackendProfileRow};
 use super::{
     active_backend_id, active_backend_id_key, captcha_rate_limit_per_minute_key,
     generate_profile_id, image_max_concurrent_downloads_key, parse_captcha_rate_limit_per_minute,
-    parse_image_max_concurrent_downloads, profile_cert_dir, read_profile_certs,
-    remove_profile_certs, validate_backend_url, validate_captcha_rate_limit_per_minute,
-    validate_image_max_concurrent_downloads, write_profile_certs,
+    parse_image_max_concurrent_downloads, parse_session_ttl_secs, profile_cert_dir,
+    read_profile_certs, remove_profile_certs, session_ttl_secs_key, validate_backend_url,
+    validate_captcha_rate_limit_per_minute, validate_image_max_concurrent_downloads,
+    validate_session_ttl_secs, write_profile_certs,
 };
 
 const TEST_TIMEOUT_SECS: u64 = 10;
@@ -347,9 +348,11 @@ pub async fn get_security_settings(
     auth: AuthUser,
 ) -> AppResult<Json<SecuritySettings>> {
     auth.require_admin()?;
-    let raw = repo::get(&state.db, captcha_rate_limit_per_minute_key()).await?;
+    let captcha_raw = repo::get(&state.db, captcha_rate_limit_per_minute_key()).await?;
+    let ttl_raw = repo::get(&state.db, session_ttl_secs_key()).await?;
     Ok(Json(SecuritySettings {
-        captcha_rate_limit_per_minute: parse_captcha_rate_limit_per_minute(raw.as_deref()),
+        captcha_rate_limit_per_minute: parse_captcha_rate_limit_per_minute(captcha_raw.as_deref()),
+        session_ttl_secs: parse_session_ttl_secs(ttl_raw.as_deref(), state.config.session_ttl_secs),
     }))
 }
 
@@ -360,19 +363,29 @@ pub async fn update_security_settings(
     Json(payload): Json<UpdateSecuritySettingsRequest>,
 ) -> AppResult<Json<SecuritySettings>> {
     auth.require_admin()?;
-    let value = validate_captcha_rate_limit_per_minute(payload.captcha_rate_limit_per_minute)?;
+    let captcha_rate_limit_per_minute =
+        validate_captcha_rate_limit_per_minute(payload.captcha_rate_limit_per_minute)?;
+    let session_ttl_secs = validate_session_ttl_secs(payload.session_ttl_secs)?;
     repo::upsert(
         &state.db,
         captcha_rate_limit_per_minute_key(),
-        &value.to_string(),
+        &captcha_rate_limit_per_minute.to_string(),
+    )
+    .await?;
+    repo::upsert(
+        &state.db,
+        session_ttl_secs_key(),
+        &session_ttl_secs.to_string(),
     )
     .await?;
     tracing::info!(
-        captcha_rate_limit_per_minute = value,
+        captcha_rate_limit_per_minute,
+        session_ttl_secs,
         "security settings updated"
     );
     Ok(Json(SecuritySettings {
-        captcha_rate_limit_per_minute: value,
+        captcha_rate_limit_per_minute,
+        session_ttl_secs,
     }))
 }
 

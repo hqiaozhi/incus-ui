@@ -9,6 +9,7 @@ pub struct AppConfig {
     pub database_path: PathBuf,
     pub web_dir: Option<PathBuf>,
     pub session_ttl_secs: i64,
+    pub access_token_ttl_secs: i64,
     pub cookie_secure: bool,
     pub audit_retention_days: i64,
     pub log_level: String,
@@ -39,6 +40,8 @@ impl AppConfig {
                 Some(value) => value,
                 None => parse_i64("INCUS_UI_SESSION_TTL_SECS", 86_400)?,
             },
+            access_token_ttl_secs: parse_i64("INCUS_UI_ACCESS_TOKEN_TTL_SECS", 900)?
+                .clamp(30, 3600),
             cookie_secure: match cli.cookie_secure {
                 Some(value) => value,
                 None => parse_bool("INCUS_UI_COOKIE_SECURE", false)?,

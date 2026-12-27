@@ -1,7 +1,10 @@
 use axum::http::HeaderMap;
 use axum::http::header::COOKIE;
 
-pub const SESSION_COOKIE: &str = "incus_ui_session";
+pub const ACCESS_COOKIE: &str = "incus_ui_access";
+pub const REFRESH_COOKIE: &str = "incus_ui_refresh";
+pub const LEGACY_SESSION_COOKIE: &str = "incus_ui_session";
+const REFRESH_COOKIE_PATH: &str = "/api/auth";
 
 /// 从请求头中读取指定 Cookie 的值。
 pub fn extract_cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
@@ -16,23 +19,47 @@ pub fn extract_cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str>
         })
 }
 
-/// 生成会话 Cookie 的 Set-Cookie 头值。
-pub fn session_cookie(token: &str, max_age_secs: i64, secure: bool) -> String {
+fn cookie_value(name: &str, value: &str, max_age_secs: i64, path: &str, secure: bool) -> String {
     let mut cookie =
-        format!("{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age_secs}");
+        format!("{name}={value}; Path={path}; HttpOnly; SameSite=Lax; Max-Age={max_age_secs}");
     if secure {
         cookie.push_str("; Secure");
     }
     cookie
 }
 
-/// 生成清除会话 Cookie 的 Set-Cookie 头值。
-pub fn clear_session_cookie(secure: bool) -> String {
-    let mut cookie = format!("{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
-    if secure {
-        cookie.push_str("; Secure");
-    }
-    cookie
+pub fn access_cookie(token: &str, max_age_secs: i64, secure: bool) -> String {
+    cookie_value(ACCESS_COOKIE, token, max_age_secs, "/", secure)
+}
+
+pub fn refresh_cookie(token: &str, max_age_secs: i64, secure: bool) -> String {
+    cookie_value(
+        REFRESH_COOKIE,
+        token,
+        max_age_secs,
+        REFRESH_COOKIE_PATH,
+        secure,
+    )
+}
+
+pub fn clear_access_cookie(secure: bool) -> String {
+    cookie_value(ACCESS_COOKIE, "", 0, "/", secure)
+}
+
+pub fn clear_refresh_cookie(secure: bool) -> String {
+    cookie_value(REFRESH_COOKIE, "", 0, REFRESH_COOKIE_PATH, secure)
+}
+
+pub fn clear_legacy_session_cookie(secure: bool) -> String {
+    cookie_value(LEGACY_SESSION_COOKIE, "", 0, "/", secure)
+}
+
+pub fn clear_all_auth_cookies(secure: bool) -> Vec<String> {
+    vec![
+        clear_access_cookie(secure),
+        clear_refresh_cookie(secure),
+        clear_legacy_session_cookie(secure),
+    ]
 }
 
 #[cfg(test)]
@@ -45,18 +72,23 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.insert(
             COOKIE,
-            HeaderValue::from_static("a=1; incus_ui_session=abc; b=2"),
+            HeaderValue::from_static("a=1; incus_ui_access=abc; b=2"),
         );
-        assert_eq!(extract_cookie(&headers, SESSION_COOKIE), Some("abc"));
+        assert_eq!(extract_cookie(&headers, ACCESS_COOKIE), Some("abc"));
         assert_eq!(extract_cookie(&headers, "missing"), None);
     }
 
     #[test]
-    fn cookie_has_security_attributes() {
-        let value = session_cookie("tok", 3600, true);
+    fn cookies_have_security_attributes_and_scoped_paths() {
+        let value = access_cookie("tok", 900, true);
         assert!(value.contains("HttpOnly"));
         assert!(value.contains("SameSite=Lax"));
         assert!(value.contains("Secure"));
-        assert!(clear_session_cookie(false).contains("Max-Age=0"));
+        assert!(value.contains("Path=/"));
+
+        let refresh = refresh_cookie("refresh", 3600, false);
+        assert!(refresh.contains("Path=/api/auth"));
+        assert!(clear_refresh_cookie(false).contains("Max-Age=0"));
+        assert_eq!(clear_all_auth_cookies(false).len(), 3);
     }
 }

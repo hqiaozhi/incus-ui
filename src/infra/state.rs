@@ -12,6 +12,7 @@ pub struct AppState {
     pub db: SqlitePool,
     pub config: Arc<AppConfig>,
     pub incus: Arc<RwLock<Option<IncusClient>>>,
+    pub jwt_secret: Arc<Vec<u8>>,
 }
 
 impl AppState {

@@ -99,7 +99,7 @@ pub async fn update_user(
 
     repo::save_user(&state.db, &user).await?;
     if password_changed {
-        session::revoke_user_sessions(&state.db, user.id, None).await?;
+        session::revoke_user_sessions(&state.db, user.id).await?;
     }
     let updated = repo::find_by_id(&state.db, id)
         .await?

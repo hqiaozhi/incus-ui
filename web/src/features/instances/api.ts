@@ -1,7 +1,9 @@
 import {
   ApiError,
+  authenticatedFetch,
   buildIncusUrl,
   incusRequest,
+  refreshAccessToken,
   UNAUTHORIZED_EVENT,
   type LxdEnvelope,
 } from '@/lib/http';
@@ -375,51 +377,67 @@ export function importInstanceBackup(
   onProgress?: (loaded: number, total: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', buildIncusUrl('/1.0/instances', { project }));
-    xhr.withCredentials = true;
-    if (input.name?.trim()) {
-      xhr.setRequestHeader('X-Incus-name', input.name.trim());
-    }
-    if (input.pool?.trim()) {
-      xhr.setRequestHeader('X-Incus-pool', input.pool.trim());
-    }
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        onProgress?.(event.loaded, event.total);
+    const send = (retried: boolean) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', buildIncusUrl('/1.0/instances', { project }));
+      xhr.withCredentials = true;
+      if (input.name?.trim()) {
+        xhr.setRequestHeader('X-Incus-name', input.name.trim());
       }
-    };
-    xhr.onerror = () => reject(new ApiError('Network error while uploading', 0));
-    xhr.onload = () => {
-      let envelope: LxdEnvelope<unknown> | null = null;
-      try {
-        envelope = JSON.parse(xhr.responseText) as LxdEnvelope<unknown>;
-      } catch {
-        // 非 JSON 响应按 HTTP 状态处理
+      if (input.pool?.trim()) {
+        xhr.setRequestHeader('X-Incus-pool', input.pool.trim());
       }
-      if (xhr.status < 200 || xhr.status >= 300) {
-        if (xhr.status === 401) {
-          window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          onProgress?.(event.loaded, event.total);
         }
-        reject(new ApiError(envelope?.error || xhr.statusText || `HTTP ${xhr.status}`, xhr.status));
-        return;
-      }
-      if (envelope?.type === 'error') {
-        reject(new ApiError(envelope.error || 'Operation failed', xhr.status));
-        return;
-      }
-      const settled = envelope ?? {
-        type: 'sync' as const,
-        status: 'Success',
-        status_code: xhr.status,
-        operation: '',
-        error_code: 0,
-        error: '',
-        metadata: null,
       };
-      settleOperation(settled, 600_000).then(() => resolve(), reject);
+      xhr.onerror = () => reject(new ApiError('Network error while uploading', 0));
+      xhr.onload = () => {
+        let envelope: LxdEnvelope<unknown> | null = null;
+        try {
+          envelope = JSON.parse(xhr.responseText) as LxdEnvelope<unknown>;
+        } catch {
+          // 非 JSON 响应按 HTTP 状态处理
+        }
+        if (xhr.status === 401 && !retried) {
+          void refreshAccessToken().then((refreshed) => {
+            if (refreshed) {
+              send(true);
+              return;
+            }
+            window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+            reject(new ApiError(envelope?.error || 'unauthorized', 401));
+          });
+          return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          if (xhr.status === 401) {
+            window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+          }
+          reject(
+            new ApiError(envelope?.error || xhr.statusText || `HTTP ${xhr.status}`, xhr.status),
+          );
+          return;
+        }
+        if (envelope?.type === 'error') {
+          reject(new ApiError(envelope.error || 'Operation failed', xhr.status));
+          return;
+        }
+        const settled = envelope ?? {
+          type: 'sync' as const,
+          status: 'Success',
+          status_code: xhr.status,
+          operation: '',
+          error_code: 0,
+          error: '',
+          metadata: null,
+        };
+        settleOperation(settled, 600_000).then(() => resolve(), reject);
+      };
+      xhr.send(input.file);
     };
-    xhr.send(input.file);
+    send(false);
   });
 }
 
@@ -442,7 +460,7 @@ async function instanceFileFetch(
   init: RequestInit = {},
 ): Promise<Response> {
   const url = buildInstanceFileUrl(project, instanceName, filePath);
-  const response = await fetch(url, { credentials: 'include', ...init });
+  const response = await authenticatedFetch(url, init);
   if (!response.ok) {
     let message = response.statusText || `HTTP ${response.status}`;
     try {
@@ -685,7 +703,7 @@ export async function fetchInstanceConsoleBuffer(
   const url = buildIncusUrl(`/1.0/instances/${encodeURIComponent(instanceName)}/console`, {
     project,
   });
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await authenticatedFetch(url);
   if (!response.ok) {
     const text = await response.text().catch(() => '');
     throw new ApiError(text || response.statusText || `HTTP ${response.status}`, response.status);
@@ -722,7 +740,7 @@ export async function fetchInstanceLog(
     `/1.0/instances/${encodeURIComponent(instanceName)}/logs/${encodeURIComponent(filename)}`,
     { project },
   );
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await authenticatedFetch(url);
   if (!response.ok) {
     const text = await response.text().catch(() => '');
     throw new ApiError(text || response.statusText || `HTTP ${response.status}`, response.status);

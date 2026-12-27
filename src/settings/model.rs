@@ -63,10 +63,12 @@ pub struct UpdateImageSettingsRequest {
 #[derive(Debug, Clone, Serialize)]
 pub struct SecuritySettings {
     pub captcha_rate_limit_per_minute: u32,
+    pub session_ttl_secs: i64,
 }
 
 /// 更新登录安全设置的请求体。
 #[derive(Debug, Deserialize)]
 pub struct UpdateSecuritySettingsRequest {
     pub captcha_rate_limit_per_minute: u32,
+    pub session_ttl_secs: i64,
 }

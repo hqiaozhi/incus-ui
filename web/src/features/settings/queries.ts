@@ -118,6 +118,7 @@ export function useUpdateSecuritySettings() {
     mutationFn: (payload: UpdateSecuritySettingsPayload) => updateSecuritySettings(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.settings.security });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.system.info });
     },
   });
 }

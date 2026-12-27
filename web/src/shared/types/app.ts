@@ -63,10 +63,12 @@ export interface UpdateImageSettingsPayload {
 
 export interface SecuritySettings {
   captcha_rate_limit_per_minute: number;
+  session_ttl_secs: number;
 }
 
 export interface UpdateSecuritySettingsPayload {
   captcha_rate_limit_per_minute: number;
+  session_ttl_secs: number;
 }
 
 export interface UserListResponse {

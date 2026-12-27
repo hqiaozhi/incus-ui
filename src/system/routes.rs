@@ -22,11 +22,13 @@ pub async fn info(State(state): State<AppState>, _auth: AuthUser) -> AppResult<J
             String::new(),
         ),
     };
+    let session_ttl_secs =
+        settings::session_ttl_secs(&state.db, state.config.session_ttl_secs).await?;
     Ok(Json(json!({
         "version": env!("CARGO_PKG_VERSION"),
         "backend_url": backend_url,
         "server_cert_fingerprint": server_fp,
         "client_cert_fingerprint": client_fp,
-        "session_ttl_secs": state.config.session_ttl_secs,
+        "session_ttl_secs": session_ttl_secs,
     })))
 }

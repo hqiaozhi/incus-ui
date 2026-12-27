@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from '@/lib/http';
+import { ApiError, apiRequest, authenticatedFetch } from '@/lib/http';
 import type { AuditLogPage, AuditLogQuery } from '@/shared/types/audit';
 
 function buildSearchParams(query: AuditLogQuery): URLSearchParams {
@@ -20,9 +20,7 @@ export async function exportAuditLogs(
   query: Omit<AuditLogQuery, 'page' | 'page_size'>,
 ): Promise<Blob> {
   const search = buildSearchParams(query).toString();
-  const response = await fetch(`/api/audit-logs/export${search ? `?${search}` : ''}`, {
-    credentials: 'include',
-  });
+  const response = await authenticatedFetch(`/api/audit-logs/export${search ? `?${search}` : ''}`);
   if (!response.ok) {
     let message = response.statusText || `HTTP ${response.status}`;
     try {

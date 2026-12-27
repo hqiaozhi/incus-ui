@@ -22,6 +22,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/auth/captcha", get(auth_routes::captcha))
         .route("/auth/captcha/verify", post(auth_routes::captcha_verify))
         .route("/auth/login", post(auth_routes::login))
+        .route("/auth/refresh", post(auth_routes::refresh))
         .route("/auth/logout", post(auth_routes::logout))
         .route("/auth/me", get(auth_routes::me))
         .route("/auth/change-password", post(auth_routes::change_password))

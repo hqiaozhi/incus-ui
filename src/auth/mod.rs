@@ -1,5 +1,6 @@
 pub mod captcha;
 pub mod extractor;
+pub mod jwt;
 pub mod model;
 pub mod password;
 pub mod repo;

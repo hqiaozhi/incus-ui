@@ -269,6 +269,8 @@ cat /var/lib/incus/server.crt       # 服务端证书 (PEM)
 | `INCUS_UI_DATABASE` | `~/.local/share/incus-ui/incus-ui.db` | SQLite 数据库路径 |
 | `INCUS_UI_WEB_DIR` | 未设置（使用内嵌前端） | 可选：覆盖为外部前端静态目录（调试时无需重新编译二进制） |
 | `INCUS_UI_SESSION_TTL_SECS` | `86400` | 登录会话有效期（秒） |
+| `INCUS_UI_ACCESS_TOKEN_TTL_SECS` | `900` | JWT 访问令牌有效期（秒，范围 30-3600） |
+| `INCUS_UI_JWT_SECRET` | 自动生成并持久化 | JWT HS256 签名密钥（至少 32 字符；未设置时自动生成并保存到数据库） |
 | `INCUS_UI_COOKIE_SECURE` | `false` | HTTPS 部署时设为 `true` |
 | `RUST_LOG` | `incus_ui=info,tower_http=warn` | 日志级别 |
 

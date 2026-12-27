@@ -14,6 +14,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let db = infra::db::connect(&config.database_path).await?;
     auth::seed::ensure_default_admin(&db).await?;
+    let jwt_secret = auth::jwt::load_signing_secret(&db).await?;
     let incus = settings::load_persisted_client(&db, &config).await?;
     let backend_label = incus
         .as_ref()
@@ -24,6 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         db,
         config: Arc::new(config.clone()),
         incus: Arc::new(RwLock::new(incus)),
+        jwt_secret: Arc::new(jwt_secret),
     };
     spawn_audit_cleanup(state.clone(), config.audit_retention_days);
     let app = server::build_router(state);
