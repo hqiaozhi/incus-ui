@@ -132,18 +132,18 @@ incus list
 
 ## 安装 incus-ui
 
-以下命令中的架构与版本号以 `dist/` 实际产物为准（示例为 `0.1.0`、`amd64`/`arm64`）。所有安装包均已内嵌前端资源并提供默认监听端口 `18628`。
+以下命令中的架构与版本号以 `dist/` 实际产物为准（示例为 `0.1.1`、`amd64`/`arm64`）。所有安装包均已内嵌前端资源并提供默认监听端口 `18628`。
 
 ### Linux（deb / rpm，内置 systemd 服务）
 
 ```bash
 # Debian / Ubuntu（amd64）
-sudo dpkg -i dist/incus-ui_0.1.0_amd64.deb
+sudo dpkg -i dist/incus-ui_0.1.1_amd64.deb
 
 # RHEL / Rocky / Alma / Fedora（x86_64）
-sudo rpm -Uvh dist/incus-ui-0.1.0-1.x86_64.rpm
+sudo rpm -Uvh dist/incus-ui-0.1.1-1.x86_64.rpm
 
-# arm64 请替换为 incus-ui_0.1.0_arm64.deb 或 incus-ui-0.1.0-1.aarch64.rpm
+# arm64 请替换为 incus-ui_0.1.1_arm64.deb 或 incus-ui-0.1.1-1.aarch64.rpm
 
 # 安装后服务会自动启用并启动，可检查状态
 sudo systemctl status incus-ui
@@ -152,13 +152,13 @@ sudo systemctl status incus-ui
 ### macOS（dmg）
 
 ```bash
-open dist/incus-ui-0.1.0-arm64.dmg   # 打开后拖入 Applications；Intel 请使用 amd64
+open dist/incus-ui-0.1.1-arm64.dmg   # 打开后拖入 Applications；Intel 请使用 amd64
 ```
 
 ### Windows（msi）
 
 ```powershell
-msiexec /i dist\incus-ui-0.1.0-amd64.msi
+msiexec /i dist\incus-ui-0.1.1-amd64.msi
 ```
 
 ### 直接运行二进制
@@ -166,8 +166,8 @@ msiexec /i dist\incus-ui-0.1.0-amd64.msi
 不使用安装包时，可直接运行对应平台的单一可执行文件：
 
 ```bash
-./dist/incus-ui-0.1.0-darwin-arm64 --bind 0.0.0.0:18628
-./dist/incus-ui-0.1.0-linux-amd64 --bind 0.0.0.0:18628
+./dist/incus-ui-0.1.1-darwin-arm64 --bind 0.0.0.0:18628
+./dist/incus-ui-0.1.1-linux-amd64 --bind 0.0.0.0:18628
 ```
 
 安装后访问 `http://<服务器地址>:18628`，首次登录使用默认管理员账号 `admin` / `admin123456`，随后按「后端连接配置（通过 Web）」添加并激活 Incus API 服务。
