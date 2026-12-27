@@ -5,6 +5,7 @@ import {
   DatabaseOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  EditOutlined,
   FileExcelOutlined,
   FileImageOutlined,
   FileMarkdownOutlined,
@@ -93,8 +94,14 @@ interface FilePreview {
   metadata: InstanceFileMetadata;
 }
 
+interface ResolvedSymlink {
+  path: string;
+  metadata: InstanceFileMetadata;
+}
+
 interface DirectoryEntry extends InstanceFileMetadata {
   name: string;
+  resolved?: ResolvedSymlink | null;
 }
 
 const EMPTY_FILE_METADATA: InstanceFileMetadata = {
@@ -440,6 +447,28 @@ function joinPath(dir: string, name: string): string {
   return dir === '/' ? `/${name}` : `${dir.replace(/\/+$/, '')}/${name}`;
 }
 
+function baseName(filePath: string): string {
+  return filePath.slice(filePath.lastIndexOf('/') + 1);
+}
+
+async function resolveSymlinkTarget(
+  project: string,
+  instanceName: string,
+  linkPath: string,
+): Promise<{ target: string; resolvedPath: string; metadata: InstanceFileMetadata }> {
+  const target = await readInstanceSymlinkTarget(project, instanceName, linkPath);
+  let currentPath = target;
+  let metadata = await getInstanceFileMetadata(project, instanceName, currentPath);
+  for (let hop = 0; metadata.type === 'symlink' && hop < 8; hop += 1) {
+    currentPath = await readInstanceSymlinkTarget(project, instanceName, currentPath);
+    metadata = await getInstanceFileMetadata(project, instanceName, currentPath);
+  }
+  if (metadata.type === 'symlink') {
+    throw new Error('Too many levels of symbolic links');
+  }
+  return { target, resolvedPath: currentPath, metadata };
+}
+
 function parentPath(path: string): string {
   const index = path.lastIndexOf('/');
   return index <= 0 ? '/' : path.slice(0, index);
@@ -664,8 +693,13 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
             const metadata = await getInstanceFileMetadata(project, instanceName, entryPath);
             if (metadata.type === 'symlink' && !metadata.target) {
               try {
-                const target = await readInstanceSymlinkTarget(project, instanceName, entryPath);
-                return { name, ...metadata, target };
+                const resolved = await resolveSymlinkTarget(project, instanceName, entryPath);
+                return {
+                  name,
+                  ...metadata,
+                  target: resolved.target,
+                  resolved: { path: resolved.resolvedPath, metadata: resolved.metadata },
+                };
               } catch {
                 return { name, ...metadata };
               }
@@ -705,34 +739,34 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
   };
 
   const openEntry = async (entry: DirectoryEntry) => {
-    let targetPath = joinPath(path, entry.name);
-    let targetMetadata: InstanceFileMetadata = entry;
+    const entryPath = joinPath(path, entry.name);
     if (entry.type === 'directory') {
-      navigateTo(targetPath);
+      navigateTo(entryPath);
       return;
     }
     if (entry.type === 'symlink') {
-      try {
-        let targetType: InstancePathType = entry.type;
-        for (let hop = 0; targetType === 'symlink' && hop < 8; hop += 1) {
-          targetPath = await readInstanceSymlinkTarget(project, instanceName, targetPath);
-          targetMetadata = await getInstanceFileMetadata(project, instanceName, targetPath);
-          targetType = targetMetadata.type;
-        }
-        if (targetType === 'symlink') {
-          throw new Error('Too many levels of symbolic links');
-        }
-        if (targetType === 'directory') {
-          navigateTo(targetPath);
+      let resolved = entry.resolved ?? null;
+      if (!resolved) {
+        try {
+          const result = await resolveSymlinkTarget(project, instanceName, entryPath);
+          resolved = { path: result.resolvedPath, metadata: result.metadata };
+        } catch {
+          message.error(t('instances.filesSymlinkInvalid'));
           return;
         }
-      } catch {
-        message.error(t('instances.filesSymlinkInvalid'));
+      }
+      if (resolved.metadata.type === 'directory') {
+        navigateTo(resolved.path);
         return;
       }
+      setPreview({
+        name: baseName(resolved.path) || entry.name,
+        path: resolved.path,
+        metadata: resolved.metadata,
+      });
+      return;
     }
-    const targetName = targetPath.slice(targetPath.lastIndexOf('/') + 1) || entry.name;
-    setPreview({ name: targetName, path: targetPath, metadata: targetMetadata });
+    setPreview({ name: entry.name, path: entryPath, metadata: entry });
   };
 
   const handleUpload = async (file: File) => {
@@ -858,41 +892,58 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
       title: t('common.actions'),
       key: 'actions',
       width: 140,
-      render: (_, record) => (
-        <Space
-          size={4}
-          onClick={(event) => event.stopPropagation()}
-          onDoubleClick={(event) => event.stopPropagation()}
-        >
-          {record.type === 'file' ? (
-            <Button
-              size="small"
-              type="text"
-              icon={<DownloadOutlined />}
-              aria-label={t('instances.filesDownload')}
-              href={buildInstanceFileUrl(project, instanceName, joinPath(path, record.name))}
-              download={record.name}
-            />
-          ) : null}
-          <Popconfirm
-            title={t('instances.filesDeleteConfirmTitle')}
-            description={t('instances.filesDeleteConfirmDesc', { name: record.name })}
-            okText={t('common.delete')}
-            cancelText={t('common.cancel')}
-            okButtonProps={{ danger: true }}
-            onConfirm={() => void handleDelete(record.name)}
+      render: (_, record) => {
+        const fileTarget =
+          record.type === 'file'
+            ? { path: joinPath(path, record.name), metadata: record }
+            : record.type === 'symlink' && record.resolved?.metadata.type === 'file'
+              ? record.resolved
+              : null;
+        return (
+          <Space
+            size={4}
+            onClick={(event) => event.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
           >
-            <Button
-              size="small"
-              type="text"
-              danger
-              icon={<DeleteOutlined />}
-              loading={deletingName === record.name}
-              aria-label={t('instances.filesDelete')}
-            />
-          </Popconfirm>
-        </Space>
-      ),
+            {fileTarget ? (
+              <Button
+                size="small"
+                type="text"
+                icon={<EditOutlined />}
+                aria-label={t('common.edit')}
+                onClick={() => void openEntry(record)}
+              />
+            ) : null}
+            {fileTarget ? (
+              <Button
+                size="small"
+                type="text"
+                icon={<DownloadOutlined />}
+                aria-label={t('instances.filesDownload')}
+                href={buildInstanceFileUrl(project, instanceName, fileTarget.path)}
+                download={baseName(fileTarget.path) || record.name}
+              />
+            ) : null}
+            <Popconfirm
+              title={t('instances.filesDeleteConfirmTitle')}
+              description={t('instances.filesDeleteConfirmDesc', { name: record.name })}
+              okText={t('common.delete')}
+              cancelText={t('common.cancel')}
+              okButtonProps={{ danger: true }}
+              onConfirm={() => void handleDelete(record.name)}
+            >
+              <Button
+                size="small"
+                type="text"
+                danger
+                icon={<DeleteOutlined />}
+                loading={deletingName === record.name}
+                aria-label={t('instances.filesDelete')}
+              />
+            </Popconfirm>
+          </Space>
+        );
+      },
     },
   ];
 

@@ -404,7 +404,7 @@
     "filesSymlinkTargetPlaceholder": "e.g. /var/log",
     "filesSymlinkCreateSuccess": "Symlink created",
     "filesSymlinkCreateFailed": "Failed to create symlink",
-    "filesSymlinkHint": "Symlink: double-click to open target",
+    "filesSymlinkHint": "Symlink: double-click to open target; download or edit the target file",
     "filesSymlinkInvalid": "Symlink target does not exist or is inaccessible",
     "importBackup": "Import backup",
     "importBackupTitle": "Import instance backup",
