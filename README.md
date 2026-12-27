@@ -44,6 +44,10 @@
 | --- | --- |
 | ![用户管理](docs/screenshots/users.png) | ![修改密码](docs/screenshots/change-password.png) |
 
+| 审计日志 | 审计日志详情 |
+| --- | --- |
+| ![审计日志](docs/screenshots/audit-logs.png) | ![审计日志详情](docs/screenshots/audit-detail.png) |
+
 > 截图存放于 `docs/screenshots/`，基于真实 Incus 后端环境（6.0.4）拍摄。
 
 ## 功能
