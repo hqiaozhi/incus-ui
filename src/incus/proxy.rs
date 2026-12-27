@@ -34,12 +34,15 @@ fn should_forward_request_header(name: &HeaderName) -> bool {
 /// 请求体以数据流方式透传，支持大文件镜像导入与 ISO 上传；响应同样流式返回。
 pub async fn proxy(
     State(state): State<AppState>,
-    _user: AuthUser,
+    user: AuthUser,
     method: Method,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
     body: Body,
 ) -> AppResult<Response> {
+    if requires_admin(&method, uri.path()) {
+        user.require_admin()?;
+    }
     let incus = state.require_incus_client().await?;
     let target = upstream_url(incus.base_url(), uri.path(), uri.query())?;
     let mut request = incus.http().request(method.clone(), target);
@@ -76,6 +79,18 @@ pub async fn proxy(
     Ok((status, response_headers, Body::from_stream(stream)).into_response())
 }
 
+/// 服务器配置（`/1.0`）的写操作仅管理员可执行。
+fn requires_admin(method: &Method, path: &str) -> bool {
+    if matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS) {
+        return false;
+    }
+    let stripped = path
+        .strip_prefix(PREFIX)
+        .unwrap_or(path)
+        .trim_end_matches('/');
+    stripped == "/1.0"
+}
+
 fn fallback_content_type(upstream: &reqwest::Response) -> HeaderValue {
     upstream
         .headers()
@@ -107,7 +122,9 @@ pub fn upstream_url(base: &str, path: &str, query: Option<&str>) -> AppResult<St
 mod tests {
     use axum::http::HeaderName;
 
-    use super::{should_forward_request_header, upstream_url};
+    use axum::http::Method;
+
+    use super::{requires_admin, should_forward_request_header, upstream_url};
 
     #[test]
     fn strips_proxy_prefix_and_keeps_query() {
@@ -148,5 +165,16 @@ mod tests {
         assert!(!should_forward_request_header(&HeaderName::from_static(
             "authorization"
         )));
+    }
+
+    #[test]
+    fn server_config_writes_require_admin() {
+        assert!(requires_admin(&Method::PUT, "/api/incus/1.0"));
+        assert!(requires_admin(&Method::PATCH, "/api/incus/1.0/"));
+        assert!(!requires_admin(&Method::GET, "/api/incus/1.0"));
+        assert!(!requires_admin(
+            &Method::PUT,
+            "/api/incus/1.0/instances/demo"
+        ));
     }
 }

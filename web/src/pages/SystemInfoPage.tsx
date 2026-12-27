@@ -19,6 +19,36 @@ interface SecuritySettingsFormValues {
   captcha_rate_limit_per_minute: number;
 }
 
+interface SecurityRateLimitFieldProps {
+  value?: number;
+  onChange?: (value: number | null) => void;
+  saveLabel: string;
+  loading: boolean;
+}
+
+function SecurityRateLimitField({
+  value,
+  onChange,
+  saveLabel,
+  loading,
+}: SecurityRateLimitFieldProps) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <InputNumber<number>
+        min={1}
+        max={600}
+        precision={0}
+        value={value}
+        onChange={onChange}
+        style={{ width: 160 }}
+      />
+      <Button type="primary" htmlType="submit" loading={loading}>
+        {saveLabel}
+      </Button>
+    </div>
+  );
+}
+
 export function SystemInfoPage() {
   const { t } = useTranslation();
   const { message } = App.useApp();
@@ -209,16 +239,10 @@ export function SystemInfoPage() {
                     },
                   ]}
                 >
-                  <InputNumber min={1} max={600} precision={0} style={{ width: 160 }} />
-                </Form.Item>
-                <Form.Item label={null}>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
+                  <SecurityRateLimitField
+                    saveLabel={t('settings.saveSecuritySettings')}
                     loading={updateSecurityMutation.isPending}
-                  >
-                    {t('settings.saveSecuritySettings')}
-                  </Button>
+                  />
                 </Form.Item>
               </Form>
             </QueryBoundary>
@@ -238,7 +262,7 @@ export function SystemInfoPage() {
           className="apple-card"
           title={t('settings.serverConfig')}
           extra={
-            server ? (
+            isAdmin && server ? (
               <Button size="small" icon={<EditOutlined />} onClick={() => setConfigOpen(true)}>
                 {t('common.edit')}
               </Button>
@@ -259,14 +283,16 @@ export function SystemInfoPage() {
           )}
         </Card>
       </div>
-      <ConfigMapModal
-        open={configOpen}
-        title={t('settings.serverConfigEditTitle')}
-        config={server?.config}
-        saving={updateConfigMutation.isPending}
-        onCancel={() => setConfigOpen(false)}
-        onSubmit={handleConfigSubmit}
-      />
+      {isAdmin ? (
+        <ConfigMapModal
+          open={configOpen}
+          title={t('settings.serverConfigEditTitle')}
+          config={server?.config}
+          saving={updateConfigMutation.isPending}
+          onCancel={() => setConfigOpen(false)}
+          onSubmit={handleConfigSubmit}
+        />
+      ) : null}
     </>
   );
 }
