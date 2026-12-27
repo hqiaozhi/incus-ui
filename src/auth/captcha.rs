@@ -2,8 +2,11 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use base64::Engine;
 use rand::rngs::OsRng;
 use rand::{Rng, RngCore};
+use resvg::tiny_skia;
+use resvg::usvg;
 
 const CAPTCHA_TTL_SECS: u64 = 300;
 const MAX_CAPTCHAS: usize = 2048;
@@ -26,11 +29,11 @@ struct RateWindow {
     count: u32,
 }
 
-/// 一次性图形验证码：返回验证码 ID、SVG 图像与有效期（秒）。
+/// 一次性图形验证码：返回验证码 ID、PNG 图像（data URI）与有效期（秒）。
 #[derive(Debug)]
 pub struct CaptchaChallenge {
     pub id: String,
-    pub svg: String,
+    pub image: String,
     pub expires_in: u64,
 }
 
@@ -81,6 +84,11 @@ pub fn create() -> CaptchaChallenge {
 
 fn issue(code: String) -> CaptchaChallenge {
     let svg = render_svg(&code);
+    let png = render_png(&svg).expect("captcha SVG rasterization should succeed");
+    let image = format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(png)
+    );
     let mut bytes = [0u8; 16];
     OsRng.fill_bytes(&mut bytes);
     let id = hex::encode(bytes);
@@ -96,9 +104,37 @@ fn issue(code: String) -> CaptchaChallenge {
 
     CaptchaChallenge {
         id,
-        svg,
+        image,
         expires_in: CAPTCHA_TTL_SECS,
     }
+}
+
+/// 在服务端将 SVG 光栅化为 PNG，避免依赖浏览器字体与 SVG 滤镜实现。
+fn system_font_db() -> std::sync::Arc<usvg::fontdb::Database> {
+    static FONT_DB: OnceLock<std::sync::Arc<usvg::fontdb::Database>> = OnceLock::new();
+    FONT_DB
+        .get_or_init(|| {
+            let mut fontdb = usvg::fontdb::Database::new();
+            fontdb.load_system_fonts();
+            std::sync::Arc::new(fontdb)
+        })
+        .clone()
+}
+
+fn render_png(svg: &str) -> Option<Vec<u8>> {
+    let options = usvg::Options {
+        fontdb: system_font_db(),
+        ..Default::default()
+    };
+    let tree = usvg::Tree::from_str(svg, &options).ok()?;
+    let size = tree.size().to_int_size();
+    let mut pixmap = tiny_skia::Pixmap::new(size.width(), size.height())?;
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::identity(),
+        &mut pixmap.as_mut(),
+    );
+    pixmap.encode_png().ok()
 }
 
 /// 校验并立即销毁验证码（无论成功与否都只能使用一次）。
@@ -201,7 +237,7 @@ fn render_svg(code: &str) -> String {
         let weight = [600, 700, 800][rng.gen_range(0..3)];
         let color = TEXT_COLORS[rng.gen_range(0..TEXT_COLORS.len())];
         parts.push(format!(
-            r#"<text x="0" y="0" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="{font_size}" font-weight="{weight}" fill="{color}" transform="translate({x} {y}) rotate({angle}) skewX({skew}) scale({scale_x:.2} 1)">{ch}</text>"#
+            r#"<text x="0" y="0" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="{font_size}" font-weight="{weight}" fill="{color}" transform="translate({x} {y}) rotate({angle}) skewX({skew}) scale({scale_x:.2} 1)">{ch}</text>"#
         ));
     }
     parts.push("</g>".to_string());
@@ -258,6 +294,14 @@ mod tests {
         assert!(svg.contains(">B</text>"));
         assert!(svg.contains(">2</text>"));
         assert!(svg.contains(">3</text>"));
+    }
+
+    #[test]
+    fn captcha_image_is_png_data_uri() {
+        let challenge = issue("AB23".into());
+        assert!(challenge.image.starts_with("data:image/png;base64,"));
+        let png = render_png(&render_svg("AB23")).expect("png render should work");
+        assert!(png.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]));
     }
 
     #[test]

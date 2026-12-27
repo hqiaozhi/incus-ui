@@ -213,11 +213,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
               disabled={captchaLoading || captchaCooldown > 0}
             >
               {captcha ? (
-                <img
-                  className="captcha-image"
-                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(captcha.image)}`}
-                  alt={t('auth.captchaAlt')}
-                />
+                <img className="captcha-image" src={captcha.image} alt={t('auth.captchaAlt')} />
               ) : captchaLoading ? (
                 <Spin size="small" />
               ) : captchaCooldown > 0 ? (

@@ -48,7 +48,7 @@ pub async fn captcha(
     let challenge = captcha::create();
     Ok(Json(json!({
         "captcha_id": challenge.id,
-        "image": challenge.svg,
+        "image": challenge.image,
         "expires_in": challenge.expires_in,
     }))
     .into_response())

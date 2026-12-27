@@ -27,7 +27,7 @@ describe('LoginForm', () => {
     fetchCaptchaMock.mockReset();
     fetchCaptchaMock.mockResolvedValue({
       captcha_id: 'captcha-1',
-      image: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+      image: 'data:image/png;base64,iVBORw0KGgo=',
       expires_in: 300,
     });
   });
