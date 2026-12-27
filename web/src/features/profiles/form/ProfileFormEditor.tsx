@@ -1,11 +1,12 @@
 import { App, Button, Form, Switch } from 'antd';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { useCreateProfile, useUpdateProfile } from '@/features/profiles/queries';
+import { useCreateProfile, useProfiles, useUpdateProfile } from '@/features/profiles/queries';
 import { useServerInfo } from '@/features/server/queries';
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 import type { LxdProfile } from '@/shared/types/profile';
 
 import { ConfigFieldSection } from '@/features/configForm/ConfigFieldSection';
@@ -52,6 +53,7 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
   const [yaml, setYaml] = useState('');
   const createMutation = useCreateProfile(project);
   const updateMutation = useUpdateProfile(project);
+  const profilesQuery = useProfiles(project);
   const serverInfo = useServerInfo();
   const hasCloudInitSshKeys =
     serverInfo.data?.api_extensions?.includes('cloud_init_ssh_keys') ?? false;
@@ -60,6 +62,19 @@ export function ProfileFormEditor({ mode, project, profile }: ProfileFormEditorP
   const pending = createMutation.isPending || updateMutation.isPending;
   const nameValue = Form.useWatch('name', form) ?? initial.values.name;
   const yamlDisabled = !isEdit && !nameValue.trim();
+
+  useEffect(() => {
+    if (isEdit || profilesQuery.isLoading) return;
+    const current = form.getFieldValue('name') as string | undefined;
+    if (current?.trim()) return;
+    form.setFieldValue(
+      'name',
+      nextAvailableName(
+        'profile',
+        (profilesQuery.data ?? []).map((profile) => profile.name),
+      ),
+    );
+  }, [form, isEdit, profilesQuery.data, profilesQuery.isLoading]);
 
   const handleCancel = () => {
     if (isEdit && profile) {

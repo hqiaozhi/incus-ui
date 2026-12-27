@@ -45,6 +45,23 @@ const sampleProfile: LxdProfile = {
 };
 
 describe('profile form config mapping', () => {
+  it('presets sensible defaults for a new profile', () => {
+    const state = createProfileFormState();
+    expect(state.values.fields).toMatchObject({
+      limitsCpu: '2',
+      limitsMemory: '2GiB',
+      bootAutostart: 'true',
+      snapshotsPattern: 'snap-{{creation_date}}',
+    });
+    const payload = buildProfilePayload(state.values, state.devices, state.extraConfig);
+    expect(payload.config).toMatchObject({
+      'limits.cpu': '2',
+      'limits.memory': '2GiB',
+      'boot.autostart': 'true',
+      'snapshots.pattern': 'snap-{{creation_date}}',
+    });
+  });
+
   it('parses profile config, ssh keys, user keys and devices', () => {
     const state = createProfileFormState(sampleProfile);
     expect(state.values.name).toBe('web');

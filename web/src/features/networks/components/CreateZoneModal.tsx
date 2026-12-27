@@ -1,10 +1,12 @@
 import { App, Form, Input, Modal } from 'antd';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 
-import { useCreateZone } from '../zonesQueries';
+import { useCreateZone, useZones } from '../zonesQueries';
 
 interface CreateZoneModalProps {
   open: boolean;
@@ -22,6 +24,15 @@ export function CreateZoneModal({ open, onClose }: CreateZoneModalProps) {
   const { project } = useProjectContext();
   const [form] = Form.useForm<ZoneFormValues>();
   const createMutation = useCreateZone(project);
+  const zonesQuery = useZones(project);
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'zone',
+        (zonesQuery.data ?? []).map((zone) => zone.name),
+      ),
+    [zonesQuery.data],
+  );
 
   const handleSubmit = async () => {
     const values = await form.validateFields();
@@ -49,7 +60,12 @@ export function CreateZoneModal({ open, onClose }: CreateZoneModalProps) {
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form<ZoneFormValues> form={form} layout="vertical" requiredMark={false}>
+      <Form<ZoneFormValues>
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        initialValues={{ name: defaultName }}
+      >
         <Form.Item
           name="name"
           label={t('networks.zoneName')}

@@ -1,10 +1,12 @@
 import { App, Form, Input, Modal } from 'antd';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 
 import { useProjectContext } from '../../projects/projectContext';
-import { useCreateNetworkAcl } from '../queries';
+import { useCreateNetworkAcl, useNetworkAcls } from '../queries';
 
 interface CreateNetworkAclModalProps {
   open: boolean;
@@ -22,6 +24,15 @@ export function CreateNetworkAclModal({ open, onClose }: CreateNetworkAclModalPr
   const { project } = useProjectContext();
   const [form] = Form.useForm<AclFormValues>();
   const createMutation = useCreateNetworkAcl(project);
+  const aclsQuery = useNetworkAcls(project);
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'acl',
+        (aclsQuery.data ?? []).map((acl) => acl.name),
+      ),
+    [aclsQuery.data],
+  );
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -57,6 +68,7 @@ export function CreateNetworkAclModal({ open, onClose }: CreateNetworkAclModalPr
         layout="vertical"
         requiredMark={false}
         className="modal-form"
+        initialValues={{ name: defaultName }}
       >
         <Form.Item
           name="name"

@@ -3,10 +3,11 @@ import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 
 import { useProjectContext } from '../../projects/projectContext';
 import { isBucketCompatibleDriver } from '../api';
-import { useCreateBucket, useStoragePools } from '../queries';
+import { useBuckets, useCreateBucket, useStoragePools } from '../queries';
 
 interface CreateBucketModalProps {
   open: boolean;
@@ -25,11 +26,20 @@ export function CreateBucketModal({ open, onClose }: CreateBucketModalProps) {
   const { project } = useProjectContext();
   const [form] = Form.useForm<BucketFormValues>();
   const poolsQuery = useStoragePools(project);
+  const bucketsQuery = useBuckets(project);
   const createMutation = useCreateBucket(project);
 
   const compatiblePools = useMemo(
     () => (poolsQuery.data ?? []).filter((pool) => isBucketCompatibleDriver(pool.driver)),
     [poolsQuery.data],
+  );
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'bucket',
+        (bucketsQuery.data ?? []).map((bucket) => bucket.name),
+      ),
+    [bucketsQuery.data],
   );
 
   useEffect(() => {
@@ -77,6 +87,7 @@ export function CreateBucketModal({ open, onClose }: CreateBucketModalProps) {
           layout="vertical"
           requiredMark={false}
           className="modal-form"
+          initialValues={{ name: defaultName, pool: compatiblePools[0]?.name ?? '' }}
         >
           <Form.Item
             name="pool"

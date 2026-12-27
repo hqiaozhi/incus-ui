@@ -12,7 +12,7 @@ import {
   Tag,
   type TableProps,
 } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -26,6 +26,7 @@ import {
   useStoragePools,
 } from '@/features/storage/queries';
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 import type { LxdStoragePool } from '@/shared/types/storage';
 
 interface PoolFormValues {
@@ -45,6 +46,14 @@ export function StoragePoolsPage() {
   const deleteMutation = useDeleteStoragePool();
   const [form] = Form.useForm<PoolFormValues>();
   const [open, setOpen] = useState(false);
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'pool',
+        (poolsQuery.data ?? []).map((pool) => pool.name),
+      ),
+    [poolsQuery.data],
+  );
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -169,7 +178,7 @@ export function StoragePoolsPage() {
           layout="vertical"
           requiredMark={false}
           className="modal-form"
-          initialValues={{ driver: 'dir' }}
+          initialValues={{ driver: 'dir', name: defaultName }}
         >
           <Form.Item
             name="name"

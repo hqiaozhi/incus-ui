@@ -34,6 +34,8 @@ function getInitialValues(
   kind: DeviceKind,
   item: ConfigDeviceFormItem | null,
   devices: ConfigDeviceFormItem[],
+  pools: LxdStoragePool[],
+  networks: LxdNetwork[],
 ): Record<string, unknown> {
   const names = devices.filter((device) => device.id !== item?.id).map((device) => device.name);
   if (item) {
@@ -105,8 +107,8 @@ function getInitialValues(
   if (kind === 'disk') {
     return {
       name: dedupeDeviceName('disk-device', names),
-      path: '',
-      pool: '',
+      path: '/data',
+      pool: pools[0]?.name ?? '',
       source: '',
       size: '',
     };
@@ -114,7 +116,7 @@ function getInitialValues(
   if (kind === 'nic') {
     return {
       name: dedupeDeviceName('eth', names),
-      network: '',
+      network: (networks.find((network) => network.managed) ?? networks[0])?.name ?? '',
       parent: '',
       nictype: '',
       hwaddr: '',
@@ -266,7 +268,10 @@ export function DeviceFormModal({
 }: DeviceFormModalProps) {
   const { t } = useTranslation();
   const [form] = Form.useForm<Record<string, unknown>>();
-  const initialValues = useMemo(() => getInitialValues(kind, item, devices), [kind, item, devices]);
+  const initialValues = useMemo(
+    () => getInitialValues(kind, item, devices, pools, networks),
+    [kind, item, devices, pools, networks],
+  );
   const bind = Form.useWatch('bind', form);
   const nat = Form.useWatch('nat', form);
   const deviceType = text(Form.useWatch('deviceType', form)) || 'usb';

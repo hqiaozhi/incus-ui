@@ -1,9 +1,11 @@
 import { App, Form, Input, Modal, Select } from 'antd';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 
-import { useCreateClusterGroup } from '../queries';
+import { useClusterGroups, useCreateClusterGroup } from '../queries';
 
 interface CreateGroupModalProps {
   open: boolean;
@@ -22,6 +24,15 @@ export function CreateGroupModal({ open, memberNames, onClose }: CreateGroupModa
   const { message } = App.useApp();
   const [form] = Form.useForm<GroupFormValues>();
   const createMutation = useCreateClusterGroup();
+  const groupsQuery = useClusterGroups();
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'group',
+        (groupsQuery.data ?? []).map((group) => group.name),
+      ),
+    [groupsQuery.data],
+  );
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -58,6 +69,7 @@ export function CreateGroupModal({ open, memberNames, onClose }: CreateGroupModa
         layout="vertical"
         requiredMark={false}
         className="modal-form"
+        initialValues={{ name: defaultName }}
       >
         <Form.Item
           name="name"

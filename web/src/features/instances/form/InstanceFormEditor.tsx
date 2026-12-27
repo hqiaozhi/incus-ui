@@ -17,10 +17,11 @@ import type {
 } from '@/features/configForm/types';
 import { yamlToObject } from '@/features/configForm/yaml';
 import { useImages } from '@/features/images/queries';
-import { useCreateInstance, useUpdateInstance } from '@/features/instances/queries';
+import { useCreateInstance, useInstances, useUpdateInstance } from '@/features/instances/queries';
 import { useProfiles } from '@/features/profiles/queries';
 import { useServerInfo } from '@/features/server/queries';
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 import type { LxdInstance } from '@/shared/types/instance';
 
 import {
@@ -60,6 +61,7 @@ export function InstanceFormEditor({ mode, project, instance }: InstanceFormEdit
   const updateMutation = useUpdateInstance(project);
   const imagesQuery = useImages(project);
   const profilesQuery = useProfiles(project);
+  const instancesQuery = useInstances(project);
   const serverInfo = useServerInfo();
   const hasCloudInitSshKeys =
     serverInfo.data?.api_extensions?.includes('cloud_init_ssh_keys') ?? false;
@@ -86,13 +88,35 @@ export function InstanceFormEditor({ mode, project, instance }: InstanceFormEdit
   }));
 
   useEffect(() => {
+    if (isEdit || instancesQuery.isLoading) return;
+    const current = form.getFieldValue('name') as string | undefined;
+    if (current?.trim()) return;
+    form.setFieldValue(
+      'name',
+      nextAvailableName(
+        'instance',
+        (instancesQuery.data ?? []).map((item) => item.name),
+      ),
+    );
+  }, [form, isEdit, instancesQuery.data, instancesQuery.isLoading]);
+
+  useEffect(() => {
     if (isEdit || profiles.length === 0) return;
     const current = form.getFieldValue('profiles') as string[] | undefined;
     if (current && current.length > 0) return;
-    if (profiles.some((profile) => profile.name === 'default')) {
-      form.setFieldValue('profiles', ['default']);
-    }
+    const fallback = profiles.find((profile) => profile.name === 'default') ?? profiles[0];
+    form.setFieldValue('profiles', [fallback.name]);
   }, [form, isEdit, profiles]);
+
+  useEffect(() => {
+    if (isEdit || images.length === 0) return;
+    const current = form.getFieldValue('image') as string | undefined;
+    if (current) return;
+    const preferred =
+      images.find((image) => image.aliases?.some((alias) => alias.name)) ?? images[0];
+    form.setFieldValue('image', preferred.fingerprint);
+    form.setFieldValue('type', preferred.type);
+  }, [form, images, isEdit]);
 
   const handleImageChange = (fingerprint: string) => {
     const selected = images.find((image) => image.fingerprint === fingerprint);

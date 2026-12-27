@@ -5,9 +5,10 @@ import { useNavigate } from 'react-router-dom';
 
 import { fetchProfile, updateProfile } from '@/features/profiles/api';
 import { useNetworks } from '@/features/networks/queries';
-import { useCreateProject, useUpdateProject } from '@/features/projects/queries';
+import { useCreateProject, useProjects, useUpdateProject } from '@/features/projects/queries';
 import { useStoragePools } from '@/features/storage/queries';
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 import type { LxdProject } from '@/shared/types/project';
 
 import { buildProjectConfig, createProjectFormState, type ProjectFormValues } from './mapping';
@@ -35,6 +36,7 @@ export function ProjectFormEditor({ mode, project }: ProjectFormEditorProps) {
   const [section, setSection] = useState<ProjectSectionId>('main');
   const createMutation = useCreateProject();
   const updateMutation = useUpdateProject(project?.name ?? '');
+  const projectsQuery = useProjects();
   const poolsQuery = useStoragePools('default');
   const networksQuery = useNetworks('default');
   const restricted = Form.useWatch('restricted', form) ?? initial.values.restricted;
@@ -49,6 +51,19 @@ export function ProjectFormEditor({ mode, project }: ProjectFormEditorProps) {
       (networksQuery.data ?? []).filter((network) => network.managed || network.type === 'bridge'),
     [networksQuery.data],
   );
+
+  useEffect(() => {
+    if (isEdit || projectsQuery.isLoading) return;
+    const current = form.getFieldValue('name') as string | undefined;
+    if (current?.trim()) return;
+    form.setFieldValue(
+      'name',
+      nextAvailableName(
+        'project',
+        (projectsQuery.data ?? []).map((item) => item.name),
+      ),
+    );
+  }, [form, isEdit, projectsQuery.data, projectsQuery.isLoading]);
 
   useEffect(() => {
     if (isEdit || !pools.length) return;

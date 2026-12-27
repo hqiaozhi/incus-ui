@@ -1,9 +1,11 @@
 import { App, Form, Input, Modal, Select } from 'antd';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 
-import { useCreateIntegration } from '../zonesQueries';
+import { useCreateIntegration, useIntegrations } from '../zonesQueries';
 
 interface CreateIntegrationModalProps {
   open: boolean;
@@ -24,6 +26,15 @@ export function CreateIntegrationModal({ open, onClose }: CreateIntegrationModal
   const { message } = App.useApp();
   const [form] = Form.useForm<IntegrationFormValues>();
   const createMutation = useCreateIntegration();
+  const integrationsQuery = useIntegrations();
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'integration',
+        (integrationsQuery.data ?? []).map((integration) => integration.name),
+      ),
+    [integrationsQuery.data],
+  );
 
   const handleSubmit = async () => {
     const values = await form.validateFields();
@@ -56,7 +67,7 @@ export function CreateIntegrationModal({ open, onClose }: CreateIntegrationModal
         form={form}
         layout="vertical"
         requiredMark={false}
-        initialValues={{ type: 'ovn' }}
+        initialValues={{ type: 'ovn', name: defaultName }}
       >
         <Form.Item
           name="name"

@@ -25,8 +25,19 @@ const PROFILE_OWN_KEYS = new Set([
 
 export { buildConfig, createEmptyFormValues, payloadToYaml, validateUserKey };
 
+export const DEFAULT_PROFILE_FIELDS: Record<string, string> = {
+  limitsCpu: '2',
+  limitsMemory: '2GiB',
+  bootAutostart: 'true',
+  snapshotsPattern: 'snap-{{creation_date}}',
+};
+
 export function createProfileFormState(profile?: LxdProfile) {
-  return createConfigFormState(profile);
+  const state = createConfigFormState(profile);
+  if (!profile) {
+    state.values.fields = { ...state.values.fields, ...DEFAULT_PROFILE_FIELDS };
+  }
+  return state;
 }
 
 function getProfileTopLevelExtra(profile?: LxdProfile): Record<string, unknown> {

@@ -12,12 +12,13 @@ import {
   Tag,
   type TableProps,
 } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 import { formatDate } from '@/lib/format';
 import type { LxdStorageVolume } from '@/shared/types/storage';
 
@@ -44,6 +45,14 @@ export function VolumeTableCard({ pool }: { pool: string }) {
     name: string;
   } | null>(null);
   const [editingVolume, setEditingVolume] = useState<LxdStorageVolume | null>(null);
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'volume',
+        (volumesQuery.data ?? []).map((volume) => volume.name),
+      ),
+    [volumesQuery.data],
+  );
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -174,7 +183,7 @@ export function VolumeTableCard({ pool }: { pool: string }) {
           layout="vertical"
           requiredMark={false}
           className="modal-form"
-          initialValues={{ contentType: 'filesystem' }}
+          initialValues={{ contentType: 'filesystem', name: defaultName }}
         >
           <Form.Item
             name="name"

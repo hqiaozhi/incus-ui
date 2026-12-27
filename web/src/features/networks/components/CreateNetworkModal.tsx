@@ -1,7 +1,9 @@
 import { App, AutoComplete, Form, Input, Modal, Select, Switch } from 'antd';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { describeError } from '@/lib/errors';
+import { nextAvailableName } from '@/lib/naming';
 
 import { useProjectContext } from '../../projects/projectContext';
 import { useCreateNetwork, useNetworks } from '../queries';
@@ -43,6 +45,15 @@ export function CreateNetworkModal({ open, onClose }: CreateNetworkModalProps) {
   const type = Form.useWatch('type', form) ?? 'bridge';
   const hasIpConfig = type === 'bridge' || type === 'ovn';
   const needsParent = type === 'macvlan' || type === 'sriov' || type === 'physical';
+  const defaultName = useMemo(
+    () =>
+      nextAvailableName(
+        'network',
+        (networksQuery.data ?? []).map((network) => network.name),
+      ),
+    [networksQuery.data],
+  );
+  const parentDefault = parentOptions[0]?.value ?? '';
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -90,7 +101,7 @@ export function CreateNetworkModal({ open, onClose }: CreateNetworkModalProps) {
         layout="vertical"
         requiredMark={false}
         className="modal-form"
-        initialValues={INITIAL_VALUES}
+        initialValues={{ ...INITIAL_VALUES, name: defaultName }}
         onValuesChange={(changed: Partial<NetworkFormValues>) => {
           if (changed.type) {
             form.setFieldsValue({
@@ -99,6 +110,13 @@ export function CreateNetworkModal({ open, onClose }: CreateNetworkModalProps) {
               ipv6Mode: 'none',
               parent: '',
             });
+            if (
+              changed.type === 'macvlan' ||
+              changed.type === 'sriov' ||
+              changed.type === 'physical'
+            ) {
+              form.setFieldValue('parent', parentDefault);
+            }
           }
         }}
       >
