@@ -7,23 +7,36 @@ export interface CaptchaChallenge {
   expires_in: number;
 }
 
+export interface CaptchaVerification {
+  captcha_token: string;
+  expires_in: number;
+}
+
 export async function fetchCaptcha(): Promise<CaptchaChallenge> {
   return apiRequest<CaptchaChallenge>('/auth/captcha');
+}
+
+export async function verifyCaptcha(
+  captchaId: string,
+  captchaCode: string,
+): Promise<CaptchaVerification> {
+  return apiRequest<CaptchaVerification>('/auth/captcha/verify', {
+    method: 'POST',
+    body: { captcha_id: captchaId, captcha_code: captchaCode },
+  });
 }
 
 export async function loginRequest(
   username: string,
   password: string,
-  captchaId: string,
-  captchaCode: string,
+  captchaToken: string,
 ): Promise<AppUser> {
   const response = await apiRequest<UserResponse>('/auth/login', {
     method: 'POST',
     body: {
       username,
       password,
-      captcha_id: captchaId,
-      captcha_code: captchaCode,
+      captcha_token: captchaToken,
     },
   });
   return response.user;

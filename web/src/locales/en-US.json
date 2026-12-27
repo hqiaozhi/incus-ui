@@ -1019,7 +1019,7 @@
     "imageSettingsSaved": "Image settings saved",
     "securityTitle": "Login security",
     "captchaRateLimit": "Captcha request rate limit",
-    "captchaRateLimitHint": "Maximum captcha requests per client IP per minute (1-600). Default 30.",
+    "captchaRateLimitHint": "Maximum captcha fetches or verification submissions per client IP per minute (1-600). Default 30. Login requires a verified captcha.",
     "captchaRateLimitInvalid": "Enter an integer between 1 and 600",
     "saveSecuritySettings": "Save settings",
     "securitySettingsSaved": "Security settings saved",

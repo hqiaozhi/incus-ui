@@ -1019,7 +1019,7 @@
     "imageSettingsSaved": "镜像设置已保存",
     "securityTitle": "登录安全",
     "captchaRateLimit": "验证码请求频率限制",
-    "captchaRateLimitHint": "每个客户端 IP 每分钟最多请求图形验证码的次数（1-600），默认 30",
+    "captchaRateLimitHint": "每个客户端 IP 每分钟最多获取图形验证码或提交验证码校验的次数（1-600），默认 30；校验通过后才能登录",
     "captchaRateLimitInvalid": "请输入 1-600 之间的整数",
     "saveSecuritySettings": "保存设置",
     "securitySettingsSaved": "安全设置已保存",

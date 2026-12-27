@@ -13,8 +13,26 @@ use crate::settings;
 use crate::shared::http::{SESSION_COOKIE, clear_session_cookie, extract_cookie, session_cookie};
 
 use super::extractor::AuthUser;
-use super::model::{ChangePasswordRequest, LoginRequest};
+use super::model::{CaptchaVerifyRequest, ChangePasswordRequest, LoginRequest};
 use super::{captcha, password, repo, session};
+
+fn rate_limited_response(retry_after_secs: u64) -> Response {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        RETRY_AFTER,
+        HeaderValue::from_str(&retry_after_secs.to_string())
+            .unwrap_or_else(|_| HeaderValue::from_static("60")),
+    );
+    (
+        StatusCode::TOO_MANY_REQUESTS,
+        headers,
+        Json(json!({
+            "error": "too many captcha requests",
+            "retry_after_secs": retry_after_secs,
+        })),
+    )
+        .into_response()
+}
 
 pub async fn captcha(
     State(state): State<AppState>,
@@ -29,21 +47,7 @@ pub async fn captcha(
             retry_after_secs,
             "captcha request rate limit exceeded"
         );
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            RETRY_AFTER,
-            HeaderValue::from_str(&retry_after_secs.to_string())
-                .unwrap_or_else(|_| HeaderValue::from_static("60")),
-        );
-        return Ok((
-            StatusCode::TOO_MANY_REQUESTS,
-            headers,
-            Json(json!({
-                "error": "too many captcha requests",
-                "retry_after_secs": retry_after_secs,
-            })),
-        )
-            .into_response());
+        return Ok(rate_limited_response(retry_after_secs));
     }
     let challenge = captcha::create();
     Ok(Json(json!({
@@ -54,18 +58,45 @@ pub async fn captcha(
     .into_response())
 }
 
+pub async fn captcha_verify(
+    State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Json(payload): Json<CaptchaVerifyRequest>,
+) -> AppResult<Response> {
+    let client_key = format!("verify:{}", peer.ip());
+    let limit = settings::captcha_rate_limit_per_minute(&state.db).await?;
+    if let Err(retry_after_secs) = captcha::check_rate_limit(&client_key, limit) {
+        tracing::warn!(
+            client_ip = %peer.ip(),
+            limit_per_minute = limit,
+            retry_after_secs,
+            "captcha verification rate limit exceeded"
+        );
+        return Ok(rate_limited_response(retry_after_secs));
+    }
+    if !captcha::verify(&payload.captcha_id, &payload.captcha_code) {
+        return Err(AppError::BadRequest("invalid captcha".into()));
+    }
+    let (captcha_token, expires_in) = captcha::issue_ticket();
+    Ok(Json(json!({
+        "captcha_token": captcha_token,
+        "expires_in": expires_in,
+    }))
+    .into_response())
+}
+
 pub async fn login(
     State(state): State<AppState>,
     Json(payload): Json<LoginRequest>,
 ) -> AppResult<Response> {
+    if !captcha::consume_ticket(&payload.captcha_token) {
+        return Err(AppError::BadRequest("captcha verification required".into()));
+    }
     let username = payload.username.trim();
     if username.is_empty() || payload.password.is_empty() {
         return Err(AppError::BadRequest(
             "username and password are required".into(),
         ));
-    }
-    if !captcha::verify(&payload.captcha_id, &payload.captcha_code) {
-        return Err(AppError::BadRequest("invalid captcha".into()));
     }
 
     let mut user = match repo::find_by_username(&state.db, username).await? {

@@ -7,9 +7,10 @@ import { ApiError } from '@/lib/http';
 
 import { LoginForm } from './LoginForm';
 
-const { loginMock, fetchCaptchaMock } = vi.hoisted(() => ({
+const { loginMock, fetchCaptchaMock, verifyCaptchaMock } = vi.hoisted(() => ({
   loginMock: vi.fn(),
   fetchCaptchaMock: vi.fn(),
+  verifyCaptchaMock: vi.fn(),
 }));
 
 vi.mock('../authContext', () => ({
@@ -18,6 +19,7 @@ vi.mock('../authContext', () => ({
 
 vi.mock('../api', () => ({
   fetchCaptcha: fetchCaptchaMock,
+  verifyCaptcha: verifyCaptchaMock,
 }));
 
 describe('LoginForm', () => {
@@ -29,6 +31,11 @@ describe('LoginForm', () => {
       captcha_id: 'captcha-1',
       image: 'data:image/png;base64,iVBORw0KGgo=',
       expires_in: 300,
+    });
+    verifyCaptchaMock.mockReset();
+    verifyCaptchaMock.mockResolvedValue({
+      captcha_token: 'token-1',
+      expires_in: 120,
     });
   });
 
@@ -46,10 +53,27 @@ describe('LoginForm', () => {
     fireEvent.change(screen.getByLabelText('验证码'), { target: { value: ' ab12 ' } });
     fireEvent.click(screen.getByRole('button', { name: /登\s*录/ }));
 
-    await waitFor(() =>
-      expect(loginMock).toHaveBeenCalledWith('admin', 'admin123456', 'captcha-1', 'ab12'),
-    );
+    await waitFor(() => expect(verifyCaptchaMock).toHaveBeenCalledWith('captcha-1', 'ab12'));
+    await waitFor(() => expect(loginMock).toHaveBeenCalledWith('admin', 'admin123456', 'token-1'));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not submit login when captcha verification fails', async () => {
+    verifyCaptchaMock.mockRejectedValueOnce(new ApiError('invalid captcha', 400));
+    render(
+      <AntdApp>
+        <LoginForm />
+      </AntdApp>,
+    );
+
+    await screen.findByAltText('图形验证码');
+    fireEvent.change(screen.getByLabelText('用户名'), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'admin123456' } });
+    fireEvent.change(screen.getByLabelText('验证码'), { target: { value: 'bad' } });
+    fireEvent.click(screen.getByRole('button', { name: /登\s*录/ }));
+
+    await waitFor(() => expect(verifyCaptchaMock).toHaveBeenCalledTimes(1));
+    expect(loginMock).not.toHaveBeenCalled();
   });
 
   it('shows validation errors when fields are empty', async () => {

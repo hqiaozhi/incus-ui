@@ -5,12 +5,7 @@ import type { AppUser } from '@/shared/types/app';
 export interface AuthContextValue {
   user: AppUser | null;
   isLoading: boolean;
-  login: (
-    username: string,
-    password: string,
-    captchaId: string,
-    captchaCode: string,
-  ) => Promise<void>;
+  login: (username: string, password: string, captchaToken: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }

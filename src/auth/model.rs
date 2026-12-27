@@ -24,13 +24,17 @@ pub struct User {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct CaptchaVerifyRequest {
+    pub captcha_id: String,
+    pub captcha_code: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct LoginRequest {
     pub username: String,
     pub password: String,
     #[serde(default)]
-    pub captcha_id: String,
-    #[serde(default)]
-    pub captcha_code: String,
+    pub captcha_token: String,
 }
 
 #[derive(Debug, Deserialize)]

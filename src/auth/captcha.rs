@@ -9,7 +9,9 @@ use resvg::tiny_skia;
 use resvg::usvg;
 
 const CAPTCHA_TTL_SECS: u64 = 300;
+const CAPTCHA_TICKET_TTL_SECS: u64 = 120;
 const MAX_CAPTCHAS: usize = 2048;
+const MAX_CAPTCHA_TICKETS: usize = 2048;
 const RATE_WINDOW: Duration = Duration::from_secs(60);
 const CODE_LENGTH: usize = 4;
 const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -45,6 +47,11 @@ fn store() -> &'static Mutex<HashMap<String, CaptchaEntry>> {
 fn rate_store() -> &'static Mutex<HashMap<String, RateWindow>> {
     static RATE_LIMITS: OnceLock<Mutex<HashMap<String, RateWindow>>> = OnceLock::new();
     RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn ticket_store() -> &'static Mutex<HashMap<String, Instant>> {
+    static TICKETS: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
+    TICKETS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 /// 按客户端键执行固定窗口频率限制（默认 60 秒）；超限时返回建议重试等待秒数。
@@ -89,9 +96,7 @@ fn issue(code: String) -> CaptchaChallenge {
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(png)
     );
-    let mut bytes = [0u8; 16];
-    OsRng.fill_bytes(&mut bytes);
-    let id = hex::encode(bytes);
+    let id = random_token();
     let now = Instant::now();
     let expires_at = now + Duration::from_secs(CAPTCHA_TTL_SECS);
 
@@ -106,6 +111,39 @@ fn issue(code: String) -> CaptchaChallenge {
         id,
         image,
         expires_in: CAPTCHA_TTL_SECS,
+    }
+}
+
+fn random_token() -> String {
+    let mut bytes = [0u8; 16];
+    OsRng.fill_bytes(&mut bytes);
+    hex::encode(bytes)
+}
+
+/// 验证码通过后签发一次性登录票据，登录接口必须携带该票据。
+pub fn issue_ticket() -> (String, u64) {
+    let token = random_token();
+    let now = Instant::now();
+    let expires_at = now + Duration::from_secs(CAPTCHA_TICKET_TTL_SECS);
+    let mut map = ticket_store().lock().unwrap_or_else(|err| err.into_inner());
+    map.retain(|_, expiry| *expiry > now);
+    if map.len() >= MAX_CAPTCHA_TICKETS {
+        map.clear();
+    }
+    map.insert(token.clone(), expires_at);
+    (token, CAPTCHA_TICKET_TTL_SECS)
+}
+
+/// 校验并立即销毁一次性登录票据。
+pub fn consume_ticket(token: &str) -> bool {
+    let token = token.trim();
+    if token.is_empty() {
+        return false;
+    }
+    let mut map = ticket_store().lock().unwrap_or_else(|err| err.into_inner());
+    match map.remove(token) {
+        Some(expires_at) => expires_at > Instant::now(),
+        None => false,
     }
 }
 
@@ -294,6 +332,15 @@ mod tests {
         assert!(svg.contains(">B</text>"));
         assert!(svg.contains(">2</text>"));
         assert!(svg.contains(">3</text>"));
+    }
+
+    #[test]
+    fn captcha_ticket_is_consumed_once() {
+        let (token, expires_in) = issue_ticket();
+        assert!(expires_in > 0);
+        assert!(consume_ticket(&token));
+        assert!(!consume_ticket(&token));
+        assert!(!consume_ticket(""));
     }
 
     #[test]

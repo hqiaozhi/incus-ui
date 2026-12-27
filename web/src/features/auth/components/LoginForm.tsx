@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { describeError } from '@/lib/errors';
 import { ApiError } from '@/lib/http';
 
-import { fetchCaptcha, type CaptchaChallenge } from '../api';
+import { fetchCaptcha, verifyCaptcha, type CaptchaChallenge } from '../api';
 import { useAuth } from '../authContext';
 
 interface LoginFormValues {
@@ -116,35 +116,50 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         : null;
 
   const handleFinish = async (values: LoginFormValues) => {
+    if (captchaCooldown > 0) {
+      message.error(t('auth.captchaRateLimitedSeconds', { seconds: captchaCooldown }));
+      return;
+    }
     if (!captcha) {
-      if (captchaCooldown > 0) {
-        message.error(t('auth.captchaRateLimitedSeconds', { seconds: captchaCooldown }));
-      } else {
-        message.error(t('auth.captchaLoadFailed'));
-        refreshCaptcha();
-      }
+      message.error(t('auth.captchaLoadFailed'));
+      refreshCaptcha();
       return;
     }
     setSubmitting(true);
     try {
-      await login(
-        values.username.trim(),
-        values.password,
-        captcha.captcha_id,
-        values.captcha.trim(),
-      );
-      onSuccess?.();
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        message.error(t('auth.invalidCredentials'));
-      } else if (error instanceof ApiError && error.status === 400) {
-        message.error(t('auth.captchaInvalid'));
-      } else {
-        message.error(describeError(error, t, 'auth.invalidCredentials'));
+      let captchaToken: string;
+      try {
+        const verification = await verifyCaptcha(captcha.captcha_id, values.captcha.trim());
+        captchaToken = verification.captcha_token;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 429) {
+          const seconds = error.retryAfter && error.retryAfter > 0 ? error.retryAfter : 60;
+          setCaptchaError({ kind: 'rateLimited', seconds });
+          setCaptchaCooldown(seconds);
+          message.error(t('auth.captchaRateLimitedSeconds', { seconds }));
+        } else if (error instanceof ApiError && error.status === 400) {
+          message.error(t('auth.captchaInvalid'));
+          setCaptcha(null);
+          form.setFieldValue('captcha', '');
+          void loadCaptcha();
+        } else {
+          message.error(describeError(error, t, 'auth.captchaLoadFailed'));
+        }
+        return;
       }
-      setCaptcha(null);
-      form.setFieldValue('captcha', '');
-      if (captchaCooldown <= 0) {
+      try {
+        await login(values.username.trim(), values.password, captchaToken);
+        onSuccess?.();
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          message.error(t('auth.invalidCredentials'));
+        } else if (error instanceof ApiError && error.status === 400) {
+          message.error(t('auth.captchaInvalid'));
+        } else {
+          message.error(describeError(error, t, 'auth.invalidCredentials'));
+        }
+        setCaptcha(null);
+        form.setFieldValue('captcha', '');
         void loadCaptcha();
       }
     } finally {
