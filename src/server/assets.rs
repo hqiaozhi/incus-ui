@@ -4,6 +4,9 @@ use axum::response::{IntoResponse, Response};
 use mime_guess::from_path;
 use rust_embed::RustEmbed;
 
+// 引用构建脚本计算的前端资源哈希，确保前端重新构建后触发内嵌资源重新编译。
+const _: &str = env!("INCUS_UI_WEB_DIST_HASH");
+
 /// 编译时嵌入 `web/dist` 的前端静态资源。
 #[derive(RustEmbed)]
 #[folder = "web/dist"]

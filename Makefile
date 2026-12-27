@@ -22,7 +22,7 @@ web-install:
 web-check:
 	cd $(WEB_DIR) && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 
-web-build:
+web-build: web-install
 	cd $(WEB_DIR) && pnpm build
 
 build: web-build

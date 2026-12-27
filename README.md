@@ -315,7 +315,7 @@ make check
 make
 ```
 
-release 构建要求先存在 `web/dist/index.html`，`make build` 与 `make dist` 会自动执行 `web-build`；直接执行 `cargo build --release` 前请先运行 `make web-build`。开发/测试阶段若尚未构建前端，`build.rs` 会写入占位页以便 `cargo check`、`cargo test` 通过。
+release 构建要求先存在 `web/dist/index.html`，`make build` 与 `make dist` 会自动执行 `web-install` 与 `web-build`，按最新前端代码重新构建并嵌入二进制；直接执行 `cargo build --release` 前请先运行 `make web-build`。开发/测试阶段若尚未构建前端，`build.rs` 会写入占位页以便 `cargo check`、`cargo test` 通过。
 
 `make` 使用 `cargo-zigbuild` 交叉编译 Linux（deb/rpm）、macOS（dmg）、Windows（msi）产物，需要本机安装 `zig`、`cargo-zigbuild`、`nfpm`、`wixl` 与 `hdiutil`，并已通过 `rustup target add` 添加对应目标。前端资源已嵌入二进制，各安装包只包含单一可执行文件（Linux 安装至 `/usr/bin/incus-ui`，Windows 与 macOS 为独立 exe / 应用二进制）；如调试时需要改用外部目录，可设置 `INCUS_UI_WEB_DIR` 覆盖内嵌资源。
 
@@ -327,7 +327,7 @@ release 构建要求先存在 `web/dist/index.html`，`make build` 与 `make dis
 
 - 前端 `web/dist` 资源在编译时通过 `rust-embed` 嵌入可执行文件，运行时不依赖工作目录、`/usr/share/incus-ui/web` 或可执行文件同级的 `web/dist`。
 - `make` 生成的 `dist/` 目录中，各平台二进制以及 deb/rpm/msi/dmg 安装包均已包含前端资源，只包含单一可执行文件；安装或解压后直接启动即可访问 Web 界面，无需单独部署前端文件或配置静态站点。
-- 构建顺序：`make build` 与 `make dist` 会自动先执行 `make web-build` 再编译 Rust；单独执行 `cargo build --release` 前需确保 `web/dist/index.html` 已存在，否则 `build.rs` 会直接报错提示。开发/检查构建在前端尚未构建时会写入占位页，不影响 `cargo check` 与 `cargo test`。
+- 构建顺序：`make build` 与 `make dist` 会自动先安装前端依赖并执行 `make web-build` 更新 `web/dist`，再编译 Rust 内嵌最新前端资源；单独执行 `cargo build --release` 前需确保 `web/dist/index.html` 已存在，否则 `build.rs` 会直接报错提示。开发/检查构建在前端尚未构建时会写入占位页，不影响 `cargo check` 与 `cargo test`。
 - 后端直接响应内嵌资源：`index.html` 使用 `no-cache`，`/assets/*` 哈希资源使用长期不可变缓存，前端路由未命中时回退到 `index.html`，缺失静态资源返回 404。
 - 如需在调试时改用外部前端目录，可设置 `INCUS_UI_WEB_DIR=/path/to/web/dist` 覆盖内嵌资源；留空或不设置则使用内嵌前端。
 - 升级时只需替换可执行文件（或升级安装包）并重启服务，前后端会同步更新。
