@@ -4,6 +4,7 @@ VERSION := $(shell sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1
 RELEASE := 1
 DIST := dist
 WEB_DIR := web
+GITHUB_REPO := git@github.com:hqiaozhi/incus-ui.git
 
 TARGETS := \
 	x86_64-unknown-linux-gnu:linux:amd64 \
@@ -12,7 +13,7 @@ TARGETS := \
 	aarch64-apple-darwin:darwin:arm64 \
 	x86_64-pc-windows-gnu:windows:amd64
 
-.PHONY: all web-install web-check web-build build check test fmt run dev-web dist clean
+.PHONY: all web-install web-check web-build build check test fmt run dev-web dist clean push-github
 
 all: dist
 
@@ -133,6 +134,10 @@ dist: web-build
 		hdiutil create -volname "Incus UI" -srcfolder "$$stage" -ov -format UDZO "$(DIST)/$(NAME)-$(VERSION)-$$arch.dmg" > /dev/null; \
 	done; \
 	rm -rf "$(DIST)/.packaging"
+
+push-github:
+	git fetch origin --tags
+	git push $(GITHUB_REPO) HEAD:main --tags
 
 clean:
 	cargo clean
