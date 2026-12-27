@@ -28,6 +28,26 @@ export function formatDate(value?: string | null, pattern = 'YYYY-MM-DD HH:mm'):
   return parsed.isValid() ? parsed.format(pattern) : '—';
 }
 
+const GO_TIME_PATTERN =
+  /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.\d+)?\s*([+-]\d{2})(\d{2})(?:\s+\S+)?$/;
+
+/** 格式化 Incus 元数据中的 Go 时间字符串（如 `2026-11-09 13:00:14 +0000 UTC`）。 */
+export function formatIncusTime(value?: string | null, pattern = 'YYYY-MM-DD HH:mm:ss'): string {
+  if (!value) {
+    return '—';
+  }
+  const trimmed = value.trim();
+  const match = GO_TIME_PATTERN.exec(trimmed);
+  if (match) {
+    const parsed = dayjs(`${match[1]}T${match[2]}${match[3]}:${match[4]}`);
+    if (parsed.isValid()) {
+      return parsed.format(pattern);
+    }
+  }
+  const parsed = dayjs(trimmed);
+  return parsed.isValid() ? parsed.format(pattern) : trimmed;
+}
+
 export function formatDuration(seconds?: number | null): string {
   if (seconds === undefined || seconds === null || Number.isNaN(seconds) || seconds < 0) {
     return '—';

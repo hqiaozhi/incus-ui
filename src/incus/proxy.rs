@@ -25,8 +25,16 @@ fn should_forward_request_header(name: &HeaderName) -> bool {
     matches!(
         name.as_str(),
         "accept" | "content-type" | "content-length" | "if-match" | "range"
-    ) || name.as_str().starts_with("x-incus-")
-        || name.as_str().starts_with("x-lxd-")
+    ) || is_incus_header(name)
+}
+
+/// 响应头白名单：缓存/范围相关头 + Incus 文件元数据头（类型、权限、所有者、修改时间等）。
+fn should_forward_response_header(name: &HeaderName) -> bool {
+    FORWARD_RESPONSE_HEADERS.contains(&name.as_str()) || is_incus_header(name)
+}
+
+fn is_incus_header(name: &HeaderName) -> bool {
+    name.as_str().starts_with("x-incus-") || name.as_str().starts_with("x-lxd-")
 }
 
 /// 将 /api/incus/* 请求流式转发到 Incus 后端，透传方法、查询参数与请求体。
@@ -66,9 +74,9 @@ pub async fn proxy(
         .map_err(|err| AppError::Internal(format!("invalid upstream status: {err}")))?;
 
     let mut response_headers = HeaderMap::new();
-    for name in FORWARD_RESPONSE_HEADERS {
-        if let Some(value) = upstream.headers().get(name) {
-            response_headers.insert(HeaderName::from_static(name), value.clone());
+    for (name, value) in upstream.headers() {
+        if should_forward_response_header(name) {
+            response_headers.insert(name.clone(), value.clone());
         }
     }
     response_headers.insert(CONTENT_TYPE, fallback_content_type(&upstream));
@@ -124,7 +132,9 @@ mod tests {
 
     use axum::http::Method;
 
-    use super::{requires_admin, should_forward_request_header, upstream_url};
+    use super::{
+        requires_admin, should_forward_request_header, should_forward_response_header, upstream_url,
+    };
 
     #[test]
     fn strips_proxy_prefix_and_keeps_query() {
@@ -163,6 +173,30 @@ mod tests {
             "cookie"
         )));
         assert!(!should_forward_request_header(&HeaderName::from_static(
+            "authorization"
+        )));
+    }
+
+    #[test]
+    fn forwards_incus_file_metadata_response_headers() {
+        for name in [
+            "x-incus-type",
+            "x-incus-target",
+            "x-incus-uid",
+            "x-incus-gid",
+            "x-incus-mode",
+            "x-incus-modified",
+            "x-lxd-type",
+            "content-disposition",
+        ] {
+            assert!(should_forward_response_header(&HeaderName::from_static(
+                name
+            )));
+        }
+        assert!(!should_forward_response_header(&HeaderName::from_static(
+            "set-cookie"
+        )));
+        assert!(!should_forward_response_header(&HeaderName::from_static(
             "authorization"
         )));
     }

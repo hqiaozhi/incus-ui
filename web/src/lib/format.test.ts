@@ -1,6 +1,7 @@
 import {
   formatBytes,
   formatDuration,
+  formatIncusTime,
   formatPercent,
   getInstancePrimaryIp,
   percentOf,
@@ -34,6 +35,14 @@ describe('format helpers', () => {
     const fingerprint = 'aa:bb:cc:dd:ee:ff:00:11:22:33';
     expect(shortFingerprint(fingerprint)).toBe('aa:bb:cc:dd…22:33');
     expect(shortFingerprint('')).toBe('—');
+  });
+
+  it('formats Incus Go metadata timestamps', () => {
+    expect(formatIncusTime(null)).toBe('—');
+    expect(formatIncusTime('2026-11-09 13:00:14 +0000 UTC')).toMatch(
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+    );
+    expect(formatIncusTime('not-a-date')).toBe('not-a-date');
   });
 
   it('picks the first global IPv4 address and skips loopback', () => {

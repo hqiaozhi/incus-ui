@@ -16,6 +16,7 @@ import {
   FileZipOutlined,
   FolderAddOutlined,
   FolderFilled,
+  LinkOutlined,
   LockOutlined,
   PlayCircleOutlined,
   ReloadOutlined,
@@ -57,25 +58,28 @@ import {
   Upload,
   type TableProps,
 } from 'antd';
+import type { TFunction } from 'i18next';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/app/themeContext';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { describeError } from '@/lib/errors';
-import { formatBytes } from '@/lib/format';
+import { formatBytes, formatIncusTime } from '@/lib/format';
 import type { LxdInstanceStatus } from '@/shared/types/instance';
 
 import {
   buildInstanceFileUrl,
   createInstanceDirectory,
+  createInstanceSymlink,
   deleteInstanceFile,
-  getInstancePathType,
+  getInstanceFileMetadata,
   listInstanceDirectory,
   readInstanceFile,
+  readInstanceSymlinkTarget,
   uploadInstanceFile,
 } from '../api';
-import type { InstanceFileContent } from '../api';
+import type { InstanceFileContent, InstanceFileMetadata, InstancePathType } from '../api';
 
 interface InstanceFilesPanelProps {
   project: string;
@@ -86,11 +90,36 @@ interface InstanceFilesPanelProps {
 interface FilePreview {
   name: string;
   path: string;
+  metadata: InstanceFileMetadata;
 }
 
-interface DirectoryEntry {
+interface DirectoryEntry extends InstanceFileMetadata {
   name: string;
-  type: 'directory' | 'file';
+}
+
+const EMPTY_FILE_METADATA: InstanceFileMetadata = {
+  type: 'file',
+  mode: null,
+  uid: null,
+  gid: null,
+  modified: null,
+  target: null,
+};
+
+function getFileTypeLabel(t: TFunction, type: InstancePathType): string {
+  switch (type) {
+    case 'directory':
+      return t('instances.filesTypeDirectory');
+    case 'symlink':
+      return t('instances.filesTypeSymlink');
+    default:
+      return t('instances.filesTypeFile');
+  }
+}
+
+function formatFileOwner(metadata: Pick<InstanceFileMetadata, 'uid' | 'gid'>): string {
+  const parts = [metadata.uid, metadata.gid].filter((value): value is string => Boolean(value));
+  return parts.length > 0 ? parts.join(':') : '—';
 }
 
 interface FileVisual {
@@ -278,6 +307,9 @@ function getFileVisual(name: string, type: DirectoryEntry['type']): FileVisual {
   if (type === 'directory') {
     return { icon: <FolderFilled />, color: '#f0a020' };
   }
+  if (type === 'symlink') {
+    return { icon: <LinkOutlined />, color: '#0284c7' };
+  }
   const lower = name.toLowerCase();
   const dotIndex = lower.lastIndexOf('.');
   const ext = dotIndex > 0 ? lower.slice(dotIndex) : '';
@@ -451,6 +483,21 @@ function FilePreviewModal({
     queryFn: () => readInstanceFile(project, instanceName, preview.path),
     retry: false,
   });
+  const metadataQueryKey = [
+    'incus',
+    'instances',
+    'fileMetadata',
+    project,
+    instanceName,
+    preview.path,
+  ] as const;
+  const metadataQuery = useQuery({
+    queryKey: metadataQueryKey,
+    queryFn: () => getInstanceFileMetadata(project, instanceName, preview.path),
+    initialData: preview.metadata,
+    staleTime: 0,
+    retry: false,
+  });
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const data = previewQuery.data;
@@ -459,6 +506,28 @@ function FilePreviewModal({
   const text = draft ?? originalText ?? '';
   const dirty = editable && draft !== null && draft !== originalText;
   const previewUrl = buildInstanceFileUrl(project, instanceName, preview.path);
+  const metadata = metadataQuery.data ?? preview.metadata;
+  const metaItems: Array<{ label: string; value: ReactNode }> = [
+    { label: t('instances.filesType'), value: getFileTypeLabel(t, metadata.type) },
+    {
+      label: t('instances.filesMode'),
+      value: <span className="file-meta-mono">{metadata.mode ?? '—'}</span>,
+    },
+    {
+      label: t('instances.filesOwner'),
+      value: <span className="file-meta-mono">{formatFileOwner(metadata)}</span>,
+    },
+    {
+      label: t('instances.filesModified'),
+      value: (
+        <span title={metadata.modified ?? undefined}>{formatIncusTime(metadata.modified)}</span>
+      ),
+    },
+    {
+      label: t('instances.filesSize'),
+      value: formatBytes(data?.size ?? 0),
+    },
+  ];
 
   const handleSave = async () => {
     if (!editable) {
@@ -471,6 +540,7 @@ function FilePreviewModal({
       queryClient.setQueryData<InstanceFileContent>(queryKey, (old) =>
         old ? { ...old, text, size: blob.size, blob } : old,
       );
+      void queryClient.invalidateQueries({ queryKey: metadataQueryKey });
       setDraft(null);
       message.success(t('instances.filesSaveSuccess'));
       onSaved();
@@ -515,6 +585,14 @@ function FilePreviewModal({
       footer={footer}
       destroyOnHidden
     >
+      <div className="file-preview-meta">
+        {metaItems.map((item) => (
+          <span className="file-meta-item" key={item.label}>
+            <span className="file-meta-label">{item.label}</span>
+            <span className="file-meta-value">{item.value}</span>
+          </span>
+        ))}
+      </div>
       {previewQuery.isLoading ? (
         <div className="file-preview-loading">
           <Spin />
@@ -526,39 +604,33 @@ function FilePreviewModal({
           message={describeError(previewQuery.error, t, 'instances.filesOpenFailed')}
         />
       ) : editable ? (
-        <>
-          <div className="file-preview-meta">{formatBytes(data?.size ?? 0)}</div>
-          <div className="file-editor">
-            <CodeMirror
-              value={text}
-              onChange={(value) => setDraft(value)}
-              height="min(64vh, 680px)"
-              theme={mode === 'dark' ? oneDark : 'light'}
-              extensions={getLanguageExtensions(preview.name)}
-              basicSetup={{
-                lineNumbers: true,
-                foldGutter: true,
-                highlightActiveLine: true,
-                highlightActiveLineGutter: true,
-                highlightSelectionMatches: true,
-                bracketMatching: true,
-                closeBrackets: true,
-                autocompletion: true,
-              }}
-            />
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="file-preview-meta">{formatBytes(data?.size ?? 0)}</div>
-          <Alert
-            type="info"
-            showIcon
-            message={t('instances.filesBinaryHint', {
-              size: formatBytes(data?.size ?? 0),
-            })}
+        <div className="file-editor">
+          <CodeMirror
+            value={text}
+            onChange={(value) => setDraft(value)}
+            height="min(64vh, 680px)"
+            theme={mode === 'dark' ? oneDark : 'light'}
+            extensions={getLanguageExtensions(preview.name)}
+            basicSetup={{
+              lineNumbers: true,
+              foldGutter: true,
+              highlightActiveLine: true,
+              highlightActiveLineGutter: true,
+              highlightSelectionMatches: true,
+              bracketMatching: true,
+              closeBrackets: true,
+              autocompletion: true,
+            }}
           />
-        </>
+        </div>
+      ) : (
+        <Alert
+          type="info"
+          showIcon
+          message={t('instances.filesBinaryHint', {
+            size: formatBytes(data?.size ?? 0),
+          })}
+        />
       )}
     </Modal>
   );
@@ -573,9 +645,12 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
   const [preview, setPreview] = useState<FilePreview | null>(null);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [mkdirOpen, setMkdirOpen] = useState(false);
+  const [symlinkOpen, setSymlinkOpen] = useState(false);
+  const [creatingSymlink, setCreatingSymlink] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [deletingName, setDeletingName] = useState<string | null>(null);
   const [mkdirForm] = Form.useForm<{ name: string }>();
+  const [symlinkForm] = Form.useForm<{ name: string; target: string }>();
 
   const listQueryKey = ['incus', 'instances', 'files', project, instanceName, path] as const;
   const listQuery = useQuery({
@@ -584,17 +659,27 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
       const names = await listInstanceDirectory(project, instanceName, path);
       const entries = await Promise.all(
         names.map(async (name): Promise<DirectoryEntry> => {
+          const entryPath = joinPath(path, name);
           try {
-            const type = await getInstancePathType(project, instanceName, joinPath(path, name));
-            return { name, type };
+            const metadata = await getInstanceFileMetadata(project, instanceName, entryPath);
+            if (metadata.type === 'symlink' && !metadata.target) {
+              try {
+                const target = await readInstanceSymlinkTarget(project, instanceName, entryPath);
+                return { name, ...metadata, target };
+              } catch {
+                return { name, ...metadata };
+              }
+            }
+            return { name, ...metadata };
           } catch {
-            return { name, type: 'file' };
+            return { name, ...EMPTY_FILE_METADATA };
           }
         }),
       );
       return entries.sort((a, b) => {
-        if (a.type !== b.type) {
-          return a.type === 'directory' ? -1 : 1;
+        const rankDiff = Number(a.type !== 'directory') - Number(b.type !== 'directory');
+        if (rankDiff !== 0) {
+          return rankDiff;
         }
         const lowerA = a.name.toLowerCase();
         const lowerB = b.name.toLowerCase();
@@ -619,13 +704,35 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
     setSelectedName(null);
   };
 
-  const openEntry = (entry: DirectoryEntry) => {
-    const fullPath = joinPath(path, entry.name);
+  const openEntry = async (entry: DirectoryEntry) => {
+    let targetPath = joinPath(path, entry.name);
+    let targetMetadata: InstanceFileMetadata = entry;
     if (entry.type === 'directory') {
-      navigateTo(fullPath);
+      navigateTo(targetPath);
       return;
     }
-    setPreview({ name: entry.name, path: fullPath });
+    if (entry.type === 'symlink') {
+      try {
+        let targetType: InstancePathType = entry.type;
+        for (let hop = 0; targetType === 'symlink' && hop < 8; hop += 1) {
+          targetPath = await readInstanceSymlinkTarget(project, instanceName, targetPath);
+          targetMetadata = await getInstanceFileMetadata(project, instanceName, targetPath);
+          targetType = targetMetadata.type;
+        }
+        if (targetType === 'symlink') {
+          throw new Error('Too many levels of symbolic links');
+        }
+        if (targetType === 'directory') {
+          navigateTo(targetPath);
+          return;
+        }
+      } catch {
+        message.error(t('instances.filesSymlinkInvalid'));
+        return;
+      }
+    }
+    const targetName = targetPath.slice(targetPath.lastIndexOf('/') + 1) || entry.name;
+    setPreview({ name: targetName, path: targetPath, metadata: targetMetadata });
   };
 
   const handleUpload = async (file: File) => {
@@ -670,6 +777,27 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
     }
   };
 
+  const handleCreateSymlink = async () => {
+    const values = await symlinkForm.validateFields();
+    setCreatingSymlink(true);
+    try {
+      await createInstanceSymlink(
+        project,
+        instanceName,
+        joinPath(path, values.name.trim()),
+        values.target.trim(),
+      );
+      message.success(t('instances.filesSymlinkCreateSuccess'));
+      symlinkForm.resetFields();
+      setSymlinkOpen(false);
+      refresh();
+    } catch (error) {
+      message.error(describeError(error, t, 'instances.filesSymlinkCreateFailed'));
+    } finally {
+      setCreatingSymlink(false);
+    }
+  };
+
   const columns: TableProps<DirectoryEntry>['columns'] = [
     {
       title: t('instances.filesName'),
@@ -677,14 +805,54 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
       render: (_, record) => {
         const visual = getFileVisual(record.name, record.type);
         return (
-          <span className="file-entry-name" title={t('instances.filesDoubleClickHint')}>
+          <span
+            className="file-entry-name"
+            title={
+              record.type === 'symlink'
+                ? t('instances.filesSymlinkHint')
+                : t('instances.filesDoubleClickHint')
+            }
+          >
             <span className="file-type-icon" style={{ color: visual.color }}>
               {visual.icon}
             </span>
-            <span>{record.name}</span>
+            <span className="file-entry-text">
+              <span>{record.name}</span>
+              {record.type === 'symlink' && record.target ? (
+                <span className="file-entry-target" title={record.target}>
+                  → {record.target}
+                </span>
+              ) : null}
+            </span>
           </span>
         );
       },
+    },
+    {
+      title: t('instances.filesType'),
+      dataIndex: 'type',
+      width: 96,
+      render: (_, record) => getFileTypeLabel(t, record.type),
+    },
+    {
+      title: t('instances.filesMode'),
+      dataIndex: 'mode',
+      width: 88,
+      render: (value: string | null) => <span className="file-meta-mono">{value ?? '—'}</span>,
+    },
+    {
+      title: t('instances.filesOwner'),
+      dataIndex: 'uid',
+      width: 104,
+      render: (_, record) => <span className="file-meta-mono">{formatFileOwner(record)}</span>,
+    },
+    {
+      title: t('instances.filesModified'),
+      dataIndex: 'modified',
+      width: 168,
+      render: (value: string | null) => (
+        <span title={value ?? undefined}>{formatIncusTime(value)}</span>
+      ),
     },
     {
       title: t('common.actions'),
@@ -759,6 +927,14 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
         >
           {t('instances.filesNewDir')}
         </Button>
+        <Button
+          size="small"
+          icon={<LinkOutlined />}
+          disabled={!running}
+          onClick={() => setSymlinkOpen(true)}
+        >
+          {t('instances.filesNewSymlink')}
+        </Button>
         <Upload
           showUploadList={false}
           beforeUpload={(file) => {
@@ -798,11 +974,12 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
           dataSource={entries}
           columns={columns}
           pagination={false}
+          scroll={{ x: 880 }}
           locale={{ emptyText: t('instances.filesEmpty') }}
           rowClassName={(record) => (record.name === selectedName ? 'file-row-selected' : '')}
           onRow={(record) => ({
             onClick: () => setSelectedName(record.name),
-            onDoubleClick: () => openEntry(record),
+            onDoubleClick: () => void openEntry(record),
           })}
         />
       </QueryBoundary>
@@ -829,6 +1006,41 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
             style={{ marginBottom: 0 }}
           >
             <Input placeholder={t('instances.filesDirNamePlaceholder')} />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <Modal
+        open={symlinkOpen}
+        title={t('instances.filesSymlinkTitle')}
+        okText={t('common.create')}
+        cancelText={t('common.cancel')}
+        confirmLoading={creatingSymlink}
+        onOk={() => void handleCreateSymlink()}
+        onCancel={() => {
+          symlinkForm.resetFields();
+          setSymlinkOpen(false);
+        }}
+        destroyOnHidden
+      >
+        <Form form={symlinkForm} layout="vertical" requiredMark={false} className="modal-form">
+          <Form.Item
+            name="name"
+            label={t('instances.filesSymlinkName')}
+            rules={[
+              { required: true, message: t('instances.filesSymlinkNameRequired') },
+              { pattern: /^[^/\\]+$/, message: t('instances.nameInvalid') },
+            ]}
+            style={{ marginBottom: 12 }}
+          >
+            <Input placeholder={t('instances.filesSymlinkNamePlaceholder')} />
+          </Form.Item>
+          <Form.Item
+            name="target"
+            label={t('instances.filesSymlinkTarget')}
+            rules={[{ required: true, message: t('instances.filesSymlinkTargetRequired') }]}
+            style={{ marginBottom: 0 }}
+          >
+            <Input placeholder={t('instances.filesSymlinkTargetPlaceholder')} />
           </Form.Item>
         </Form>
       </Modal>

@@ -477,18 +477,75 @@ export async function listInstanceDirectory(
   throw new ApiError('所选路径不是目录', 400);
 }
 
-/** 判断实例路径是目录还是文件（使用 HEAD 避免读取文件内容）。 */
-export async function getInstancePathType(
+export type InstancePathType = 'directory' | 'file' | 'symlink';
+
+export interface InstanceFileMetadata {
+  type: InstancePathType;
+  mode: string | null;
+  uid: string | null;
+  gid: string | null;
+  modified: string | null;
+  target: string | null;
+}
+
+/** 读取实例路径元数据（Incus HEAD 返回的 X-Incus-* 响应头）。 */
+export async function getInstanceFileMetadata(
   project: string,
   instanceName: string,
   filePath: string,
-): Promise<'directory' | 'file'> {
+): Promise<InstanceFileMetadata> {
   const response = await instanceFileFetch(project, instanceName, filePath, {
     method: 'HEAD',
   });
+  const incusType = response.headers.get('x-incus-type')?.toLowerCase();
   const contentType = response.headers.get('content-type') ?? '';
+  const metadata: InstanceFileMetadata = {
+    type:
+      incusType === 'directory' || incusType === 'file' || incusType === 'symlink'
+        ? incusType
+        : contentType.includes('application/json')
+          ? 'directory'
+          : 'file',
+    mode: response.headers.get('x-incus-mode'),
+    uid: response.headers.get('x-incus-uid'),
+    gid: response.headers.get('x-incus-gid'),
+    modified: response.headers.get('x-incus-modified'),
+    target: response.headers.get('x-incus-target'),
+  };
   await response.body?.cancel().catch(() => undefined);
-  return contentType.includes('application/json') ? 'directory' : 'file';
+  return metadata;
+}
+
+/** 读取实例软连接指向的目标路径（Incus 返回解析后的绝对路径）。 */
+export async function readInstanceSymlinkTarget(
+  project: string,
+  instanceName: string,
+  linkPath: string,
+): Promise<string> {
+  const response = await instanceFileFetch(project, instanceName, linkPath);
+  const target = (await response.text()).trim();
+  if (!target) {
+    throw new ApiError('Symlink target is empty', 400);
+  }
+  return target;
+}
+
+/** 在实例内创建软连接。 */
+export async function createInstanceSymlink(
+  project: string,
+  instanceName: string,
+  linkPath: string,
+  target: string,
+): Promise<void> {
+  await instanceFileFetch(project, instanceName, linkPath, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-Incus-type': 'symlink',
+      'X-Incus-write': 'overwrite',
+    },
+    body: target,
+  });
 }
 
 /** 读取实例文件内容（文本文件返回可读文本，二进制返回 null）。 */

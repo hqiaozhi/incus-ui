@@ -1458,8 +1458,23 @@ a {
   max-width: 100%;
 }
 
-.file-entry-name > span:last-child {
+.file-entry-text {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.file-entry-text > span:first-child {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-entry-target {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-tertiary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1469,6 +1484,11 @@ a {
   flex: none;
   font-size: 16px;
   line-height: 1;
+}
+
+.file-meta-mono {
+  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
 }
 
 .file-table .ant-table-tbody > tr {
@@ -1495,9 +1515,27 @@ a {
 }
 
 .file-preview-meta {
-  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 10px;
   font-size: 12px;
+}
+
+.file-meta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.file-meta-label {
   color: var(--text-tertiary);
+}
+
+.file-meta-value {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .file-preview {
