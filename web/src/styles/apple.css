@@ -1480,8 +1480,17 @@ a {
 }
 
 .file-editor {
-  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.file-editor .cm-editor {
   font-size: 12.5px;
+}
+
+.file-editor .cm-scroller {
+  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
   line-height: 1.55;
 }
 

@@ -22,7 +22,27 @@ import {
   SettingOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
+import { cpp } from '@codemirror/lang-cpp';
+import { css } from '@codemirror/lang-css';
+import { html } from '@codemirror/lang-html';
+import { java } from '@codemirror/lang-java';
+import { javascript } from '@codemirror/lang-javascript';
+import { json } from '@codemirror/lang-json';
+import { markdown } from '@codemirror/lang-markdown';
+import { php } from '@codemirror/lang-php';
+import { python } from '@codemirror/lang-python';
+import { rust } from '@codemirror/lang-rust';
+import { sql } from '@codemirror/lang-sql';
+import { xml } from '@codemirror/lang-xml';
+import { yaml } from '@codemirror/lang-yaml';
+import { StreamLanguage } from '@codemirror/language';
+import { lua } from '@codemirror/legacy-modes/mode/lua';
+import { ruby } from '@codemirror/legacy-modes/mode/ruby';
+import { shell } from '@codemirror/legacy-modes/mode/shell';
+import type { Extension } from '@codemirror/state';
+import { oneDark } from '@codemirror/theme-one-dark';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import CodeMirror from '@uiw/react-codemirror';
 import {
   Alert,
   App,
@@ -40,6 +60,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useTheme } from '@/app/themeContext';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { describeError } from '@/lib/errors';
 import { formatBytes } from '@/lib/format';
@@ -309,6 +330,80 @@ function getFileVisual(name: string, type: DirectoryEntry['type']): FileVisual {
   return { icon: <FileOutlined />, color: '#6b7280' };
 }
 
+function getLanguageExtensions(name: string): Extension[] {
+  const lower = name.toLowerCase();
+  const dotIndex = lower.lastIndexOf('.');
+  const ext = dotIndex > 0 ? lower.slice(dotIndex) : '';
+
+  if (['dockerfile', 'containerfile', 'makefile'].includes(lower)) {
+    return [StreamLanguage.define(shell)];
+  }
+  switch (ext) {
+    case '.js':
+    case '.mjs':
+    case '.cjs':
+    case '.jsx':
+      return [javascript({ jsx: true })];
+    case '.ts':
+    case '.tsx':
+      return [javascript({ jsx: ext === '.tsx', typescript: true })];
+    case '.json':
+    case '.jsonc':
+      return [json()];
+    case '.html':
+    case '.htm':
+    case '.vue':
+    case '.svelte':
+      return [html()];
+    case '.css':
+    case '.scss':
+    case '.sass':
+    case '.less':
+      return [css()];
+    case '.md':
+    case '.markdown':
+      return [markdown()];
+    case '.sql':
+      return [sql()];
+    case '.py':
+    case '.pyw':
+      return [python()];
+    case '.rs':
+      return [rust()];
+    case '.xml':
+    case '.svg':
+      return [xml()];
+    case '.yaml':
+    case '.yml':
+      return [yaml()];
+    case '.c':
+    case '.h':
+    case '.cc':
+    case '.cpp':
+    case '.cxx':
+    case '.hpp':
+      return [cpp()];
+    case '.java':
+    case '.kt':
+    case '.kts':
+    case '.scala':
+      return [java()];
+    case '.php':
+      return [php()];
+    case '.sh':
+    case '.bash':
+    case '.zsh':
+    case '.fish':
+      return [StreamLanguage.define(shell)];
+    case '.rb':
+      return [StreamLanguage.define(ruby)];
+    case '.lua':
+      return [StreamLanguage.define(lua)];
+    default:
+      return [];
+  }
+}
+
 function joinPath(dir: string, name: string): string {
   return dir === '/' ? `/${name}` : `${dir.replace(/\/+$/, '')}/${name}`;
 }
@@ -348,6 +443,7 @@ function FilePreviewModal({
 }: FilePreviewModalProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
+  const { mode } = useTheme();
   const queryClient = useQueryClient();
   const queryKey = ['incus', 'instances', 'file', project, instanceName, preview.path] as const;
   const previewQuery = useQuery({
@@ -413,7 +509,8 @@ function FilePreviewModal({
           ? t('instances.filesEditTitle', { name: preview.name })
           : t('instances.filesPreviewTitle', { name: preview.name })
       }
-      width={760}
+      width="min(1080px, 92vw)"
+      centered
       onCancel={onClose}
       footer={footer}
       destroyOnHidden
@@ -431,13 +528,25 @@ function FilePreviewModal({
       ) : editable ? (
         <>
           <div className="file-preview-meta">{formatBytes(data?.size ?? 0)}</div>
-          <Input.TextArea
-            className="file-editor"
-            value={text}
-            onChange={(event) => setDraft(event.target.value)}
-            autoSize={{ minRows: 14, maxRows: 24 }}
-            spellCheck={false}
-          />
+          <div className="file-editor">
+            <CodeMirror
+              value={text}
+              onChange={(value) => setDraft(value)}
+              height="min(64vh, 680px)"
+              theme={mode === 'dark' ? oneDark : 'light'}
+              extensions={getLanguageExtensions(preview.name)}
+              basicSetup={{
+                lineNumbers: true,
+                foldGutter: true,
+                highlightActiveLine: true,
+                highlightActiveLineGutter: true,
+                highlightSelectionMatches: true,
+                bracketMatching: true,
+                closeBrackets: true,
+                autocompletion: true,
+              }}
+            />
+          </div>
         </>
       ) : (
         <>
