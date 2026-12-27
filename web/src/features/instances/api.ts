@@ -477,20 +477,18 @@ export async function listInstanceDirectory(
   throw new ApiError('所选路径不是目录', 400);
 }
 
-/** 判断实例路径是目录还是文件。 */
+/** 判断实例路径是目录还是文件（使用 HEAD 避免读取文件内容）。 */
 export async function getInstancePathType(
   project: string,
   instanceName: string,
   filePath: string,
 ): Promise<'directory' | 'file'> {
-  const response = await instanceFileFetch(project, instanceName, filePath);
+  const response = await instanceFileFetch(project, instanceName, filePath, {
+    method: 'HEAD',
+  });
   const contentType = response.headers.get('content-type') ?? '';
-  if (contentType.includes('application/json')) {
-    await response.text();
-    return 'directory';
-  }
   await response.body?.cancel().catch(() => undefined);
-  return 'file';
+  return contentType.includes('application/json') ? 'directory' : 'file';
 }
 
 /** 读取实例文件内容（文本文件返回可读文本，二进制返回 null）。 */

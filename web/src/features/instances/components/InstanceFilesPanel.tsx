@@ -1,10 +1,25 @@
 import {
   ArrowUpOutlined,
+  CodeOutlined,
+  CustomerServiceOutlined,
+  DatabaseOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  FileExcelOutlined,
+  FileImageOutlined,
+  FileMarkdownOutlined,
   FileOutlined,
+  FilePdfOutlined,
+  FilePptOutlined,
+  FileTextOutlined,
+  FileWordOutlined,
+  FileZipOutlined,
   FolderAddOutlined,
+  FolderFilled,
+  LockOutlined,
+  PlayCircleOutlined,
   ReloadOutlined,
+  SettingOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,7 +37,7 @@ import {
   Upload,
   type TableProps,
 } from 'antd';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
@@ -39,6 +54,7 @@ import {
   readInstanceFile,
   uploadInstanceFile,
 } from '../api';
+import type { InstanceFileContent } from '../api';
 
 interface InstanceFilesPanelProps {
   project: string;
@@ -49,6 +65,248 @@ interface InstanceFilesPanelProps {
 interface FilePreview {
   name: string;
   path: string;
+}
+
+interface DirectoryEntry {
+  name: string;
+  type: 'directory' | 'file';
+}
+
+interface FileVisual {
+  icon: ReactNode;
+  color: string;
+}
+
+const CODE_EXTENSIONS = new Set([
+  '.sh',
+  '.bash',
+  '.zsh',
+  '.fish',
+  '.py',
+  '.pyw',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.ts',
+  '.tsx',
+  '.jsx',
+  '.rs',
+  '.go',
+  '.c',
+  '.h',
+  '.cc',
+  '.cpp',
+  '.hpp',
+  '.java',
+  '.kt',
+  '.kts',
+  '.scala',
+  '.rb',
+  '.php',
+  '.pl',
+  '.pm',
+  '.lua',
+  '.sql',
+  '.html',
+  '.htm',
+  '.css',
+  '.scss',
+  '.sass',
+  '.less',
+  '.vue',
+  '.svelte',
+  '.swift',
+  '.dart',
+  '.r',
+  '.asm',
+  '.s',
+  '.bat',
+  '.cmd',
+  '.ps1',
+  '.cmake',
+  '.gradle',
+  '.proto',
+  '.graphql',
+  '.gql',
+]);
+
+const SPECIAL_CODE_NAMES = new Set([
+  'dockerfile',
+  'containerfile',
+  'makefile',
+  'cmakelists.txt',
+  '.bashrc',
+  '.zshrc',
+  '.profile',
+  '.gitignore',
+  '.gitattributes',
+]);
+
+const CONFIG_EXTENSIONS = new Set([
+  '.conf',
+  '.cfg',
+  '.ini',
+  '.yaml',
+  '.yml',
+  '.toml',
+  '.json',
+  '.jsonc',
+  '.xml',
+  '.properties',
+  '.env',
+  '.editorconfig',
+  '.service',
+  '.socket',
+  '.timer',
+  '.rules',
+]);
+
+const TEXT_EXTENSIONS = new Set([
+  '.txt',
+  '.log',
+  '.rst',
+  '.csv',
+  '.tsv',
+  '.nfo',
+  '.readme',
+  '.license',
+]);
+
+const IMAGE_EXTENSIONS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.bmp',
+  '.webp',
+  '.svg',
+  '.ico',
+  '.tif',
+  '.tiff',
+  '.avif',
+  '.heic',
+  '.psd',
+]);
+
+const ARCHIVE_EXTENSIONS = new Set([
+  '.zip',
+  '.tar',
+  '.gz',
+  '.tgz',
+  '.bz2',
+  '.xz',
+  '.7z',
+  '.rar',
+  '.zst',
+  '.lz4',
+  '.jar',
+  '.war',
+  '.deb',
+  '.rpm',
+  '.apk',
+]);
+
+const AUDIO_EXTENSIONS = new Set([
+  '.mp3',
+  '.wav',
+  '.flac',
+  '.ogg',
+  '.aac',
+  '.m4a',
+  '.wma',
+  '.opus',
+  '.mid',
+]);
+
+const VIDEO_EXTENSIONS = new Set([
+  '.mp4',
+  '.mkv',
+  '.avi',
+  '.mov',
+  '.webm',
+  '.flv',
+  '.wmv',
+  '.m4v',
+  '.mpg',
+  '.mpeg',
+  '.3gp',
+]);
+
+const BINARY_EXTENSIONS = new Set([
+  '.bin',
+  '.exe',
+  '.dll',
+  '.so',
+  '.dylib',
+  '.o',
+  '.a',
+  '.lib',
+  '.class',
+  '.pyc',
+  '.wasm',
+  '.iso',
+  '.img',
+  '.qcow2',
+  '.vhd',
+  '.vhdx',
+  '.vmdk',
+  '.raw',
+]);
+
+function getFileVisual(name: string, type: DirectoryEntry['type']): FileVisual {
+  if (type === 'directory') {
+    return { icon: <FolderFilled />, color: '#f0a020' };
+  }
+  const lower = name.toLowerCase();
+  const dotIndex = lower.lastIndexOf('.');
+  const ext = dotIndex > 0 ? lower.slice(dotIndex) : '';
+
+  if (ext === '.pdf') {
+    return { icon: <FilePdfOutlined />, color: '#dc2626' };
+  }
+  if (['.doc', '.docx', '.rtf', '.odt', '.pages'].includes(ext)) {
+    return { icon: <FileWordOutlined />, color: '#2563eb' };
+  }
+  if (['.xls', '.xlsx', '.ods', '.numbers'].includes(ext)) {
+    return { icon: <FileExcelOutlined />, color: '#15803d' };
+  }
+  if (['.ppt', '.pptx', '.odp', '.key'].includes(ext)) {
+    return { icon: <FilePptOutlined />, color: '#ea580c' };
+  }
+  if (IMAGE_EXTENSIONS.has(ext)) {
+    return { icon: <FileImageOutlined />, color: '#16a34a' };
+  }
+  if (AUDIO_EXTENSIONS.has(ext)) {
+    return { icon: <CustomerServiceOutlined />, color: '#db2777' };
+  }
+  if (VIDEO_EXTENSIONS.has(ext)) {
+    return { icon: <PlayCircleOutlined />, color: '#9333ea' };
+  }
+  if (ARCHIVE_EXTENSIONS.has(ext)) {
+    return { icon: <FileZipOutlined />, color: '#d97706' };
+  }
+  if (['.db', '.sqlite', '.sqlite3', '.mdb'].includes(ext)) {
+    return { icon: <DatabaseOutlined />, color: '#0f766e' };
+  }
+  if (['.pem', '.key', '.crt', '.cer', '.lock'].includes(ext)) {
+    return { icon: <LockOutlined />, color: '#b45309' };
+  }
+  if (['.md', '.markdown'].includes(ext)) {
+    return { icon: <FileMarkdownOutlined />, color: '#0ea5e9' };
+  }
+  if (SPECIAL_CODE_NAMES.has(lower) || CODE_EXTENSIONS.has(ext)) {
+    return { icon: <CodeOutlined />, color: '#7c3aed' };
+  }
+  if (CONFIG_EXTENSIONS.has(ext) || lower === '.env') {
+    return { icon: <SettingOutlined />, color: '#64748b' };
+  }
+  if (TEXT_EXTENSIONS.has(ext)) {
+    return { icon: <FileTextOutlined />, color: '#475569' };
+  }
+  if (BINARY_EXTENSIONS.has(ext)) {
+    return { icon: <FileOutlined />, color: '#6b7280' };
+  }
+  return { icon: <FileOutlined />, color: '#6b7280' };
 }
 
 function joinPath(dir: string, name: string): string {
@@ -73,6 +331,130 @@ function pathSegments(path: string): Array<{ label: string; path: string }> {
   return segments;
 }
 
+interface FilePreviewModalProps {
+  project: string;
+  instanceName: string;
+  preview: FilePreview;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+function FilePreviewModal({
+  project,
+  instanceName,
+  preview,
+  onClose,
+  onSaved,
+}: FilePreviewModalProps) {
+  const { t } = useTranslation();
+  const { message } = App.useApp();
+  const queryClient = useQueryClient();
+  const queryKey = ['incus', 'instances', 'file', project, instanceName, preview.path] as const;
+  const previewQuery = useQuery({
+    queryKey,
+    queryFn: () => readInstanceFile(project, instanceName, preview.path),
+    retry: false,
+  });
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const data = previewQuery.data;
+  const originalText = data?.text ?? null;
+  const editable = originalText !== null;
+  const text = draft ?? originalText ?? '';
+  const dirty = editable && draft !== null && draft !== originalText;
+  const previewUrl = buildInstanceFileUrl(project, instanceName, preview.path);
+
+  const handleSave = async () => {
+    if (!editable) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      await uploadInstanceFile(project, instanceName, preview.path, blob);
+      queryClient.setQueryData<InstanceFileContent>(queryKey, (old) =>
+        old ? { ...old, text, size: blob.size, blob } : old,
+      );
+      setDraft(null);
+      message.success(t('instances.filesSaveSuccess'));
+      onSaved();
+    } catch (error) {
+      message.error(describeError(error, t, 'instances.filesSaveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const footer = [
+    <Button key="download" icon={<DownloadOutlined />} href={previewUrl} download={preview.name}>
+      {t('instances.filesDownload')}
+    </Button>,
+    editable ? (
+      <Button
+        key="save"
+        type="primary"
+        loading={saving}
+        disabled={!dirty}
+        onClick={() => void handleSave()}
+      >
+        {t('common.save')}
+      </Button>
+    ) : null,
+    <Button key="close" onClick={onClose}>
+      {t('common.close')}
+    </Button>,
+  ];
+
+  return (
+    <Modal
+      open
+      title={
+        editable
+          ? t('instances.filesEditTitle', { name: preview.name })
+          : t('instances.filesPreviewTitle', { name: preview.name })
+      }
+      width={760}
+      onCancel={onClose}
+      footer={footer}
+      destroyOnHidden
+    >
+      {previewQuery.isLoading ? (
+        <div className="file-preview-loading">
+          <Spin />
+        </div>
+      ) : previewQuery.isError ? (
+        <Alert
+          type="error"
+          showIcon
+          message={describeError(previewQuery.error, t, 'instances.filesOpenFailed')}
+        />
+      ) : editable ? (
+        <>
+          <div className="file-preview-meta">{formatBytes(data?.size ?? 0)}</div>
+          <Input.TextArea
+            className="file-editor"
+            value={text}
+            onChange={(event) => setDraft(event.target.value)}
+            autoSize={{ minRows: 14, maxRows: 24 }}
+            spellCheck={false}
+          />
+        </>
+      ) : (
+        <>
+          <div className="file-preview-meta">{formatBytes(data?.size ?? 0)}</div>
+          <Alert
+            type="info"
+            showIcon
+            message={t('instances.filesBinaryHint', {
+              size: formatBytes(data?.size ?? 0),
+            })}
+          />
+        </>
+      )}
+    </Modal>
+  );
+}
+
 export function InstanceFilesPanel({ project, instanceName, status }: InstanceFilesPanelProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
@@ -80,8 +462,8 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
   const running = status === 'Running';
   const [path, setPath] = useState('/');
   const [preview, setPreview] = useState<FilePreview | null>(null);
+  const [selectedName, setSelectedName] = useState<string | null>(null);
   const [mkdirOpen, setMkdirOpen] = useState(false);
-  const [openingName, setOpeningName] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deletingName, setDeletingName] = useState<string | null>(null);
   const [mkdirForm] = Form.useForm<{ name: string }>();
@@ -89,15 +471,31 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
   const listQueryKey = ['incus', 'instances', 'files', project, instanceName, path] as const;
   const listQuery = useQuery({
     queryKey: listQueryKey,
-    queryFn: () => listInstanceDirectory(project, instanceName, path),
+    queryFn: async (): Promise<DirectoryEntry[]> => {
+      const names = await listInstanceDirectory(project, instanceName, path);
+      const entries = await Promise.all(
+        names.map(async (name): Promise<DirectoryEntry> => {
+          try {
+            const type = await getInstancePathType(project, instanceName, joinPath(path, name));
+            return { name, type };
+          } catch {
+            return { name, type: 'file' };
+          }
+        }),
+      );
+      return entries.sort((a, b) => {
+        if (a.type !== b.type) {
+          return a.type === 'directory' ? -1 : 1;
+        }
+        const lowerA = a.name.toLowerCase();
+        const lowerB = b.name.toLowerCase();
+        if (lowerA !== lowerB) {
+          return lowerA < lowerB ? -1 : 1;
+        }
+        return a.name.localeCompare(b.name);
+      });
+    },
     enabled: running,
-    retry: false,
-  });
-
-  const previewQuery = useQuery({
-    queryKey: ['incus', 'instances', 'file', project, instanceName, preview?.path ?? ''],
-    queryFn: () => readInstanceFile(project, instanceName, preview?.path ?? ''),
-    enabled: running && Boolean(preview),
     retry: false,
   });
 
@@ -107,21 +505,18 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
     });
   };
 
-  const openEntry = async (name: string) => {
-    const fullPath = joinPath(path, name);
-    setOpeningName(name);
-    try {
-      const type = await getInstancePathType(project, instanceName, fullPath);
-      if (type === 'directory') {
-        setPath(fullPath);
-      } else {
-        setPreview({ name, path: fullPath });
-      }
-    } catch (error) {
-      message.error(describeError(error, t, 'instances.filesOpenFailed'));
-    } finally {
-      setOpeningName(null);
+  const navigateTo = (nextPath: string) => {
+    setPath(nextPath);
+    setSelectedName(null);
+  };
+
+  const openEntry = (entry: DirectoryEntry) => {
+    const fullPath = joinPath(path, entry.name);
+    if (entry.type === 'directory') {
+      navigateTo(fullPath);
+      return;
     }
+    setPreview({ name: entry.name, path: fullPath });
   };
 
   const handleUpload = async (file: File) => {
@@ -142,6 +537,9 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
     try {
       await deleteInstanceFile(project, instanceName, joinPath(path, name));
       message.success(t('instances.filesDeleteSuccess'));
+      if (selectedName === name) {
+        setSelectedName(null);
+      }
       refresh();
     } catch (error) {
       message.error(describeError(error, t, 'instances.filesDeleteFailed'));
@@ -163,37 +561,42 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
     }
   };
 
-  const columns: TableProps<{ name: string }>['columns'] = [
+  const columns: TableProps<DirectoryEntry>['columns'] = [
     {
       title: t('instances.filesName'),
       dataIndex: 'name',
-      render: (_, record) => (
-        <Button
-          type="link"
-          size="small"
-          className="file-entry-button"
-          icon={<FileOutlined />}
-          loading={openingName === record.name}
-          onClick={() => void openEntry(record.name)}
-        >
-          {record.name}
-        </Button>
-      ),
+      render: (_, record) => {
+        const visual = getFileVisual(record.name, record.type);
+        return (
+          <span className="file-entry-name" title={t('instances.filesDoubleClickHint')}>
+            <span className="file-type-icon" style={{ color: visual.color }}>
+              {visual.icon}
+            </span>
+            <span>{record.name}</span>
+          </span>
+        );
+      },
     },
     {
       title: t('common.actions'),
       key: 'actions',
       width: 140,
       render: (_, record) => (
-        <Space size={4}>
-          <Button
-            size="small"
-            type="text"
-            icon={<DownloadOutlined />}
-            aria-label={t('instances.filesDownload')}
-            href={buildInstanceFileUrl(project, instanceName, joinPath(path, record.name))}
-            download={record.name}
-          />
+        <Space
+          size={4}
+          onClick={(event) => event.stopPropagation()}
+          onDoubleClick={(event) => event.stopPropagation()}
+        >
+          {record.type === 'file' ? (
+            <Button
+              size="small"
+              type="text"
+              icon={<DownloadOutlined />}
+              aria-label={t('instances.filesDownload')}
+              href={buildInstanceFileUrl(project, instanceName, joinPath(path, record.name))}
+              download={record.name}
+            />
+          ) : null}
           <Popconfirm
             title={t('instances.filesDeleteConfirmTitle')}
             description={t('instances.filesDeleteConfirmDesc', { name: record.name })}
@@ -216,11 +619,8 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
     },
   ];
 
-  const entries = (listQuery.data ?? []).map((name) => ({ name }));
+  const entries = listQuery.data ?? [];
   const segments = pathSegments(path);
-  const previewUrl = preview
-    ? buildInstanceFileUrl(project, instanceName, preview.path)
-    : undefined;
 
   return (
     <div className="detail-stack">
@@ -230,7 +630,7 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
           size="small"
           icon={<ArrowUpOutlined />}
           disabled={path === '/' || !running}
-          onClick={() => setPath(parentPath(path))}
+          onClick={() => navigateTo(parentPath(path))}
         >
           {t('instances.filesParent')}
         </Button>
@@ -263,13 +663,13 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
           </Button>
         </Upload>
         <span className="file-path">
-          <Button type="link" size="small" onClick={() => setPath('/')}>
+          <Button type="link" size="small" onClick={() => navigateTo('/')}>
             {t('instances.filesRoot')}
           </Button>
           {segments.map((segment) => (
             <span key={segment.path}>
               <span className="file-path-sep">/</span>
-              <Button type="link" size="small" onClick={() => setPath(segment.path)}>
+              <Button type="link" size="small" onClick={() => navigateTo(segment.path)}>
                 {segment.label}
               </Button>
             </span>
@@ -282,13 +682,19 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
       >
-        <Table<{ name: string }>
+        <Table<DirectoryEntry>
           rowKey="name"
+          className="file-table"
           size="small"
           dataSource={entries}
           columns={columns}
           pagination={false}
           locale={{ emptyText: t('instances.filesEmpty') }}
+          rowClassName={(record) => (record.name === selectedName ? 'file-row-selected' : '')}
+          onRow={(record) => ({
+            onClick: () => setSelectedName(record.name),
+            onDoubleClick: () => openEntry(record),
+          })}
         />
       </QueryBoundary>
       <Modal
@@ -317,51 +723,16 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
           </Form.Item>
         </Form>
       </Modal>
-      <Modal
-        open={Boolean(preview)}
-        title={preview ? t('instances.filesPreviewTitle', { name: preview.name }) : ''}
-        width={760}
-        onCancel={() => setPreview(null)}
-        footer={[
-          <Button
-            key="download"
-            icon={<DownloadOutlined />}
-            href={previewUrl}
-            download={preview?.name}
-          >
-            {t('instances.filesDownload')}
-          </Button>,
-          <Button key="close" onClick={() => setPreview(null)}>
-            {t('common.close')}
-          </Button>,
-        ]}
-        destroyOnHidden
-      >
-        {previewQuery.isLoading ? (
-          <div className="file-preview-loading">
-            <Spin />
-          </div>
-        ) : previewQuery.isError ? (
-          <Alert
-            type="error"
-            showIcon
-            message={describeError(previewQuery.error, t, 'instances.filesOpenFailed')}
-          />
-        ) : previewQuery.data?.text !== null && previewQuery.data?.text !== undefined ? (
-          <>
-            <div className="file-preview-meta">{formatBytes(previewQuery.data.size)}</div>
-            <pre className="file-preview">{previewQuery.data.text}</pre>
-          </>
-        ) : (
-          <Alert
-            type="info"
-            showIcon
-            message={t('instances.filesBinaryHint', {
-              size: formatBytes(previewQuery.data?.size ?? 0),
-            })}
-          />
-        )}
-      </Modal>
+      {preview ? (
+        <FilePreviewModal
+          key={preview.path}
+          project={project}
+          instanceName={instanceName}
+          preview={preview}
+          onClose={() => setPreview(null)}
+          onSaved={refresh}
+        />
+      ) : null}
     </div>
   );
 }

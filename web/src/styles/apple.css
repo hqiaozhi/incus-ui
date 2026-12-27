@@ -1450,6 +1450,41 @@ a {
   color: var(--text-tertiary);
 }
 
+.file-entry-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.file-entry-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-type-icon {
+  display: inline-flex;
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.file-table .ant-table-tbody > tr {
+  cursor: pointer;
+}
+
+.file-table .ant-table-tbody > tr.file-row-selected > td {
+  background: rgba(0, 113, 227, 0.08);
+}
+
+.file-editor {
+  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
 .file-preview-meta {
   margin-bottom: 8px;
   font-size: 12px;
