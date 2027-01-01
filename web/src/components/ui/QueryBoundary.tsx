@@ -37,7 +37,7 @@ export function QueryBoundary({
       <Alert
         type="error"
         showIcon
-        message={t('common.loadingError')}
+        title={t('common.loadingError')}
         description={describeError(error, t)}
         action={
           onRetry ? (

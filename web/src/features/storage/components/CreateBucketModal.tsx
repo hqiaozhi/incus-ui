@@ -80,7 +80,7 @@ export function CreateBucketModal({ open, onClose }: CreateBucketModalProps) {
       destroyOnHidden
     >
       {compatiblePools.length === 0 ? (
-        <Alert type="info" showIcon message={t('storage.bucketNoCompatiblePool')} />
+        <Alert type="info" showIcon title={t('storage.bucketNoCompatiblePool')} />
       ) : (
         <Form<BucketFormValues>
           form={form}

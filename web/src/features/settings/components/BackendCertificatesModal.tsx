@@ -35,7 +35,7 @@ export function BackendCertificatesModal({
       destroyOnHidden
     >
       <div className="detail-stack">
-        <Alert type="info" showIcon message={t('certificates.certViewHint')} />
+        <Alert type="info" showIcon title={t('certificates.certViewHint')} />
         {certificatesQuery.isLoading ? (
           <div className="query-state">
             <Spin />
@@ -44,7 +44,7 @@ export function BackendCertificatesModal({
           <Alert
             type="error"
             showIcon
-            message={describeError(certificatesQuery.error, t, 'common.operationFailed')}
+            title={describeError(certificatesQuery.error, t, 'common.operationFailed')}
           />
         ) : data ? (
           <>

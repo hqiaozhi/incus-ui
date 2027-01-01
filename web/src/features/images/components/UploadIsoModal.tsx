@@ -92,7 +92,7 @@ export function UploadIsoModal({ open, onClose }: UploadIsoModalProps) {
       cancelText={t('common.cancel')}
       confirmLoading={uploadMutation.isPending}
       closable={!uploadMutation.isPending}
-      maskClosable={!uploadMutation.isPending}
+      mask={{ closable: !uploadMutation.isPending }}
       onOk={() => void handleSubmit()}
       onCancel={close}
       width={520}
@@ -169,7 +169,7 @@ export function UploadIsoModal({ open, onClose }: UploadIsoModalProps) {
             type="error"
             showIcon
             className="upload-alert"
-            message={t('images.isoUploadFailed')}
+            title={t('images.isoUploadFailed')}
             description={errorText}
           />
         ) : null}

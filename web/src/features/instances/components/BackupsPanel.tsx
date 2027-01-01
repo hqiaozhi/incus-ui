@@ -1,6 +1,6 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Form, Input, Modal, Popconfirm, Switch, Table, type TableProps } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
@@ -34,6 +34,14 @@ export function BackupsPanel({ project, instanceName }: BackupsPanelProps) {
   const deleteMutation = useDeleteBackup(project, instanceName);
   const renameMutation = useRenameBackup(project, instanceName);
 
+  useEffect(() => {
+    if (!renaming) {
+      return;
+    }
+    renameForm.resetFields();
+    renameForm.setFieldsValue({ name: renaming });
+  }, [renaming, renameForm]);
+
   const handleCreate = async () => {
     const values = await form.validateFields();
     try {
@@ -59,7 +67,6 @@ export function BackupsPanel({ project, instanceName }: BackupsPanelProps) {
 
   const openRename = (name: string) => {
     setRenaming(name);
-    renameForm.setFieldsValue({ name });
   };
 
   const handleRename = async () => {

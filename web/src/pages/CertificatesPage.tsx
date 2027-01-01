@@ -157,7 +157,7 @@ export function CertificatesPage() {
         }
       />
       <div className="detail-stack">
-        <Alert type="info" showIcon message={t('certificates.apiProfilesHint')} />
+        <Alert type="info" showIcon title={t('certificates.apiProfilesHint')} />
         <Card className="apple-card table-card" title={t('certificates.apiProfilesTitle')}>
           <QueryBoundary
             isLoading={profilesQuery.isLoading}

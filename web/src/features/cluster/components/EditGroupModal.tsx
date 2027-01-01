@@ -27,12 +27,11 @@ export function EditGroupModal({ open, group, memberNames, onClose }: EditGroupM
 
   useEffect(() => {
     if (open && group) {
+      form.resetFields();
       form.setFieldsValue({
         description: group.description ?? '',
         members: group.members ?? [],
       });
-    } else if (!open) {
-      form.resetFields();
     }
   }, [open, group, form]);
 

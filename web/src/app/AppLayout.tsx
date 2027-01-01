@@ -1,14 +1,13 @@
 import { Drawer, Grid, Layout } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 
 import { SidebarContent } from '@/components/layout/SidebarContent';
 import { TopBar } from '@/components/layout/TopBar';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
-
-const { Content } = Layout;
+import { PageHeaderSlotContext } from '@/components/ui/pageHeaderSlot';
 
 const SIDER_WIDTH_KEY = 'incus-ui:sider-width';
 const SIDER_COLLAPSED_KEY = 'incus-ui:sider-collapsed';
@@ -53,7 +52,16 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(readStoredCollapsed);
   const [siderWidth, setSiderWidth] = useState(readStoredWidth);
   const [resizing, setResizing] = useState(false);
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const scrollRef = useRef<HTMLElement | null>(null);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [pathname]);
 
   useEffect(() => {
     try {
@@ -116,8 +124,14 @@ export function AppLayout() {
     setSiderWidth((value) => clampWidth(value + delta));
   };
 
+  const siderWidthVar = isMobile ? 0 : collapsed ? SIDER_COLLAPSED_WIDTH : siderWidth;
+
   return (
-    <Layout hasSider className={`app-shell${resizing ? ' app-shell--resizing' : ''}`}>
+    <Layout
+      hasSider
+      className={`app-shell${resizing ? ' app-shell--resizing' : ''}`}
+      style={{ '--sider-width': `${siderWidthVar}px` } as CSSProperties}
+    >
       {!isMobile ? (
         <aside
           className={`app-sider${collapsed ? ' app-sider--collapsed' : ''}`}
@@ -155,17 +169,22 @@ export function AppLayout() {
           onOpenNav={isMobile ? () => setNavOpen(true) : undefined}
           onToggleSidebar={isMobile ? undefined : toggleCollapsed}
         />
-        <Content className="app-content">
-          <ErrorBoundary>
-            <Outlet />
-          </ErrorBoundary>
-        </Content>
+        <div className="page-header-slot" ref={setHeaderSlot} />
+        <main className="app-content" ref={scrollRef}>
+          <PageHeaderSlotContext.Provider value={headerSlot}>
+            <div className="app-content-inner">
+              <ErrorBoundary>
+                <Outlet />
+              </ErrorBoundary>
+            </div>
+          </PageHeaderSlotContext.Provider>
+        </main>
       </Layout>
       <Drawer
         placement="left"
         open={navOpen}
         onClose={() => setNavOpen(false)}
-        width={268}
+        size={268}
         closable={false}
         styles={{ body: { padding: 0 } }}
       >

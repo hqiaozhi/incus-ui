@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
 import { describeError } from '@/lib/errors';
-import { formatBytes, formatDate, shortFingerprint } from '@/lib/format';
+import { formatBytes, formatDate } from '@/lib/format';
 import type { LxdImage } from '@/shared/types/image';
 
 import { buildImageExportUrl } from '../api';
@@ -59,9 +59,12 @@ export function LocalImagesPanel() {
     {
       title: t('images.fingerprint'),
       dataIndex: 'fingerprint',
+      width: 140,
       render: (fingerprint: string) => (
         <Tooltip title={fingerprint}>
-          <span className="fingerprint">{shortFingerprint(fingerprint)}</span>
+          <span className="fingerprint" style={{ whiteSpace: 'nowrap', wordBreak: 'normal' }}>
+            {fingerprint.slice(0, 12)}
+          </span>
         </Tooltip>
       ),
     },

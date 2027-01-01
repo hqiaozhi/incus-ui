@@ -630,7 +630,7 @@ function FilePreviewModal({
         <Alert
           type="error"
           showIcon
-          message={describeError(previewQuery.error, t, 'instances.filesOpenFailed')}
+          title={describeError(previewQuery.error, t, 'instances.filesOpenFailed')}
         />
       ) : editable ? (
         <div className="file-editor">
@@ -656,7 +656,7 @@ function FilePreviewModal({
         <Alert
           type="info"
           showIcon
-          message={t('instances.filesBinaryHint', {
+          title={t('instances.filesBinaryHint', {
             size: formatBytes(data?.size ?? 0),
           })}
         />
@@ -952,7 +952,7 @@ export function InstanceFilesPanel({ project, instanceName, status }: InstanceFi
 
   return (
     <div className="detail-stack">
-      {!running ? <Alert type="warning" showIcon message={t('instances.filesNotRunning')} /> : null}
+      {!running ? <Alert type="warning" showIcon title={t('instances.filesNotRunning')} /> : null}
       <Space wrap size={8}>
         <Button
           size="small"

@@ -7,7 +7,7 @@ export function NotClusteredNotice() {
     <Alert
       type="info"
       showIcon
-      message={t('cluster.notClusteredTitle')}
+      title={t('cluster.notClusteredTitle')}
       description={t('cluster.notClusteredDesc')}
     />
   );

@@ -182,7 +182,7 @@ export function InstanceConsole({ instance, project }: InstanceConsoleProps) {
       <Alert
         type="info"
         showIcon
-        message={t('instances.consoleNotRunning')}
+        title={t('instances.consoleNotRunning')}
         description={t('instances.consoleNotRunningDesc')}
         action={
           <Button
@@ -244,7 +244,7 @@ export function InstanceConsole({ instance, project }: InstanceConsoleProps) {
           type="error"
           showIcon
           closable
-          message={t('instances.consoleError')}
+          title={t('instances.consoleError')}
           description={error}
           onClose={() => setError(null)}
           action={
@@ -258,7 +258,7 @@ export function InstanceConsole({ instance, project }: InstanceConsoleProps) {
         <Alert
           type="info"
           showIcon
-          message={t('instances.consoleDisconnected')}
+          title={t('instances.consoleDisconnected')}
           action={
             <Button size="small" onClick={reconnect}>
               {t('instances.terminalReconnect')}

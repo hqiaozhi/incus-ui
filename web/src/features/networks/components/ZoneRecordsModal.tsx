@@ -45,7 +45,7 @@ export function ZoneRecordsModal({ zone, onClose }: ZoneRecordsModalProps) {
   const deleteMutation = useDeleteZoneRecord(project);
 
   useEffect(() => {
-    if (!zone) {
+    if (zone) {
       form.resetFields();
     }
   }, [zone, form]);

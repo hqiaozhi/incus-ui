@@ -1,6 +1,6 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Form, Input, Modal, Popconfirm, Table, type TableProps } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
@@ -40,6 +40,14 @@ export function VolumeSnapshotsModal({ volume, onClose }: VolumeSnapshotsModalPr
   const deleteMutation = useDeleteVolumeSnapshot(project);
   const restoreMutation = useRestoreVolumeSnapshot(project);
   const renameMutation = useRenameVolumeSnapshot(project);
+
+  useEffect(() => {
+    if (!renaming) {
+      return;
+    }
+    renameForm.resetFields();
+    renameForm.setFieldsValue({ name: renaming });
+  }, [renaming, renameForm]);
 
   const handleCreate = async () => {
     if (!volume) {
@@ -87,7 +95,6 @@ export function VolumeSnapshotsModal({ volume, onClose }: VolumeSnapshotsModalPr
 
   const openRename = (snapshotName: string) => {
     setRenaming(snapshotName);
-    renameForm.setFieldsValue({ name: snapshotName });
   };
 
   const handleRename = async () => {

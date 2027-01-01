@@ -29,13 +29,12 @@ export function EditMemberModal({ open, member, onClose }: EditMemberModalProps)
 
   useEffect(() => {
     if (open && member) {
+      form.resetFields();
       form.setFieldsValue({
         description: member.description ?? '',
         failure_domain: member.failure_domain ?? '',
         roles: member.roles ?? [],
       });
-    } else if (!open) {
-      form.resetFields();
     }
   }, [open, member, form]);
 

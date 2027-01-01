@@ -6,7 +6,7 @@ export interface KeyValueItem {
   key: string;
   label: ReactNode;
   value: ReactNode;
-  span?: number;
+  span?: number | 'filled';
 }
 
 interface KeyValueGridProps {

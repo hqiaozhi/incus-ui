@@ -147,7 +147,7 @@ export function UserFormModal({ open, editing, onClose }: UserFormModalProps) {
             <Alert
               type="info"
               showIcon
-              message={t('users.selfPasswordHint')}
+              title={t('users.selfPasswordHint')}
               style={{ marginBottom: 16 }}
             />
           ) : (

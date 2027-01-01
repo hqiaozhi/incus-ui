@@ -275,7 +275,7 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
       <Alert
         type="info"
         showIcon
-        message={t('instances.terminalNotRunning')}
+        title={t('instances.terminalNotRunning')}
         description={t('instances.terminalNotRunningDesc')}
         action={
           <Button
@@ -344,7 +344,7 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
           type="error"
           showIcon
           closable
-          message={t('instances.terminalError')}
+          title={t('instances.terminalError')}
           description={error}
           onClose={() => setError(null)}
         />
@@ -353,7 +353,7 @@ export function InstanceTerminal({ instance, project }: InstanceTerminalProps) {
         <Alert
           type="info"
           showIcon
-          message={t('instances.terminalDisconnected')}
+          title={t('instances.terminalDisconnected')}
           action={
             <Button size="small" onClick={reconnect}>
               {t('instances.terminalReconnect')}

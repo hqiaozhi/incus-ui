@@ -30,7 +30,7 @@ export function OverviewWarningsCard() {
             key={warning.uuid}
             type={WARNING_TONE[warning.severity] ?? 'info'}
             showIcon
-            message={warning.last_message}
+            title={warning.last_message}
             description={`${warning.type} · ${formatDate(warning.last_seen_at)}`}
           />
         ))}

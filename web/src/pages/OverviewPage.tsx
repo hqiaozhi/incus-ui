@@ -125,7 +125,7 @@ export function OverviewPage() {
         onRetry={() => void instancesQuery.refetch()}
       >
         <OverviewStatCards />
-        <Space direction="vertical" size={20} style={{ width: '100%' }}>
+        <Space orientation="vertical" size={20} style={{ width: '100%' }}>
           <OverviewWarningsCard />
           <RecentInstancesCard instances={instancesQuery.data ?? []} />
           <div className="overview-columns">

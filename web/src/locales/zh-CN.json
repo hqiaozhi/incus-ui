@@ -40,7 +40,7 @@
     "addConfigEntry": "添加配置项"
   },
   "nav": {
-    "overview": "资源总览",
+    "overview": "仪表板",
     "instances": "实例管理",
     "profiles": "实例模板",
     "projects": "项目管理",
@@ -126,7 +126,7 @@
     "user": "普通用户"
   },
   "overview": {
-    "title": "总览",
+    "title": "仪表板",
     "subtitle": "基础设施运行状态一览",
     "instances": "实例总数",
     "running": "运行中",
@@ -155,7 +155,7 @@
     "otherStatus": "其他状态",
     "checkingBackend": "正在检查后端配置…",
     "backendMissingTitle": "后端尚未配置",
-    "backendMissingDesc": "资源总览需要先连接 Incus 后端，请前往「证书管理」添加 API 服务地址与证书，并在「后端配置」中激活后再访问。",
+    "backendMissingDesc": "仪表板需要先连接 Incus 后端，请前往「证书管理」添加 API 服务地址与证书，并在「后端配置」中激活后再访问。",
     "goBackendSettings": "前往后端配置"
   },
   "instanceStatus": {
@@ -171,7 +171,7 @@
     "Migrating": "迁移中"
   },
   "instances": {
-    "title": "实例",
+    "title": "实例管理",
     "subtitle": "管理容器与虚拟机",
     "create": "创建实例",
     "searchPlaceholder": "搜索实例名称",
@@ -447,7 +447,7 @@
     "defaultTag": "默认"
   },
   "projects": {
-    "title": "项目",
+    "title": "项目管理",
     "subtitle": "隔离与管理资源空间",
     "create": "创建项目",
     "createTitle": "创建项目",
@@ -486,7 +486,7 @@
     "unlimited": "无限制"
   },
   "networks": {
-    "title": "网络",
+    "title": "网络列表",
     "subtitle": "管理桥接与物理网络",
     "create": "创建网络",
     "createTitle": "创建网络",
@@ -604,7 +604,7 @@
     "leaseType": "类型",
     "leaseLocation": "所在节点",
     "leaseEmpty": "暂无地址租约",
-    "zonesTitle": "DNS 区域",
+    "zonesTitle": "网络区域",
     "zonesSubtitle": "管理网络 DNS 区域与解析记录",
     "zoneCreate": "创建区域",
     "zoneCreateTitle": "创建 DNS 区域",
@@ -665,7 +665,7 @@
     "integrationEditTitle": "编辑网络集成"
   },
   "storage": {
-    "title": "存储池",
+    "title": "存储空间",
     "subtitle": "管理存储池与自定义卷",
     "createPool": "创建存储池",
     "poolName": "名称",
@@ -722,7 +722,7 @@
     "noConfig": "暂无配置项",
     "volumeType": "类型",
     "contentTypeLabel": "内容类型",
-    "volumesTitle": "存储卷",
+    "volumesTitle": "自定义卷",
     "volumesSubtitle": "按存储池管理自定义存储卷",
     "selectPool": "选择存储池",
     "noPool": "暂无存储池",
@@ -822,7 +822,7 @@
     "aliasEmpty": "暂无镜像别名",
     "tabLocal": "本地镜像",
     "tabRemote": "远程镜像",
-    "tabIso": "ISO 镜像",
+    "tabIso": "光盘镜像",
     "pullManual": "手动拉取",
     "importImage": "导入镜像",
     "importTitle": "导入本地镜像",
@@ -929,7 +929,7 @@
     "aliasRenameSuccess": "别名已重命名"
   },
   "warnings": {
-    "title": "告警",
+    "title": "告警中心",
     "subtitle": "查看并确认系统告警",
     "uuid": "UUID",
     "type": "类型",
@@ -1302,7 +1302,7 @@
   "notFound": {
     "title": "页面不存在",
     "description": "你访问的页面不存在或已被移除。",
-    "backHome": "返回总览"
+    "backHome": "返回仪表板"
   },
   "errors": {
     "generic": "操作失败，请稍后重试",

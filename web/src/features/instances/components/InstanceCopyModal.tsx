@@ -34,14 +34,14 @@ export function InstanceCopyModal({
   const copyMutation = useCopyInstance(project);
 
   useEffect(() => {
-    if (open) {
-      form.setFieldsValue({
-        name: `${instanceName}-copy`,
-        targetProject: project,
-      });
-    } else {
-      form.resetFields();
+    if (!open) {
+      return;
     }
+    form.resetFields();
+    form.setFieldsValue({
+      name: `${instanceName}-copy`,
+      targetProject: project,
+    });
   }, [open, instanceName, project, form]);
 
   const handleSubmit = async () => {

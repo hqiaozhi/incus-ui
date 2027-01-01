@@ -1,6 +1,10 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
+import { useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
+
+import { PageHeaderSlotContext } from './pageHeaderSlot';
 
 interface PageHeaderProps {
   title: string;
@@ -11,7 +15,9 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ title, subtitle, extra, backTo, backLabel }: PageHeaderProps) {
-  return (
+  const slot = useContext(PageHeaderSlotContext);
+
+  const content = (
     <div className="page-header">
       <div className="page-header-text">
         {backTo && backLabel ? (
@@ -26,4 +32,12 @@ export function PageHeader({ title, subtitle, extra, backTo, backLabel }: PageHe
       {extra ? <div className="page-header-extra">{extra}</div> : null}
     </div>
   );
+
+  if (slot === undefined) {
+    return content;
+  }
+  if (!slot) {
+    return null;
+  }
+  return createPortal(content, slot);
 }

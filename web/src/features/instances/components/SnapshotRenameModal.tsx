@@ -29,11 +29,11 @@ export function SnapshotRenameModal({
   const renameMutation = useRenameSnapshot(project, instanceName);
 
   useEffect(() => {
-    if (snapshotName) {
-      form.setFieldsValue({ name: snapshotName });
-    } else {
-      form.resetFields();
+    if (!snapshotName) {
+      return;
     }
+    form.resetFields();
+    form.setFieldsValue({ name: snapshotName });
   }, [snapshotName, form]);
 
   const handleSubmit = async () => {

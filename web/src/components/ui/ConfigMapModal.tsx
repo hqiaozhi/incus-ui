@@ -34,14 +34,14 @@ export function ConfigMapModal({
   const [form] = Form.useForm<ConfigMapFormValues>();
 
   useEffect(() => {
-    if (open) {
-      const entries = Object.entries((config ?? {}) as Record<string, unknown>)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, value]) => ({ key, value: String(value ?? '') }));
-      form.setFieldsValue({ description: description ?? '', entries });
-    } else {
-      form.resetFields();
+    if (!open) {
+      return;
     }
+    const entries = Object.entries((config ?? {}) as Record<string, unknown>)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => ({ key, value: String(value ?? '') }));
+    form.resetFields();
+    form.setFieldsValue({ description: description ?? '', entries });
   }, [open, config, description, form]);
 
   const handleOk = async () => {

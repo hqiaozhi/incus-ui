@@ -135,13 +135,13 @@ export function SystemInfoPage() {
           key: 'serverCert',
           label: t('settings.serverCertFingerprint'),
           value: fingerprintValue(system.server_cert_fingerprint),
-          span: 2,
+          span: 'filled',
         },
         {
           key: 'clientCert',
           label: t('settings.clientCertFingerprint'),
           value: fingerprintValue(system.client_cert_fingerprint),
-          span: 2,
+          span: 'filled',
         },
       ]
     : [];
@@ -181,7 +181,7 @@ export function SystemInfoPage() {
           key: 'drivers',
           label: t('settings.storageDrivers'),
           value: storageDrivers || '—',
-          span: 2,
+          span: 'filled',
         },
         {
           key: 'cluster',

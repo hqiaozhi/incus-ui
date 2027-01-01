@@ -542,7 +542,7 @@ export function DeviceFormModal({
                 className="profile-field-wide"
                 type="info"
                 showIcon
-                message={t('profileForm.device.gpuHint')}
+                title={t('profileForm.device.gpuHint')}
               />
             </>
           ) : null}
@@ -633,7 +633,7 @@ export function DeviceFormModal({
                   className="profile-field-wide"
                   type="warning"
                   showIcon
-                  message={t('profileForm.device.otherUnsupported', {
+                  title={t('profileForm.device.otherUnsupported', {
                     type: item?.deviceType ?? '',
                   })}
                 />

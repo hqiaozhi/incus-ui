@@ -344,7 +344,7 @@ export function AuditLogsPage() {
       </Card>
       <Drawer
         title={t('audit.detailTitle')}
-        width={560}
+        size={560}
         open={selected !== null}
         onClose={() => setSelected(null)}
       >

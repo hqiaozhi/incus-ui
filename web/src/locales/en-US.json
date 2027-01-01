@@ -517,7 +517,7 @@
     "noConfig": "No configuration entries",
     "usedByTitle": "Resources using this network",
     "noUsedBy": "Not used by any resource",
-    "aclTitle": "Access control",
+    "aclTitle": "ACLs",
     "aclSubtitle": "Manage network access control lists (ACLs)",
     "aclCreate": "Create ACL",
     "aclCreateTitle": "Create ACL",
@@ -604,7 +604,7 @@
     "leaseType": "Type",
     "leaseLocation": "Location",
     "leaseEmpty": "No leases",
-    "zonesTitle": "DNS zones",
+    "zonesTitle": "Zones",
     "zonesSubtitle": "Manage network DNS zones and records",
     "zoneCreate": "Create zone",
     "zoneCreateTitle": "Create DNS zone",
@@ -633,7 +633,7 @@
     "zoneRecordDeleteConfirmDesc": "Are you sure you want to delete record \"{{name}}\"?",
     "zoneRecordDeleteSuccess": "Record deleted",
     "zoneRecordEmpty": "No records",
-    "integrationsTitle": "Network integrations",
+    "integrationsTitle": "Integrations",
     "integrationsSubtitle": "Manage network integrations such as OVN (global resources)",
     "integrationCreate": "Create integration",
     "integrationCreateTitle": "Create network integration",
@@ -665,7 +665,7 @@
     "integrationEditTitle": "Edit network integration"
   },
   "storage": {
-    "title": "Storage pools",
+    "title": "Pools",
     "subtitle": "Manage storage pools and custom volumes",
     "createPool": "Create pool",
     "poolName": "Name",
@@ -962,7 +962,7 @@
     "deleted": "Warning deleted"
   },
   "settings": {
-    "title": "System information",
+    "title": "System",
     "subtitle": "Server information and backend connection",
     "connection": "Backend connection",
     "backendUrl": "Backend URL",
@@ -986,7 +986,7 @@
     "serverConfig": "Server configuration",
     "noConfig": "No configuration entries",
     "environment": "Environment",
-    "backendTitle": "Backend configuration",
+    "backendTitle": "Backend",
     "backendSubtitle": "Select and activate a configured API service",
     "currentBackend": "Current backend connection",
     "editBackend": "Edit backend connection",

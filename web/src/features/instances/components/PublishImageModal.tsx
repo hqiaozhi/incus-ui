@@ -31,15 +31,15 @@ export function PublishImageModal({
   const publishMutation = usePublishInstanceImage(project, instanceName);
 
   useEffect(() => {
-    if (open) {
-      form.setFieldsValue({
-        alias: `${instanceName}-image`,
-        description: '',
-        public: false,
-      });
-    } else {
-      form.resetFields();
+    if (!open) {
+      return;
     }
+    form.resetFields();
+    form.setFieldsValue({
+      alias: `${instanceName}-image`,
+      description: '',
+      public: false,
+    });
   }, [open, instanceName, form]);
 
   const handleSubmit = async () => {

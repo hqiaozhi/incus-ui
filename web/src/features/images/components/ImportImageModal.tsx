@@ -109,7 +109,7 @@ export function ImportImageModal({ open, onClose }: ImportImageModalProps) {
       cancelText={t('common.cancel')}
       confirmLoading={importMutation.isPending}
       closable={!importMutation.isPending}
-      maskClosable={!importMutation.isPending}
+      mask={{ closable: !importMutation.isPending }}
       onOk={() => void handleSubmit()}
       onCancel={close}
       width={560}
@@ -211,7 +211,7 @@ export function ImportImageModal({ open, onClose }: ImportImageModalProps) {
             type="error"
             showIcon
             className="upload-alert"
-            message={t('images.importFailed')}
+            title={t('images.importFailed')}
             description={errorText}
           />
         ) : null}

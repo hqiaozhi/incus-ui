@@ -80,7 +80,7 @@ export function BackendProfileModal({ open, profile, onClose }: BackendProfileMo
         <Alert
           type="info"
           showIcon
-          message={t('certificates.editPemHint')}
+          title={t('certificates.editPemHint')}
           style={{ marginBottom: 16 }}
         />
       ) : null}

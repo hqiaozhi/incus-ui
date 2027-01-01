@@ -99,7 +99,7 @@ export function ImageRegistriesPanel() {
           type="info"
           showIcon
           className="registry-hint"
-          message={t('images.registryAdminOnly')}
+          title={t('images.registryAdminOnly')}
         />
       ) : (
         <Form<RegistryFormValues>

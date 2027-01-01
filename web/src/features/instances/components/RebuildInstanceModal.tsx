@@ -35,7 +35,7 @@ export function RebuildInstanceModal({
   const rebuildMutation = useRebuildInstance(project, instanceName);
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
       form.resetFields();
     }
   }, [open, form]);
@@ -75,14 +75,14 @@ export function RebuildInstanceModal({
       <Alert
         type="warning"
         showIcon
-        message={t('instances.rebuildWarning')}
+        title={t('instances.rebuildWarning')}
         style={{ marginBottom: 16 }}
       />
       {status !== 'Stopped' ? (
         <Alert
           type="info"
           showIcon
-          message={t('instances.rebuildNeedStopped')}
+          title={t('instances.rebuildNeedStopped')}
           style={{ marginBottom: 16 }}
         />
       ) : null}

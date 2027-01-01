@@ -13,7 +13,7 @@ export function YamlEditor({ value, onChange }: YamlEditorProps) {
       <Alert
         type="info"
         showIcon
-        message={t('profileForm.yamlHint')}
+        title={t('profileForm.yamlHint')}
         style={{ marginBottom: 12 }}
       />
       <Input.TextArea

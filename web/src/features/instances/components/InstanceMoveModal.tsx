@@ -38,15 +38,15 @@ export function InstanceMoveModal({
   const moveMutation = useMoveInstance(project);
 
   useEffect(() => {
-    if (open) {
-      form.setFieldsValue({
-        name: instanceName,
-        targetProject: project,
-        targetPool: '',
-      });
-    } else {
-      form.resetFields();
+    if (!open) {
+      return;
     }
+    form.resetFields();
+    form.setFieldsValue({
+      name: instanceName,
+      targetProject: project,
+      targetPool: '',
+    });
   }, [open, instanceName, project, form]);
 
   const handleSubmit = async () => {
@@ -87,7 +87,7 @@ export function InstanceMoveModal({
         <Alert
           type="warning"
           showIcon
-          message={t('instances.moveNeedStopped')}
+          title={t('instances.moveNeedStopped')}
           style={{ marginBottom: 16 }}
         />
       ) : null}

@@ -12,7 +12,7 @@ import {
   Tooltip,
   type TableProps,
 } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
@@ -53,6 +53,14 @@ export function ImageAliasesModal({ open, onClose }: ImageAliasesModalProps) {
   const [renaming, setRenaming] = useState<LxdImageAliasEntry | null>(null);
   const [renameForm] = Form.useForm<{ name: string; description?: string }>();
 
+  useEffect(() => {
+    if (!renaming) {
+      return;
+    }
+    renameForm.resetFields();
+    renameForm.setFieldsValue({ name: renaming.name, description: renaming.description ?? '' });
+  }, [renaming, renameForm]);
+
   const handleCreate = async () => {
     const values = await form.validateFields();
     try {
@@ -77,7 +85,6 @@ export function ImageAliasesModal({ open, onClose }: ImageAliasesModalProps) {
 
   const openRename = (entry: LxdImageAliasEntry) => {
     setRenaming(entry);
-    renameForm.setFieldsValue({ name: entry.name, description: entry.description ?? '' });
   };
 
   const handleRename = async () => {

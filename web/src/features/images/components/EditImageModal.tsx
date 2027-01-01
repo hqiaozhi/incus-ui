@@ -29,13 +29,12 @@ export function EditImageModal({ open, image, onClose }: EditImageModalProps) {
 
   useEffect(() => {
     if (open && image) {
+      form.resetFields();
       form.setFieldsValue({
         description: image.properties?.description ?? '',
         public: image.public ?? false,
         autoUpdate: image.auto_update ?? false,
       });
-    } else if (!open) {
-      form.resetFields();
     }
   }, [open, image, form]);
 

@@ -156,7 +156,7 @@ export function BackendSettingsPage() {
           <Alert
             type={testResult.ok ? 'success' : 'error'}
             showIcon
-            message={
+            title={
               testResult.ok
                 ? t('settings.testSuccess', { version: testResult.server_version ?? '—' })
                 : t('settings.testFailed', { error: testResult.error ?? '' })
