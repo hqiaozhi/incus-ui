@@ -13,6 +13,7 @@ export function UserAvatar({ name, size = 28 }: UserAvatarProps) {
       size={size}
       style={{
         backgroundColor: getAvatarColor(name),
+        color: '#33415c',
         fontWeight: 600,
         flexShrink: 0,
       }}
