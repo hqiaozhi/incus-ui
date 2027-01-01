@@ -604,6 +604,8 @@
     "leaseType": "Type",
     "leaseLocation": "Location",
     "leaseEmpty": "No leases",
+    "leasesUnsupported": "Lease lookup is not supported for this network",
+    "leasesUnsupportedDesc": "IP addresses on {{type}} networks are assigned by an external DHCP server or upstream network, so Incus does not provide lease information.",
     "zonesTitle": "Zones",
     "zonesSubtitle": "Manage network DNS zones and records",
     "zoneCreate": "Create zone",

@@ -604,6 +604,8 @@
     "leaseType": "类型",
     "leaseLocation": "所在节点",
     "leaseEmpty": "暂无地址租约",
+    "leasesUnsupported": "当前网络不支持查询地址租约",
+    "leasesUnsupportedDesc": "{{type}} 网络的 IP 地址由外部 DHCP 或上游网络分配，Incus 不提供地址租约信息。",
     "zonesTitle": "网络区域",
     "zonesSubtitle": "管理网络 DNS 区域与解析记录",
     "zoneCreate": "创建区域",

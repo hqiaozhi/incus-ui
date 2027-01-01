@@ -53,7 +53,7 @@ export function NetworkDetailPage() {
       {
         key: 'leases',
         label: t('networks.leasesTab'),
-        children: <LeasesPanel network={name} />,
+        children: <LeasesPanel network={name} networkType={network?.type} />,
       },
     ],
     [network, name, project, t],

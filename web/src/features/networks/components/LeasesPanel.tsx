@@ -1,17 +1,22 @@
 import { ReloadOutlined } from '@ant-design/icons';
-import { Button, Table, Tag, type TableProps } from 'antd';
+import { Alert, Button, Table, Tag, type TableProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { useProjectContext } from '@/features/projects/projectContext';
+import { ApiError } from '@/lib/http';
 import type { LxdNetworkLease } from '@/shared/types/network';
 
 import { useNetworkLeases } from '../queries';
 
-export function LeasesPanel({ network }: { network: string }) {
+export function LeasesPanel({ network, networkType }: { network: string; networkType?: string }) {
   const { t } = useTranslation();
   const { project } = useProjectContext();
   const leasesQuery = useNetworkLeases(project, network);
+  const leasesUnsupported =
+    leasesQuery.isError &&
+    leasesQuery.error instanceof ApiError &&
+    (leasesQuery.error.status === 501 || /not implemented/i.test(leasesQuery.error.message));
 
   const columns: TableProps<LxdNetworkLease>['columns'] = [
     { title: t('networks.leaseHostname'), dataIndex: 'hostname', render: (v?: string) => v || '—' },
@@ -47,6 +52,17 @@ export function LeasesPanel({ network }: { network: string }) {
       render: (v?: string) => v || '—',
     },
   ];
+
+  if (leasesUnsupported) {
+    return (
+      <Alert
+        type="info"
+        showIcon
+        title={t('networks.leasesUnsupported')}
+        description={t('networks.leasesUnsupportedDesc', { type: networkType ?? '—' })}
+      />
+    );
+  }
 
   return (
     <>
